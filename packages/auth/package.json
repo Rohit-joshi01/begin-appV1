@@ -1,0 +1,26 @@
+{
+  "name": "@begin/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@begin/db": "workspace:*",
+    "better-auth": "^1.7.31"
+  },
+  "devDependencies": {
+    "@begin/eslint-config": "workspace:*",
+    "@begin/typescript-config": "workspace:*",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3"
+  }
+}
