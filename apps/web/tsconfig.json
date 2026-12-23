@@ -1,0 +1,11 @@
+{
+  "extends": "@begin/typescript-config/base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client", "@testing-library/jest-dom/vitest"],
+    "jsx": "react-jsx",
+    "rootDirs": [".", "./.react-router/types"],
+    "paths": { "~/*": ["./src/*"] }
+  },
+  "include": ["src", "tests", "scripts", ".react-router/types/**/*", "*.ts", "eslint.config.js"]
+}

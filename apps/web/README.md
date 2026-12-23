@@ -1,11 +1,59 @@
 # @begin/web
 
-Reserved for the React SSR frontend. Not implemented yet.
+The Begin web app: React 19 server-rendered with React Router 8 (framework mode) on Vite.
+Visual source of truth: `assest/Screen Recording 2026-12-23 at 9.20.50 PM.mov`, documented in
+[`docs/design-reference.md`](../../docs/design-reference.md). API mapping and missing APIs:
+[`docs/frontend-integration.md`](../../docs/frontend-integration.md).
 
-When it is built, it should:
+## Run it locally
 
-- call the API through the typed client in `@begin/api` (`createApiClient(API_URL)`);
-- authenticate through `@begin/auth/client` (`createBeginAuthClient(API_URL)`), which uses the
-  Better Auth session cookie;
-- reuse request schemas from `@begin/validators` for form validation;
-- be added to `CORS_ORIGINS` on the server so credentialed requests are allowed.
+```bash
+pnpm install
+
+# Terminal 1 — the real API on an isolated local libSQL file database (http://localhost:8787).
+# --seed adds six sample students (password: sample-password-123), e.g. meera@sample.test.
+pnpm dev:api:local
+
+# Terminal 2 — the web app with SSR and HMR (http://localhost:5173)
+pnpm dev:web
+```
+
+To use a real API instead (`wrangler dev` or a deployed Worker), set `API_URL` for the web server
+and set the API's `BETTER_AUTH_URL` to the web origin and `CORS_ORIGINS` to include it (see
+`.env.example`). Google and GitHub sign-in work once the API has the provider credentials;
+without them the buttons say the option is not set up.
+
+Production: `pnpm --filter @begin/web build`, then `API_URL=… pnpm --filter @begin/web start`.
+
+## Layout
+
+```
+src/
+  app/          root, routes (loaders, actions, meta, error boundaries), middleware, providers
+  features/     one folder per screen: component(s), CSS module, data functions (api.ts), models
+  components/   ui (Button, Field, Chip, Dialog, …), navigation, illustrations, shared
+  lib/          API client + errors, query keys/factories, text formats, dates, server-only helpers
+  stores/       Zustand stores (ui, people, local), created per React tree
+  styles/       tokens.css (CSS variables) and global styles
+tests/
+  unit/         pure logic (Node)
+  integration/  data layer + RTL screens + SSR against the real API in-process (isolated DB)
+  e2e/          Playwright, production build + seeded local API
+```
+
+State: TanStack Query holds server data (`lib/queries.ts` is shared by loaders and components,
+so SSR-prefetched data hydrates without refetching). Zustand holds UI state only.
+
+## Checks
+
+```bash
+pnpm --filter @begin/web lint
+pnpm --filter @begin/web typecheck
+pnpm --filter @begin/web test            # unit + integration
+pnpm --filter @begin/web test:coverage   # fails under 80% on any metric
+pnpm --filter @begin/web test:e2e        # first time: pnpm --filter @begin/web exec playwright install chromium
+```
+
+Coverage measures logic modules (`src/lib`, `src/features/**/*.ts`, `src/stores`, server
+middleware). Screens and routes are exercised by the RTL and Playwright suites, which v8 unit
+coverage does not count.
