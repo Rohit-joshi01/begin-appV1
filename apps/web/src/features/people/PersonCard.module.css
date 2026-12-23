@@ -1,0 +1,94 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-paper);
+  overflow: hidden;
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+
+.card:hover {
+  transform: translateY(-4px) rotate(-0.6deg);
+  box-shadow: var(--shadow-card);
+}
+
+.open {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stage {
+  display: grid;
+  place-items: end center;
+  height: 150px;
+  border-bottom: 2px solid var(--color-ink);
+}
+
+.character {
+  width: 96px;
+  height: auto;
+  margin-bottom: -2px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 0;
+}
+
+.name {
+  font-weight: 600;
+  font-size: var(--text-lg);
+}
+
+.academic {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.oneLiner {
+  margin-top: 12px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-lg);
+  line-height: 1.25;
+}
+
+.lower {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 12px;
+  padding: 12px 16px 16px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.hello {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:hover {
+    transform: none;
+  }
+}
