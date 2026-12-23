@@ -1,0 +1,44 @@
+import { AuthForm } from '~/features/auth/AuthForm';
+import { AuthLayout } from '~/features/auth/AuthLayout';
+import { authAction } from '~/features/auth/auth.server';
+import { getWebConfig } from '~/lib/server/env.server';
+import { redirectIfSignedIn, safeNext } from '../middleware.server';
+import type { Route } from './+types/login';
+
+export const middleware: Route.MiddlewareFunction[] = [redirectIfSignedIn];
+
+export function loader({ request }: Route.LoaderArgs) {
+  const url = new URL(request.url);
+  return {
+    next: safeNext(url.searchParams.get('next')),
+    oauthError: url.searchParams.get('error') === 'oauth',
+  };
+}
+
+export function action({ request }: Route.ActionArgs) {
+  return authAction(
+    request,
+    getWebConfig().apiUrl,
+    'login',
+    safeNext(new URL(request.url).searchParams.get('next')),
+  );
+}
+
+export function meta(): Route.MetaDescriptors {
+  return [{ title: 'Log in — Begin' }];
+}
+
+export default function LogIn({ loaderData, actionData }: Route.ComponentProps) {
+  return (
+    <AuthLayout switchPrompt="New to begin?" switchLabel="Join begin" switchTo="/signup">
+      <AuthForm
+        mode="login"
+        next={loaderData.next}
+        initialError={
+          loaderData.oauthError ? 'That sign-in did not finish. Try again or use your email.' : null
+        }
+        serverResult={actionData}
+      />
+    </AuthLayout>
+  );
+}
