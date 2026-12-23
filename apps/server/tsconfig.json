@@ -1,0 +1,4 @@
+{
+  "extends": "@begin/typescript-config/workers.json",
+  "include": ["src", "eslint.config.js", "vitest.config.ts"]
+}

@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Native toolchain binaries required by wrangler (workerd) and drizzle-kit/wrangler (esbuild).
+allowBuilds:
+  esbuild: true
+  workerd: true
+
+minimumReleaseAgeExclude:
+  - wrangler@4.177.0

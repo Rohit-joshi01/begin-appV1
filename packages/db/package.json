@@ -1,0 +1,31 @@
+{
+  "name": "@begin/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema/index.ts"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "drizzle-orm": "^0.45.4",
+    "@begin/validators": "workspace:*"
+  },
+  "devDependencies": {
+    "@begin/eslint-config": "workspace:*",
+    "@begin/typescript-config": "workspace:*",
+    "@types/node": "^24.19.5",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3"
+  }
+}

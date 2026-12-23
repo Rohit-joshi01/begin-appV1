@@ -1,0 +1,45 @@
+{
+  "name": "@begin/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/app.ts"
+    }
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "deploy": "wrangler deploy",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration --project api",
+    "test:coverage": "vitest run --coverage",
+    "cf-typegen": "wrangler types --env-interface CloudflareBindings"
+  },
+  "dependencies": {
+    "@begin/auth": "workspace:*",
+    "@begin/db": "workspace:*",
+    "@begin/validators": "workspace:*",
+    "@hono/zod-openapi": "^1.6.5",
+    "hono": "^5.0.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@begin/eslint-config": "workspace:*",
+    "@begin/typescript-config": "workspace:*",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@libsql/client": "^0.18.0",
+    "@types/node": "^24.19.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "drizzle-orm": "^0.45.4",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+.turbo
+.wrangler
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.DS_Store
+*.log

@@ -1,0 +1,24 @@
+{
+  "name": "@begin/validators",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./enums": "./src/enums.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@begin/eslint-config": "workspace:*",
+    "@begin/typescript-config": "workspace:*",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "extends": "@begin/typescript-config/base.json",
+  "include": ["src", "eslint.config.js"]
+}
