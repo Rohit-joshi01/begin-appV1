@@ -14,3 +14,7 @@ coverage
 *.db-shm
 .DS_Store
 *.log
+build
+.react-router
+test-results
+playwright-report
