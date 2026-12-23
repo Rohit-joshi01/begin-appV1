@@ -1,0 +1,180 @@
+/** @vitest-environment jsdom */
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { OpenCalls } from '~/features/open-calls/OpenCalls';
+import { People } from '~/features/people/People';
+import { EMPTY_DRAFT, saveProfile } from '~/features/profile/api';
+import { Requests } from '~/features/requests/Requests';
+import { createAsk, createVenture, fetchVentures, inviteToVenture } from '~/features/ventures/api';
+import { Ventures } from '~/features/ventures/Ventures';
+import type { ApiClient } from '~/lib/api';
+import { startBackend, type Backend } from './support/backend';
+import { renderScreen, type ScreenUser } from './support/render';
+
+let backend: Backend;
+let owner: { user: ScreenUser; api: ApiClient };
+let member: { user: ScreenUser; api: ApiClient };
+let ventureId: string;
+let askId: string;
+let token: string;
+
+async function signUp(name: string) {
+  const { user, api } = await backend.user(name);
+  return { user: { id: user.id, name: user.name, email: user.email }, api };
+}
+
+beforeAll(async () => {
+  backend = await startBackend();
+  owner = await signUp('Meera Iyer');
+  member = await signUp('Dev Patel');
+  await saveProfile(
+    owner.api,
+    { ...EMPTY_DRAFT, name: 'Meera Iyer', skills: ['figma'] },
+    { user: owner.user, profile: null },
+  );
+  await saveProfile(
+    member.api,
+    {
+      ...EMPTY_DRAFT,
+      name: 'Dev Patel',
+      skills: ['motion design'],
+      hours: 3,
+      availability: 'Open to join',
+      about: 'Motion and brand.',
+    },
+    { user: member.user, profile: null },
+  );
+  ventureId = await createVenture(owner.api, {
+    name: 'Washr',
+    oneLine: 'Laundry slots for hostels',
+    problem: '',
+    idea: '',
+    topics: ['hostel'],
+    stageIndex: 1,
+  });
+  const venture = (await fetchVentures(owner.api))[0]!;
+  askId = await createAsk(owner.api, venture, {
+    title: 'Design the booking screen',
+    description: 'Two screens.',
+    skills: ['figma'],
+    hours: 4,
+    role: 'teammate',
+    gets: '',
+  });
+  token = await inviteToVenture(owner.api, ventureId, member.user.email);
+});
+
+afterAll(() => {
+  backend.cleanup();
+});
+
+describe('Requests', () => {
+  it('shows a received invite, rejects a wrong code and joins with the right one', async () => {
+    const user = userEvent.setup();
+    renderScreen(<Requests />, { ...member, path: '/app/requests' });
+    expect(await screen.findByText('You were invited to join a venture')).toBeInTheDocument();
+    const code = screen.getByRole('textbox', { name: 'Invite code' });
+    const accept = screen.getByRole('button', { name: 'Accept' });
+    expect(accept).toBeDisabled();
+
+    await user.type(code, 'wrong-code');
+    await user.click(accept);
+    expect(
+      await screen.findByText(
+        "That code doesn't match an open invite. Check it, or ask for a new one.",
+      ),
+    ).toBeInTheDocument();
+
+    await user.clear(code);
+    await user.type(code, token);
+    await user.click(screen.getByRole('button', { name: 'Accept' }));
+    expect(await screen.findByText(/You are on the team now/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the venture' })).toHaveAttribute(
+      'href',
+      `/app/ventures?v=${ventureId}`,
+    );
+    expect(screen.getByText('You joined the venture.')).toBeInTheDocument();
+  });
+
+  it('lists the invite on the sender side', async () => {
+    const other = await signUp('Sana Q');
+    await inviteToVenture(owner.api, ventureId, other.user.email);
+    renderScreen(<Requests />, { ...owner, path: '/app/requests', url: '/app/requests?tab=sent' });
+    expect(await screen.findByText(other.user.email, { exact: false })).toBeInTheDocument();
+    const row = screen.getByText(other.user.email, { exact: false }).closest('li')!;
+    expect(within(row).getByRole('button', { name: 'Withdraw' })).toBeInTheDocument();
+  });
+
+  it('shows an empty state when nothing is waiting', async () => {
+    const lonely = await signUp('Lonely Person');
+    renderScreen(<Requests />, { ...lonely, path: '/app/requests' });
+    expect(await screen.findByText('Nothing waiting at your gate')).toBeInTheDocument();
+  });
+});
+
+describe('Open calls', () => {
+  it('tells a member who is not on the page why they cannot help yet', async () => {
+    renderScreen(<OpenCalls />, { ...member, path: '/app/open-calls' });
+    expect(
+      await screen.findByRole('heading', { name: 'Design the booking screen' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/not on its page yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'I can help' })).not.toBeInTheDocument();
+  });
+
+  it('lets the owner add the member to the page, then the member can help', async () => {
+    const user = userEvent.setup();
+    const ownerView = renderScreen(<Ventures />, {
+      ...owner,
+      path: '/app/ventures',
+      url: `/app/ventures?v=${ventureId}`,
+    });
+    await user.click(await screen.findByRole('button', { name: /Add to the page/ }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /Add to the page/ })).not.toBeInTheDocument();
+    });
+    ownerView.unmount();
+
+    renderScreen(<OpenCalls />, {
+      ...member,
+      path: '/app/open-calls',
+      url: `/app/open-calls?ask=${askId}`,
+    });
+    await user.click(await screen.findByRole('button', { name: 'I can help' }));
+    expect(await screen.findByText(/You are on it/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'You are helping' })).toBeInTheDocument();
+  });
+
+  it('offers to start a venture when there are no asks', async () => {
+    const fresh = await signUp('Fresh Student');
+    renderScreen(<OpenCalls />, { ...fresh, path: '/app/open-calls' });
+    expect(await screen.findByText('No open calls yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Start a venture/ })).toHaveAttribute(
+      'href',
+      '/app/ventures/new',
+    );
+  });
+
+  it('shows an error with a retry when the API is unreachable', async () => {
+    const down = backend.anonymous();
+    renderScreen(<OpenCalls />, { api: down, user: owner.user, path: '/app/open-calls' });
+    expect(await screen.findByText(/session ended/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Try again/i })).toBeInTheDocument();
+  });
+});
+
+describe('People', () => {
+  it("ranks Today's five from real profiles and switches to the campus map", async () => {
+    const user = userEvent.setup();
+    renderScreen(<People />, { ...owner, path: '/app/people' });
+    const five = await screen.findByRole('region', { name: /five/i });
+    expect(await within(five).findByText('Dev Patel')).toBeInTheDocument();
+    expect(within(five).queryByText('Meera Iyer')).not.toBeInTheDocument();
+    expect(await within(five).findByText(/Dev can help with motion design/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'Campus map' }));
+    expect(await screen.findByText(/not where they are right now/)).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Buildings' })).toBeInTheDocument();
+  });
+});
