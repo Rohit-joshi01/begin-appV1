@@ -1,0 +1,25 @@
+{
+  "name": "@begin/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "hono": "^5.0.5"
+  },
+  "devDependencies": {
+    "@begin/eslint-config": "workspace:*",
+    "@begin/server": "workspace:*",
+    "@begin/typescript-config": "workspace:*",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3"
+  }
+}
