@@ -71,81 +71,14 @@
   background: #2b2b2b;
 }
 
-/* ---------- Nav (§5.0) ---------- */
-
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  padding: 12px;
-  background: var(--bg-canvas);
-}
-
-.nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  max-width: 860px;
-  height: 48px;
-  margin: 0 auto;
-  padding: 0 8px 0 14px;
-  border: 1px solid var(--line-hair);
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: var(--shadow-float);
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.brand img {
-  width: 24px;
-  height: 24px;
-}
-
-.links {
-  display: flex;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.links a {
-  display: block;
-  width: 104px;
-  color: var(--text-secondary);
-  font-size: 15px;
-  line-height: 21px;
-  text-align: center;
-  text-decoration: none;
-  transition: color 0.2s var(--ease-out);
-}
-
-.links a:hover {
-  color: var(--ink);
-}
-
-.navActions {
-  display: flex;
-  gap: 8px;
-}
-
 /* ---------- Hero (§5.1) ---------- */
 
 .hero {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: calc(100svh - 72px);
+  min-height: 100svh;
+  padding-top: 72px; /* room for the glass nav, which floats over the dot field */
   overflow: hidden;
   text-align: center;
 }
@@ -474,12 +407,6 @@
 }
 
 /* ---------- Breakpoints (§4.4) ---------- */
-
-@media (max-width: 800px) {
-  .links {
-    display: none;
-  }
-}
 
 @media (max-width: 767px) {
   .wrap {

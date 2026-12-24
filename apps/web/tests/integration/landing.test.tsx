@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,16 +26,38 @@ function renderLanding(signedIn = false) {
   return router;
 }
 
+/** Every IntersectionObserver the page makes, with the elements it watches, so tests can scroll. */
+const watchers: { cb: IntersectionObserverCallback; els: Element[] }[] = [];
+
+/** Pretend `id`'s section scrolled into (or out of) every observer watching it. */
+function scrollPast(id: string, inView: boolean) {
+  const el = document.getElementById(id);
+  for (const w of watchers.filter((x) => el && x.els.includes(el))) {
+    act(() => {
+      w.cb(
+        [{ target: el, isIntersecting: inView } as unknown as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      );
+    });
+  }
+}
+
 beforeEach(() => {
-  // jsdom has neither; the page uses them for the badge and the dot field.
+  // jsdom has neither; the page uses them for the nav, the badge and the dot field.
+  watchers.length = 0;
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      observe() {
-        return undefined;
+      watcher: { cb: IntersectionObserverCallback; els: Element[] };
+      constructor(cb: IntersectionObserverCallback) {
+        this.watcher = { cb, els: [] };
+        watchers.push(this.watcher);
+      }
+      observe(el: Element) {
+        this.watcher.els.push(el);
       }
       disconnect() {
-        return undefined;
+        this.watcher.els = [];
       }
     },
   );
@@ -80,6 +102,55 @@ describe('landing page', () => {
       '/signup',
     );
     expect(screen.getAllByText('Example').length).toBeGreaterThan(0);
+  });
+
+  it('marks the section you are reading in the nav, and moves the droplet to what you point at', async () => {
+    const user = userEvent.setup();
+    renderLanding();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    const drop = nav.querySelector('[data-on]');
+    const campus = within(nav).getByRole('link', { name: 'Campus' });
+    const questions = within(nav).getByRole('link', { name: 'Questions' });
+    expect(drop).toHaveAttribute('data-on', 'false');
+    expect(campus).not.toHaveAttribute('aria-current');
+
+    scrollPast('trust', true);
+    expect(campus).toHaveAttribute('aria-current', 'location');
+    expect(drop).toHaveAttribute('data-on', 'true');
+
+    // Pointing at another link takes the droplet there; the reading mark stays put.
+    await user.hover(questions);
+    expect(questions.className).toMatch(/here/);
+    expect(campus.className).not.toMatch(/here/);
+    expect(campus).toHaveAttribute('aria-current', 'location');
+
+    scrollPast('trust', false);
+    expect(campus).not.toHaveAttribute('aria-current');
+    await user.unhover(nav.querySelector('ul')?.parentElement as HTMLElement);
+    expect(drop).toHaveAttribute('data-on', 'false');
+
+    // Keyboard focus gets the droplet too.
+    act(() => {
+      questions.focus();
+    });
+    expect(drop).toHaveAttribute('data-on', 'true');
+    act(() => {
+      questions.blur();
+    });
+    expect(drop).toHaveAttribute('data-on', 'false');
+  });
+
+  it('glides to a section when a nav link is clicked, instead of jumping', async () => {
+    const user = userEvent.setup();
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+    renderLanding();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    await user.click(within(nav).getByRole('link', { name: 'Campus' }));
+    const trust = document.getElementById('trust');
+    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(scroll.mock.contexts.at(-1)).toBe(trust);
+    expect(window.location.hash).toBe('#trust');
+    expect(trust).toHaveFocus();
   });
 
   it('offers Open Begin to someone signed in', () => {
