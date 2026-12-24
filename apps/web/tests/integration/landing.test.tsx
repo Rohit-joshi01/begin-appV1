@@ -140,6 +140,19 @@ describe('landing page', () => {
     expect(drop).toHaveAttribute('data-on', 'false');
   });
 
+  it('glides to a section when a nav link is clicked, instead of jumping', async () => {
+    const user = userEvent.setup();
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+    renderLanding();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    await user.click(within(nav).getByRole('link', { name: 'Campus' }));
+    const trust = document.getElementById('trust');
+    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(scroll.mock.contexts.at(-1)).toBe(trust);
+    expect(window.location.hash).toBe('#trust');
+    expect(trust).toHaveFocus();
+  });
+
   it('offers Open Begin to someone signed in', () => {
     renderLanding(true);
     const nav = screen.getByRole('navigation', { name: 'Main' });

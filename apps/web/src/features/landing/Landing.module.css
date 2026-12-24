@@ -77,7 +77,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: calc(100svh - 72px);
+  min-height: 100svh;
+  padding-top: 72px; /* room for the glass nav, which floats over the dot field */
   overflow: hidden;
   text-align: center;
 }

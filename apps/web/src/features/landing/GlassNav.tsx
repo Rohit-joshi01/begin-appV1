@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ButtonLink } from '~/components/ui/Button';
 import { cx } from '~/lib/cx';
-import { lensMap, lightAngle, squash } from './glass';
-import { motion, reducedMotion } from './motion';
+import { createDroplet, type Droplet } from './droplet';
+import { lensMap, lightAngle } from './glass';
+import { reducedMotion } from './motion';
 import s from './glass.module.css';
 
 const LINKS = [
@@ -17,9 +18,15 @@ const LINKS = [
 type Section = (typeof LINKS)[number]['id'];
 
 const FILTER_ID = 'begin-nav-lens';
-const LENS_BAND = 14; // px of rim that bends the backdrop
-const LENS_SHIFT = 36; // feDisplacementMap scale: the rim pulls from up to 18 px further in
+const LENS_BAND = 18; // px of rim that bends the backdrop
+const LENS_SHIFT = 64; // feDisplacementMap scale: the rim pulls from up to 32 px further in
 const DROP_INSET = 8; // the droplet sits this far inside each 104 px link
+
+const CHANNELS = [
+  { key: 'red', scale: 1, matrix: '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0' },
+  { key: 'green', scale: 0.9, matrix: '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0' },
+  { key: 'blue', scale: 0.8, matrix: '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0' },
+] as const;
 
 interface Lens {
   url: string;
@@ -30,14 +37,15 @@ interface Lens {
 /**
  * The floating nav as a pane of liquid glass: it frosts and, in Chromium, bends what scrolls under
  * it at the rim; a light on its edge follows the cursor; a droplet flows to the link you point at or
- * the section you are reading; and it gives a little when pressed. With reduced motion it is the
- * same glass, standing still.
+ * the section you are reading, sliding along under the cursor; and it swells a little when
+ * pressed. With reduced motion it is the same glass, standing still.
  */
 export function GlassNav({ signedIn }: { signedIn: boolean }) {
   const nav = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const drop = useRef<HTMLSpanElement>(null);
-  const geo = useRef({ l: 0, r: 0, rest: 0, shown: false });
+  const droplet = useRef<Droplet | null>(null);
+  const following = useRef(false); // the mouse is moving over the links: the droplet tracks it
   const [lens, setLens] = useState<Lens | null>(null);
   const [active, setActive] = useState<Section | null>(null);
   const [hover, setHover] = useState<Section | null>(null);
@@ -91,59 +99,34 @@ export function GlassNav({ signedIn }: { signedIn: boolean }) {
     };
   }, []);
 
-  // The droplet: the leading edge darts to the new link, the trailing edge follows with a little
-  // overshoot, and while stretched it thins, so it moves like a drop of liquid.
+  // The droplet slides to the link you point at or tab to, else to the section you are reading.
+  // While the mouse glides over the links, it follows the mouse instead.
   useEffect(() => {
     const el = drop.current;
-    const ul = list.current;
-    if (!el || !ul) return;
-    const g = geo.current;
-    const { gsap } = motion();
-    gsap.killTweensOf(g);
-    const link = target ? ul.querySelector<HTMLElement>(`[data-section="${target}"]`) : null;
-    if (!link) {
-      el.dataset.on = 'false';
-      g.shown = false;
-      return;
-    }
-    const toL = link.offsetLeft + DROP_INSET;
-    const toR = link.offsetLeft + link.offsetWidth - DROP_INSET;
-    g.rest = toR - toL;
-    const paint = () => {
-      const w = Math.max(0, g.r - g.l);
-      el.style.width = `${String(w)}px`;
-      el.style.transform = `translateX(${String(g.l)}px) scaleY(${String(squash(w, g.rest))})`;
+    const area = list.current;
+    if (!el || !area) return;
+    const d = createDroplet(el, area, DROP_INSET);
+    droplet.current = d;
+    return () => {
+      d.stop();
+      droplet.current = null;
     };
-    el.dataset.on = 'true';
-    if (reducedMotion()) {
-      g.l = toL;
-      g.r = toR;
-      g.shown = true;
-      paint();
-      return;
-    }
-    if (!g.shown) {
-      // Condense out of nothing at the link's centre.
-      g.l = g.r = (toL + toR) / 2;
-      g.shown = true;
-      gsap.to(g, { l: toL, r: toR, duration: 0.5, ease: 'back.out(2.2)', onUpdate: paint });
-      return;
-    }
-    const right = toL > g.l;
-    gsap.to(g, {
-      ...(right ? { r: toR } : { l: toL }),
-      duration: 0.3,
-      ease: 'power3.out',
-      onUpdate: paint,
-    });
-    gsap.to(g, {
-      ...(right ? { l: toL } : { r: toR }),
-      duration: 0.62,
-      delay: 0.05,
-      ease: 'back.out(1.5)',
-      onUpdate: paint,
-    });
+  }, []);
+
+  useEffect(() => {
+    if (!following.current) droplet.current?.slideTo(target);
   }, [target]);
+
+  /** Glide to a section instead of jumping, keeping the address and focus where a jump would. */
+  const go = (e: React.MouseEvent<HTMLAnchorElement>, id: Section) => {
+    const section = document.getElementById(id);
+    if (!section || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    section.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    window.history.pushState(window.history.state, '', `#${id}`);
+    if (!section.hasAttribute('tabindex')) section.setAttribute('tabindex', '-1');
+    section.focus({ preventScroll: true });
+  };
 
   // Light and depth: the rim's bright edge turns toward the cursor, a soft glint sits under it,
   // and the glass frosts a little more once the page scrolls under it.
@@ -183,37 +166,10 @@ export function GlassNav({ signedIn }: { signedIn: boolean }) {
     };
   }, []);
 
-  // Pressing the glass squeezes it; letting go, it springs back.
-  const press = (down: boolean) => {
-    if (reducedMotion() || !nav.current) return;
-    const { gsap } = motion();
-    gsap.to(
-      nav.current,
-      down
-        ? { scaleX: 1.015, scaleY: 0.94, duration: 0.16, ease: 'power2.out' }
-        : { scaleX: 1, scaleY: 1, duration: 0.9, ease: 'elastic.out(1, 0.32)' },
-    );
-  };
-
   return (
     <header className={s.header}>
-      <nav
-        ref={nav}
-        className={cx(s.nav, lens && s.lens)}
-        aria-label="Main"
-        onPointerDown={() => {
-          press(true);
-        }}
-        onPointerUp={() => {
-          press(false);
-        }}
-        onPointerCancel={() => {
-          press(false);
-        }}
-        onPointerLeave={() => {
-          press(false);
-        }}
-      >
+      <nav ref={nav} className={cx(s.nav, lens && s.lens)} aria-label="Main">
+        <span className={s.shine} aria-hidden="true" />
         <Link to="/" className={s.brand} aria-label="Begin home">
           <img src={mark} alt="" width={24} height={24} />
           begin
@@ -221,8 +177,25 @@ export function GlassNav({ signedIn }: { signedIn: boolean }) {
         <div
           ref={list}
           className={s.links}
+          onPointerMove={(e) => {
+            if (e.pointerType !== 'mouse') return;
+            following.current = droplet.current?.follow(e.clientX) ?? false;
+          }}
           onPointerLeave={() => {
+            following.current = false;
+            droplet.current?.press(false);
             setHover(null);
+            // Back to the section you are reading (or fade out), sliding from where it is.
+            droplet.current?.slideTo(active);
+          }}
+          onPointerDown={() => {
+            droplet.current?.press(true);
+          }}
+          onPointerUp={() => {
+            droplet.current?.press(false);
+          }}
+          onPointerCancel={() => {
+            droplet.current?.press(false);
           }}
         >
           <span ref={drop} className={s.drop} data-on="false" aria-hidden="true" />
@@ -234,6 +207,9 @@ export function GlassNav({ signedIn }: { signedIn: boolean }) {
                   data-section={id}
                   className={cx(id === target && s.here)}
                   aria-current={id === active ? 'location' : undefined}
+                  onClick={(e) => {
+                    go(e, id);
+                  }}
                   onPointerEnter={() => {
                     setHover(id);
                   }}
@@ -279,7 +255,7 @@ export function GlassNav({ signedIn }: { signedIn: boolean }) {
           >
             <feGaussianBlur
               in="SourceGraphic"
-              stdDeviation="2.2"
+              stdDeviation="1.4"
               edgeMode="duplicate"
               result="soft"
             />
@@ -292,15 +268,29 @@ export function GlassNav({ signedIn }: { signedIn: boolean }) {
               preserveAspectRatio="none"
               result="map"
             />
-            <feDisplacementMap
-              in="soft"
-              in2="map"
-              scale={LENS_SHIFT}
-              xChannelSelector="R"
-              yChannelSelector="G"
-              result="bent"
-            />
-            <feColorMatrix in="bent" type="saturate" values="1.9" />
+            {/* Red, green and blue bend by slightly different amounts, so the rim splits light
+                into a thin rainbow, as thick glass does. */}
+            {CHANNELS.map(({ key, scale, matrix }) => [
+              <feDisplacementMap
+                key={`${key}-bend`}
+                in="soft"
+                in2="map"
+                scale={LENS_SHIFT * scale}
+                xChannelSelector="R"
+                yChannelSelector="G"
+                result={`${key}-bent`}
+              />,
+              <feColorMatrix
+                key={`${key}-only`}
+                in={`${key}-bent`}
+                type="matrix"
+                values={matrix}
+                result={key}
+              />,
+            ])}
+            <feBlend in="red" in2="green" mode="screen" result="rg" />
+            <feBlend in="rg" in2="blue" mode="screen" result="rgb" />
+            <feColorMatrix in="rgb" type="saturate" values="1.6" />
           </filter>
         </svg>
       )}

@@ -1,3 +1,8 @@
+/*
+ * The floating nav, after the recording in assest/refernece: a capsule of dark glass, icon buttons
+ * with a soft glass circle on hover, and a white pill that slides to the current destination.
+ */
+
 .wrap {
   position: fixed;
   left: 50%;
@@ -8,15 +13,55 @@
 }
 
 .pill {
+  position: relative;
+  isolation: isolate;
+  padding: 6px;
+  border-radius: var(--radius-pill);
+  /* Smoked glass: lighter at the top, deeper at the bottom, over whatever scrolls behind. */
+  background: linear-gradient(180deg, rgb(112 112 109 / 0.9), rgb(46 46 44 / 0.94));
+  box-shadow:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.4),
+    inset 0 10px 18px -12px rgb(255 255 255 / 0.3),
+    inset 0 -1px 1px rgb(0 0 0 / 0.35),
+    0 0 0 0.5px rgb(20 20 20 / 0.5),
+    0 2px 4px rgb(20 20 20 / 0.12),
+    0 14px 34px rgb(20 20 20 / 0.28);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
+}
+
+.list {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 2px;
   margin: 0;
-  padding: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--color-ink);
-  box-shadow: var(--shadow-float);
+  padding: 0;
   list-style: none;
+}
+
+/* The white pill. Hidden until mounted; until then the current item paints its own white. */
+.thumb {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 0;
+  height: 42px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, #fff, #f1f1ee);
+  box-shadow:
+    inset 0 1px 0.5px #fff,
+    inset 0 -2px 3px rgb(20 20 20 / 0.08),
+    0 1px 2px rgb(0 0 0 / 0.18),
+    0 4px 12px rgb(0 0 0 / 0.18);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, width;
+}
+
+.ready .thumb[data-on='true'] {
+  opacity: 1;
 }
 
 .item {
@@ -24,22 +69,50 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   height: 42px;
   min-width: 48px;
   padding: 0 14px;
   border-radius: var(--radius-pill);
-  color: rgb(255 255 255 / 0.72);
+  color: rgb(245 245 242 / 0.82);
   text-decoration: none;
   transition:
-    background var(--dur-base) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
-    padding var(--dur-base) var(--ease-out);
+    color 0.25s ease,
+    background-color 0.25s ease,
+    padding 0.45s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+/* Hover: a soft glass circle behind the icon. */
+.item::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(255 255 255 / 0.22),
+    rgb(255 255 255 / 0.08) 62%,
+    rgb(255 255 255 / 0) 72%
+  );
+  box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.25);
+  opacity: 0;
+  transform: scale(0.7);
+  transition:
+    opacity 0.25s ease,
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
 }
 
 .item:hover {
-  color: var(--color-paper);
-  background: rgb(255 255 255 / 0.08);
+  color: #fff;
+}
+
+.item:not(.active):hover::before {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .item:focus-visible {
@@ -48,27 +121,57 @@
 }
 
 .icon {
+  position: relative;
   width: 19px;
   height: 19px;
   flex: none;
 }
 
+/* Labels slide open and shut: a grid track that eases between no width and the label's width. */
+.labelTrack {
+  display: grid;
+  grid-template-columns: 0fr;
+  overflow: hidden;
+  transition: grid-template-columns 0.45s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
 .label {
-  display: none;
+  min-width: 0;
+  padding-left: 8px;
   font-size: var(--text-md);
   font-weight: 600;
   white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s ease;
 }
 
-.active,
-.active:hover {
+.active {
   padding: 0 20px;
-  background: var(--color-paper);
   color: var(--color-ink);
 }
 
+.active:hover {
+  color: var(--color-ink);
+}
+
+/* Before the sliding pill is mounted (or without JavaScript), the current item is the white pill. */
+.pill:not(.ready) .active {
+  background: var(--color-paper);
+}
+
+.active .labelTrack {
+  grid-template-columns: 1fr;
+}
+
 .active .label {
-  display: inline;
+  opacity: 1;
+  transition: opacity 0.3s ease 0.12s;
+}
+
+/* While the pill travels, the arriving label waits, as in the recording. */
+.pill[data-moving='true'] .active .label {
+  opacity: 0;
+  transition-delay: 0s;
 }
 
 .badge {
@@ -79,11 +182,28 @@
   height: 7px;
   border-radius: 50%;
   background: var(--color-coral);
-  box-shadow: 0 0 0 2px var(--color-ink);
+  box-shadow: 0 0 0 2px rgb(60 60 58);
 }
 
 .active .badge {
   box-shadow: 0 0 0 2px var(--color-paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .item::before,
+  .labelTrack,
+  .label {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .pill {
+    background: var(--color-ink);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 @media (max-width: 560px) {
@@ -91,26 +211,37 @@
     bottom: 12px;
     width: calc(100vw - 16px);
   }
+
   .pill {
-    justify-content: space-between;
     padding: 5px;
   }
+
+  .thumb {
+    top: 5px;
+    height: 44px;
+  }
+
+  .list {
+    justify-content: space-between;
+  }
+
   .item {
     min-width: 40px;
     height: 44px;
     padding: 0 10px;
   }
-  .active,
-  .active:hover {
+
+  .active {
     padding: 0 12px;
   }
+
   .active .label {
     font-size: var(--text-sm);
   }
 }
 
 @media (max-width: 400px) {
-  .active .label {
-    display: none;
+  .active .labelTrack {
+    grid-template-columns: 0fr;
   }
 }
