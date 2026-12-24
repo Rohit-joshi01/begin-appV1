@@ -16,8 +16,7 @@
     "test:integration": "vitest run --project integration",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "api:local": "tsx tests/e2e/support/api-server.ts",
-    "assets:export": "tsx scripts/export-assets.ts"
+    "api:local": "tsx tests/e2e/support/api-server.ts"
   },
   "dependencies": {
     "@begin/api": "workspace:*",
@@ -29,6 +28,7 @@
     "@react-router/serve": "^8.5.5",
     "@tanstack/react-query": "^5.108.9",
     "better-auth": "^1.7.31",
+    "gsap": "^3.15.1",
     "hono": "^5.0.5",
     "isbot": "^5.2.6",
     "lucide-react": "^1.96.0",
@@ -39,9 +39,9 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@begin/db": "workspace:*",
     "@begin/eslint-config": "workspace:*",
     "@begin/server": "workspace:*",
-    "@begin/db": "workspace:*",
     "@begin/typescript-config": "workspace:*",
     "@hono/node-server": "^2.1.13",
     "@libsql/client": "^0.18.0",

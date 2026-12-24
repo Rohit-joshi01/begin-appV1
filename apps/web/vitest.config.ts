@@ -11,7 +11,10 @@ import { defineConfig } from 'vitest/config';
  */
 export default defineConfig({
   resolve: {
-    alias: { '~': fileURLToPath(new URL('./src', import.meta.url)) },
+    alias: {
+      '~': fileURLToPath(new URL('./src', import.meta.url)),
+      '@assets': fileURLToPath(new URL('../../assest', import.meta.url)),
+    },
   },
   css: { modules: { localsConvention: 'camelCaseOnly' } },
   test: {
