@@ -1,13 +1,11 @@
-import mark from '@assets/brand/mark.svg';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
-import { ButtonLink } from '~/components/ui/Button';
 import { cx } from '~/lib/cx';
 import { CampusBoard } from './CampusBoard';
 import { CAST } from './cast';
 import { CompanionProvider, useCompanion } from './companion';
 import { Faq } from './Faq';
 import { FolkFace } from './folk';
+import { GlassNav } from './GlassNav';
 import { HeroPick } from './HeroPick';
 import s from './landing.module.css';
 import { LostAsk } from './LostAsk';
@@ -61,44 +59,7 @@ function Page({ signedIn }: { signedIn: boolean }) {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className={s.header}>
-        <nav className={s.nav} aria-label="Main">
-          <Link to="/" className={s.brand} aria-label="Begin home">
-            <img src={mark} alt="" width={24} height={24} />
-            begin
-          </Link>
-          <ul className={s.links}>
-            <li>
-              <a href="#how-it-works">How it works</a>
-            </li>
-            <li>
-              <a href="#trust">Campus</a>
-            </li>
-            <li>
-              <a href="#showcase">Ventures</a>
-            </li>
-            <li>
-              <a href="#questions">Questions</a>
-            </li>
-          </ul>
-          <div className={s.navActions}>
-            {signedIn ? (
-              <ButtonLink to="/app" size="sm">
-                Open Begin
-              </ButtonLink>
-            ) : (
-              <>
-                <ButtonLink to="/login" variant="secondary" size="sm">
-                  Log in
-                </ButtonLink>
-                <ButtonLink to="/signup" size="sm">
-                  Join begin
-                </ButtonLink>
-              </>
-            )}
-          </div>
-        </nav>
-      </header>
+      <GlassNav signedIn={signedIn} />
 
       <main id="main">
         <HeroPick />
