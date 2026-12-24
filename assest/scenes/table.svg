@@ -1,0 +1,13 @@
+<svg width="520" height="170" viewBox="0 0 520 170" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Table">
+<path id="Vector" d="M40 44V92C40 112 140 128 260 128C380 128 480 112 480 92V44" fill="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#141414"/>
+<path id="Vector_2" d="M260 84C381.503 84 480 66.0914 480 44C480 21.9086 381.503 4 260 4C138.497 4 40 21.9086 40 44C40 66.0914 138.497 84 260 84Z" fill="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#141414"/>
+<path id="Vector_3" d="M130 124V164M390 124V164M260 128V164" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#141414"/>
+<path id="Vector_4" d="M150 34H194L202 52H158L150 34Z" fill="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#141414"/>
+<g id="Vector_5">
+<path d="M246 30H276V54H246V30ZM276 36C284 40 284 44 276 48Z" fill="white"/>
+<path d="M276 36C284 40 284 44 276 48M246 30H276V54H246V30Z" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#141414"/>
+</g>
+<path id="Vector_6" d="M322 38H362V56H322V38Z" fill="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#141414"/>
+</g>
+</svg>
