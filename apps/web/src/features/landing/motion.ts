@@ -1,136 +1,144 @@
 /**
- * Landing motion spec (developer hand-off): tokens and the maths for scroll-scrubbed moments.
- * Everything here is pure so it can be tested without a browser. CSS mirrors the same tokens
- * in styles/tokens.css (`--m-*`).
+ * Motion system for the landing page (DESIGN.md §4). GSAP + ScrollTrigger drive everything
+ * scroll-linked or sequenced; hovers and small UI use CSS. Everything here is browser-only and is
+ * called from effects, never during render.
  */
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-export const DUR = { fast: 200, base: 500, pop: 550, slow: 700, loop: 1600 } as const;
-export const STAGGER = { char: 70, line: 120, item: 40, build: 80 } as const;
+export const EASE_OUT = 'power3.out';
+export const EASE_IN_OUT = 'power2.inOut';
+export const EASE_POP = 'back.out(1.8)';
+/** Smoothing on every scroll-scrubbed timeline. */
+export const SCRUB = 0.6;
 
-/** Prompt typing speed in the slash editor (S3 #25). */
-export const TYPE_MS_PER_CHAR = 28;
-export const TYPE_DELAY_MS = 200;
+let ready = false;
 
-/** Loops stop after this long without any interaction. */
-export const IDLE_MS = 5000;
+/** Registers ScrollTrigger once and makes animations follow real time (no lag smoothing). */
+export function motion(): { gsap: typeof gsap; ScrollTrigger: typeof ScrollTrigger } {
+  if (!ready) {
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.ticker.lagSmoothing(0);
+    ready = true;
+  }
+  return { gsap, ScrollTrigger };
+}
 
-/** Blinks happen at random every 4–7 s, one character at a time (#11). */
-export const BLINK_MIN_MS = 4000;
-export const BLINK_MAX_MS = 7000;
-export const BLINK_MS = 120;
+export function reducedMotion(): boolean {
+  return (
+    typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
 
-/** Pupils move up to ±2 px toward the cursor (#12). */
-export const PUPIL_MAX_PX = 2;
+/** The horizontal walk and the stacking showcase need at least 768 px (DESIGN.md §4.4). */
+export function isWide(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
+}
 
-/** Cubic-bezier easing, same curve as CSS `cubic-bezier(x1, y1, x2, y2)`. */
-export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
-  const cx = 3 * x1;
-  const bx = 3 * (x2 - x1) - cx;
-  const ax = 1 - cx - bx;
-  const cy = 3 * y1;
-  const by = 3 * (y2 - y1) - cy;
-  const ay = 1 - cy - by;
-  const sampleX = (t: number) => ((ax * t + bx) * t + cx) * t;
-  const sampleY = (t: number) => ((ay * t + by) * t + cy) * t;
-  const slopeX = (t: number) => (3 * ax * t + 2 * bx) * t + cx;
-  return (x: number) => {
-    if (x <= 0) return 0;
-    if (x >= 1) return 1;
-    // Newton–Raphson, falling back to bisection where the slope is flat.
-    let t = x;
-    for (let i = 0; i < 8; i += 1) {
-      const err = sampleX(t) - x;
-      if (Math.abs(err) < 1e-6) return sampleY(t);
-      const d = slopeX(t);
-      if (Math.abs(d) < 1e-6) break;
-      t -= err / d;
+// ---- Walking (DESIGN.md §3.3): legs follow distance travelled, never time.
+
+export const STRIDE_PX = 22; // one radian of leg swing per 22 px travelled
+export const LEG_DEG = 24;
+export const BOB = 3;
+const SETTLE_AFTER_MS = 140;
+const SETTLE_S = 0.3;
+
+/** Leg angle and body lift for a given distance travelled. */
+export function gait(distance: number): { leg: number; bob: number } {
+  const phase = distance / STRIDE_PX;
+  return { leg: LEG_DEG * Math.sin(phase), bob: -BOB * Math.abs(Math.sin(phase)) };
+}
+
+const settleTimers = new WeakMap<Element, number>();
+
+/**
+ * Moves a character's legs for the distance it has travelled. Call every frame of a movement
+ * tween with the running distance (e.g. its x); 140 ms after the last call the legs ease back.
+ */
+export function stride(el: Element | null, distance: number): void {
+  if (!el) return;
+  const legL = el.querySelector('[data-part="leg-l"]');
+  const legR = el.querySelector('[data-part="leg-r"]');
+  const upper = el.querySelector('[data-part="upper"]');
+  if (!legL || !legR || !upper) return;
+  const { leg, bob } = gait(distance);
+  gsap.set(legL, { rotation: leg });
+  gsap.set(legR, { rotation: -leg });
+  gsap.set(upper, { y: bob });
+  window.clearTimeout(settleTimers.get(el));
+  settleTimers.set(
+    el,
+    window.setTimeout(() => {
+      gsap.to([legL, legR], { rotation: 0, duration: SETTLE_S, ease: EASE_OUT });
+      gsap.to(upper, { y: 0, duration: SETTLE_S, ease: EASE_OUT });
+    }, SETTLE_AFTER_MS),
+  );
+}
+
+// ---- Eyes follow the cursor: one shared listener for every visible character.
+
+export const PUPIL_REACH = 2.4;
+
+/** Pupil offset in drawing units toward a pointer `dx`, `dy` px away (vertical × 0.8). */
+export function pupilToward(dx: number, dy: number): { x: number; y: number } {
+  const dist = Math.hypot(dx, dy);
+  if (dist < 1) return { x: 0, y: 0 };
+  const reach = PUPIL_REACH * Math.min(1, dist / 160);
+  return { x: (dx / dist) * reach, y: (dy / dist) * reach * 0.8 };
+}
+
+let eyeUsers = 0;
+let eyeFrame = 0;
+let pointer: { x: number; y: number } | null = null;
+
+function moveEyes() {
+  eyeFrame = 0;
+  if (!pointer) return;
+  const vh = window.innerHeight;
+  for (const svg of document.querySelectorAll<SVGSVGElement>('svg[data-folk]:not([data-still])')) {
+    const r = svg.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > vh || r.width === 0) continue;
+    const o = pupilToward(pointer.x - (r.left + r.width / 2), pointer.y - (r.top + r.height * 0.4));
+    gsap.to(svg.querySelectorAll('[data-part="pupil"]'), {
+      x: o.x,
+      y: o.y,
+      duration: 0.14,
+      ease: 'power2.out',
+      overwrite: 'auto',
+    });
+  }
+}
+
+function onPointer(e: PointerEvent) {
+  if (e.pointerType !== 'mouse') return;
+  pointer = { x: e.clientX, y: e.clientY };
+  eyeFrame ||= requestAnimationFrame(moveEyes);
+}
+
+/** Starts the shared eye follower; returns a function that stops this user's share of it. */
+export function followEyes(): () => void {
+  if (reducedMotion()) return () => undefined;
+  if (eyeUsers === 0) window.addEventListener('pointermove', onPointer, { passive: true });
+  eyeUsers += 1;
+  return () => {
+    eyeUsers -= 1;
+    if (eyeUsers === 0) {
+      window.removeEventListener('pointermove', onPointer);
+      cancelAnimationFrame(eyeFrame);
+      eyeFrame = 0;
+      pointer = null;
     }
-    let lo = 0;
-    let hi = 1;
-    t = x;
-    for (let i = 0; i < 30; i += 1) {
-      const v = sampleX(t);
-      if (Math.abs(v - x) < 1e-6) break;
-      if (v < x) lo = t;
-      else hi = t;
-      t = (lo + hi) / 2;
-    }
-    return sampleY(t);
   };
 }
 
-export const EASE = {
-  out: cubicBezier(0.22, 1, 0.36, 1),
-  inOut: cubicBezier(0.65, 0, 0.35, 1),
-  pop: cubicBezier(0.34, 1.56, 0.64, 1),
-  linear: (t: number) => Math.min(1, Math.max(0, t)),
-} as const;
-
-export function clamp01(v: number): number {
-  return Math.min(1, Math.max(0, v));
-}
-
-export function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
-
-/** Linear progress of `value` from `start` to `end`, clamped to 0–1. */
-export function progress(value: number, start: number, end: number): number {
-  if (end === start) return value >= end ? 1 : 0;
-  return clamp01((value - start) / (end - start));
-}
-
 /**
- * Progress while an element's top edge moves between two viewport positions, given as
- * fractions of the viewport height (e.g. 0.8 → 0.5 is "top crosses 80% → 50% of viewport").
+ * Runs `build` inside a GSAP context scoped to `scope`, unless reduced motion is on, and returns
+ * the cleanup that reverts every tween and ScrollTrigger it made.
  */
-export function topProgress(top: number, viewport: number, from: number, to: number): number {
-  return progress(-top, -from * viewport, -to * viewport);
-}
-
-/**
- * S1 #14/#15 parallax: while the hero scrolls from its top at 0 to its bottom at the viewport
- * top, content moving at `speed` × scroll speed lags by (1 − speed) × the distance scrolled.
- */
-export function parallaxOffset(scrolled: number, heroHeight: number, speed: number): number {
-  const s = Math.min(Math.max(scrolled, 0), heroHeight);
-  return s * (1 - speed);
-}
-
-/**
- * S1 #16 traveller: from "hero 40% scrolled" to "group-chat section 30% in view", in document
- * coordinates. Returns 0–1 before easing.
- */
-export function travellerProgress(opts: {
-  scrollY: number;
-  viewport: number;
-  heroTop: number;
-  heroHeight: number;
-  chatTop: number;
-}): number {
-  const start = opts.heroTop + 0.4 * opts.heroHeight;
-  const end = Math.max(start + 1, opts.chatTop - 0.7 * opts.viewport);
-  return progress(opts.scrollY, start, end);
-}
-
-/** Ink #141414 over white at this opacity reads as the spec's grey #CCCCC7. */
-export const WORD_REST_OPACITY = 0.22;
-
-/** #19 word reveal: each word turns from grey to ink in turn as `p` goes 0 → 1. */
-export function wordOpacity(p: number, index: number, count: number): number {
-  const local = clamp01(p * count - index);
-  return lerp(WORD_REST_OPACITY, 1, local);
-}
-
-/** Random delay before the next blink. `random` is injectable for tests. */
-export function nextBlinkDelay(random: () => number = Math.random): number {
-  return Math.round(lerp(BLINK_MIN_MS, BLINK_MAX_MS, random()));
-}
-
-/** Pupil offset (±PUPIL_MAX_PX) pointing from the eyes toward the cursor. */
-export function pupilOffset(dx: number, dy: number): { x: number; y: number } {
-  const dist = Math.hypot(dx, dy);
-  if (dist < 1) return { x: 0, y: 0 };
-  const reach = Math.min(1, dist / 120);
-  return { x: (dx / dist) * PUPIL_MAX_PX * reach, y: (dy / dist) * PUPIL_MAX_PX * reach };
+export function animate(scope: Element | null, build: () => void): () => void {
+  if (!scope || reducedMotion()) return () => undefined;
+  const ctx = motion().gsap.context(build, scope);
+  return () => {
+    ctx.revert();
+  };
 }

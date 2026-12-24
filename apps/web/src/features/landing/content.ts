@@ -1,398 +1,366 @@
-import type { CharacterLook } from '~/lib/character';
-
 /**
- * Example content for the marketing page only. None of it is real data: the page says
- * "Example people, places and ventures on this page" in the footer and tags each venture card
- * "Example". The signed-in app never reads from this file.
+ * Copy and example data for the landing page (DESIGN.md §5). Every person, place and venture here
+ * is an example, and the page says so.
  */
+import type { Who } from './cast';
 
-export interface Walker {
-  name: string;
-  skill: string;
-  look: Partial<CharacterLook>;
+// ---- Beat 2: the class group chat (drawn as a WhatsApp group, DESIGN.md §2.1.2).
+
+export interface ChatMessage {
+  from: string;
+  /** Sender name colour, as WhatsApp colours each member. */
+  tone: 'pink' | 'blue' | 'green' | 'violet' | 'orange';
+  text: string;
+  time: string;
+  kind?: 'text' | 'pdf' | 'voice' | 'deleted';
+  reaction?: string;
 }
 
-export const WALKERS: [Walker, ...Walker[]] = [
-  { name: 'Aarav', skill: 'Code', look: { hair: 'spiky', prop: 'laptop' } },
-  { name: 'Meera', skill: 'Design', look: { hair: 'bun', prop: 'sketchpad' } },
-  { name: 'Dev', skill: 'Film', look: { hair: 'fringe', prop: 'camera' } },
-  { name: 'Kabir', skill: 'Hardware', look: { hair: 'beanie', prop: 'circuit' } },
-  { name: 'Isha', skill: 'Research', look: { hair: 'ponytail', prop: 'clipboard' } },
-  { name: 'Nisha', skill: 'Growth', look: { hair: 'headband', prop: 'megaphone' } },
+export const ASK_TEXT = 'Need a designer for a hostel laundry app. 4 hours a week. Anyone?';
+
+export const BEFORE_ASK: ChatMessage[] = [
+  { from: 'Rohit', tone: 'blue', text: 'Lab record due Friday, not Thursday', time: '9:02' },
+  { from: 'Ananya', tone: 'pink', text: 'DBMS notes unit 3', time: '9:10', kind: 'pdf' },
 ];
 
-/** S1: the class group chat. Row 1 is your ask; the five after it bury it. */
-export const ASK = {
-  text: 'Need a designer for a hostel laundry app. 4 hours a week. Anyone?',
-  short: 'Need a designer for a hostel laundry app',
-  meta: '4 hours a week · Hostel block C',
-  time: '10:04',
-};
-
-export const CHAT = [
-  { who: 'Ananya', text: 'lost a blue bottle near block C', time: '10:05' },
-  { who: 'Sam', text: 'fest passes are open, link in bio', time: '10:05' },
-  { who: 'Priya', text: 'who has the lab timetable', time: '10:06' },
-  { who: 'Rohit', text: 'bump', time: '10:07' },
-  { who: 'Kiran', text: 'notes?????', time: '10:08' },
+/** The messages that arrive after your ask and bury it. */
+export const AFTER_ASK: ChatMessage[] = [
+  { from: 'Kiran', tone: 'green', text: 'anyone has the lab manual pdf?', time: '9:42' },
+  {
+    from: 'Priya',
+    tone: 'violet',
+    text: 'Canteen has paneer rolls today',
+    time: '9:43',
+    reaction: '🔥',
+  },
+  { from: 'Sam', tone: 'orange', text: '0:14', time: '9:43', kind: 'voice' },
+  { from: 'Rohit', tone: 'blue', text: 'who took my umbrella from block C', time: '9:44' },
+  { from: 'Ananya', tone: 'pink', text: '', time: '9:44', kind: 'deleted' },
+  { from: 'Kiran', tone: 'green', text: 'is the 2pm class on??', time: '9:45' },
+  { from: 'Priya', tone: 'violet', text: 'yes. room 204', time: '9:45', reaction: '👍' },
+  { from: 'Sam', tone: 'orange', text: 'fest volunteers meet at 5', time: '9:46' },
+  { from: 'Rohit', tone: 'blue', text: 'Previous year papers', time: '9:47', kind: 'pdf' },
+  { from: 'Kiran', tone: 'green', text: 'thank youuu', time: '9:47', reaction: '❤️' },
+  { from: 'Ananya', tone: 'pink', text: 'lost a blue bottle near the library', time: '9:48' },
+  { from: 'Priya', tone: 'violet', text: 'cricket at 6, need two more', time: '9:49' },
+  { from: 'Sam', tone: 'orange', text: 'ok who is ordering', time: '9:50', reaction: '😂' },
 ];
 
-export const REPLY = {
-  who: 'Meera',
-  text: 'Saw your ask on Begin. I design, and 4 hours a week works for me.',
-  look: { hair: 'bun', prop: 'sketchpad' } as const,
-};
+// ---- Beat 3: the campus board.
 
-/** S2: three steps, each a pair of characters meeting in the middle. */
-export const STEPS = [
-  {
-    title: 'Pin what you need.',
-    body: 'Say what you are making, who you need and for how many hours. Your ask stays up until the right person sees it.',
-    tag: 'Your ask, pinned',
-    pair: [
-      { hair: 'spiky', prop: 'laptop' },
-      { hair: 'bun', prop: 'sketchpad' },
-    ],
-  },
-  {
-    title: 'Walk your campus.',
-    body: 'Your campus comes first, then nearby campuses, then your city. Everyone you pass is asking or offering something.',
-    tag: 'Same campus, two blocks apart',
-    pair: [
-      { hair: 'beanie', prop: 'circuit' },
-      { hair: 'ponytail', prop: 'clipboard' },
-    ],
-  },
-  {
-    title: 'Say hello, then start.',
-    body: 'Send one short note. If it clicks, pull up a chair on their venture page and get going.',
-    tag: 'A team of two by Friday',
-    pair: [
-      { hair: 'fringe', prop: 'camera' },
-      { hair: 'headband', prop: 'megaphone' },
-    ],
-  },
-] as const;
-
-/** S3: the slash menu inside Begin, with what each command opens. */
-export const SLASH_PROMPT = '/ What do you want to do?';
-export const SLASH_MENU = [
-  {
-    key: 'discovery',
-    label: 'Discovery',
-    hint: 'Find people for what you need',
-    preview: "Today's five: people on your campus who match your ask, with why you two would work.",
-  },
-  {
-    key: 'ask',
-    label: 'Post an ask',
-    hint: 'Pin what you need on the board',
-    preview: 'Say who you need and for how many hours. It shows up for your campus first.',
-  },
-  {
-    key: 'venture',
-    label: 'Start a venture',
-    hint: 'Give your idea a page',
-    preview: 'A page with the problem, your idea, how far it is and the seats still open.',
-  },
-  {
-    key: 'calls',
-    label: 'Open calls',
-    hint: 'Help someone else build',
-    preview: 'Asks from teams near you, with the hours and skills each one needs.',
-  },
-  {
-    key: 'messages',
-    label: 'Messages',
-    hint: 'Talk about an ask',
-    preview: 'One conversation per ask, so the details stay next to the work.',
-  },
-  {
-    key: 'page',
-    label: 'My page',
-    hint: 'What you can give',
-    preview: 'Your skills, your hours and what you are looking for, in one place.',
-  },
-] as const;
-
-/** S4: what happens after you join. */
-export const NEXT_STEPS = [
-  { title: 'Make your page', body: 'Two minutes, from your phone.' },
-  { title: 'Pin your first ask', body: 'Or say what you can give.' },
-  { title: 'Say hello to one person', body: 'This week, on your own campus.' },
-] as const;
-
-export interface BoardNote {
+export interface BoardAsk {
   id: string;
-  title: string;
-  meta: string;
+  who: Who;
+  text: string;
+  hours: string;
+  /** Two people who can help, with where they are and what they say. */
+  helpers: [Helper, Helper];
 }
 
-export const EXAMPLE_ASKS: BoardNote[] = [
+export interface Helper {
+  who: Who;
+  place: string;
+  away: string;
+  reply: string;
+}
+
+export const TRAY: BoardAsk[] = [
   {
     id: 'laundry',
-    title: 'Need a designer for a hostel laundry app',
-    meta: '4 hrs a week · Hostel block C',
+    who: 'you',
+    text: 'Need a designer for a hostel laundry app',
+    hours: '4 hrs a week',
+    helpers: [
+      {
+        who: 'meera',
+        place: 'Library',
+        away: '3 min away',
+        reply: 'I can sketch two layouts by Thursday.',
+      },
+      {
+        who: 'sana',
+        place: 'Hostel block C',
+        away: '1 min away',
+        reply: 'I can write the words on every screen.',
+      },
+    ],
   },
-  { id: 'hackathon', title: 'Want a teammate for the hackathon', meta: 'This weekend · Lab' },
-  { id: 'demo', title: 'Looking for someone to film a demo', meta: 'One evening · Canteen' },
+  {
+    id: 'canteen',
+    who: 'you',
+    text: 'Looking for someone to test a canteen pre-order bot',
+    hours: '2 hrs a week',
+    helpers: [
+      {
+        who: 'isha',
+        place: 'Canteen',
+        away: '2 min away',
+        reply: 'I eat there daily. I will test it at lunch.',
+      },
+      { who: 'dev', place: 'Lab', away: '5 min away', reply: 'Happy to look at the bot code too.' },
+    ],
+  },
+  {
+    id: 'notes',
+    who: 'you',
+    text: 'Want a partner for a notes-sharing club',
+    hours: '3 hrs a week',
+    helpers: [
+      {
+        who: 'nisha',
+        place: 'Library',
+        away: '4 min away',
+        reply: 'I can bring the first twenty members.',
+      },
+      {
+        who: 'kabir',
+        place: 'Lab',
+        away: '6 min away',
+        reply: 'I will make the sign-up board for the lab.',
+      },
+    ],
+  },
 ];
 
-export const BOARD_START: BoardNote[] = [
-  { id: 'arduino', title: 'Looking for someone who knows Arduino', meta: 'Lab · 2 hrs a week' },
-  { id: 'food', title: 'Need a co-founder for a campus food app', meta: 'Canteen · 6 hrs a week' },
-];
-
-export type Area = 'campus' | 'nearby' | 'city';
-
-export interface StreetStop {
-  key: string;
-  label: string;
-  area: Area;
-  building: 'hostel' | 'library' | 'canteen' | 'lab' | 'gate' | 'city';
-  ask: { who: string; text: string };
-  look: Partial<CharacterLook>;
+export interface PinnedNote {
+  id: string;
+  text: string;
+  meta: string;
+  /** Position on the board, as a percentage of its width and height. */
+  x: number;
+  y: number;
+  tilt: number;
+  mine?: boolean;
 }
 
-export const STREET: StreetStop[] = [
+export const BOARD_START: PinnedNote[] = [
   {
-    key: 'hostel',
-    label: 'Hostel',
-    area: 'campus',
-    building: 'hostel',
-    ask: { who: 'Hostel · Meera', text: 'Need a designer for the laundry app' },
-    look: { hair: 'bun', prop: 'sketchpad' },
+    id: 'start-1',
+    text: 'Need a video editor for the fest teaser',
+    meta: 'Riya · 3 hrs a week',
+    x: 6,
+    y: 10,
+    tilt: -3,
   },
   {
-    key: 'library',
-    label: 'Library',
-    area: 'campus',
-    building: 'library',
-    ask: { who: 'Library · Isha', text: 'Study group for the ML elective' },
-    look: { hair: 'ponytail', prop: 'clipboard' },
-  },
-  {
-    key: 'canteen',
-    label: 'Canteen',
-    area: 'campus',
-    building: 'canteen',
-    ask: { who: 'Canteen · Sana', text: 'Co-founder for a pre-order app' },
-    look: { hair: 'bob', prop: 'notebook' },
-  },
-  {
-    key: 'lab',
-    label: 'Lab',
-    area: 'campus',
-    building: 'lab',
-    ask: { who: 'Lab · Kabir', text: 'Someone who knows Arduino' },
-    look: { hair: 'beanie', prop: 'circuit' },
-  },
-  {
-    key: 'nearby',
-    label: 'Nearby campus',
-    area: 'nearby',
-    building: 'gate',
-    ask: { who: 'Nearby campus · Nisha', text: 'Film a 60 second demo for our startup' },
-    look: { hair: 'headband', prop: 'camera' },
-  },
-  {
-    key: 'city',
-    label: 'Your city',
-    area: 'city',
-    building: 'city',
-    ask: { who: 'Your city · Farhan', text: 'A finance student for our fintech idea' },
-    look: { hair: 'curly', prop: 'laptop' },
+    id: 'start-2',
+    text: 'Building a cycle-sharing map. Need hardware help',
+    meta: 'Kabir · 4 hrs a week',
+    x: 58,
+    y: 54,
+    tilt: 4,
   },
 ];
 
-export const GIVE_SKILLS = ['Design', 'Code', 'Write', 'Film', 'Hardware', 'Research'] as const;
-export const GIVE_HOURS = [2, 4, 8] as const;
-export type GiveSkill = (typeof GIVE_SKILLS)[number];
+/** Free spots for notes pinned with a click or a key. */
+export const BOARD_SLOTS: { x: number; y: number; tilt: number }[] = [
+  { x: 54, y: 8, tilt: 3 },
+  { x: 8, y: 56, tilt: -5 },
+  { x: 32, y: 30, tilt: 2 },
+];
 
-export const GIVE_ASKS: Record<
-  GiveSkill,
-  { who: string; title: string; hours: number; look: Partial<CharacterLook> }[]
-> = {
+// ---- Beat 4: walk the campus.
+
+export type Ring = 'campus' | 'nearby' | 'city';
+
+export const RINGS: { id: Ring; label: string }[] = [
+  { id: 'campus', label: 'Your campus' },
+  { id: 'nearby', label: 'Nearby campuses' },
+  { id: 'city', label: 'Your city' },
+];
+
+export interface Stop {
+  place: string;
+  /** Drawing in assest/places (or a sign drawn in code for the city). */
+  drawing: 'hostel' | 'library' | 'canteen' | 'lab' | 'gate' | 'city';
+  who: Who;
+  ask: string;
+  ring: Ring;
+}
+
+export const STOPS: Stop[] = [
+  {
+    place: 'Hostel',
+    drawing: 'hostel',
+    who: 'meera',
+    ask: 'Need a designer for the laundry app',
+    ring: 'campus',
+  },
+  {
+    place: 'Library',
+    drawing: 'library',
+    who: 'isha',
+    ask: 'Looking for two people to interview first-years',
+    ring: 'campus',
+  },
+  {
+    place: 'Canteen',
+    drawing: 'canteen',
+    who: 'sana',
+    ask: 'Need someone to write the menu bot replies',
+    ring: 'campus',
+  },
+  {
+    place: 'Lab',
+    drawing: 'lab',
+    who: 'kabir',
+    ask: 'Building a soil sensor. Need a coder',
+    ring: 'campus',
+  },
+  {
+    place: 'Nearby campus',
+    drawing: 'gate',
+    who: 'nisha',
+    ask: 'Two colleges, one fest. Need a growth person',
+    ring: 'nearby',
+  },
+  {
+    place: 'Your city',
+    drawing: 'city',
+    who: 'farhan',
+    ask: 'Pitching to a city incubator. Need a deck',
+    ring: 'city',
+  },
+];
+
+// ---- Beat 5: what can you give?
+
+export const GIVE_SKILLS = ['Design', 'Code', 'Write', 'Film', 'Hardware', 'Research'] as const;
+export type GiveSkill = (typeof GIVE_SKILLS)[number];
+export const GIVE_HOURS = [2, 4, 8] as const;
+export type GiveHours = (typeof GIVE_HOURS)[number];
+
+/** How the skill reads inside a sentence: "I can design for 4 hours a week." */
+export const SKILL_VERB: Record<GiveSkill, string> = {
+  Design: 'design',
+  Code: 'code',
+  Write: 'write',
+  Film: 'film',
+  Hardware: 'build hardware',
+  Research: 'research',
+};
+
+export interface GiveAsk {
+  who: Who;
+  place: string;
+  ask: string;
+  hours: number;
+}
+
+export const GIVE_ASKS: Record<GiveSkill, GiveAsk[]> = {
   Design: [
-    {
-      who: 'Dev · Hostel block C',
-      title: 'Laundry slots app needs a booking screen',
-      hours: 4,
-      look: { hair: 'fringe' },
-    },
-    {
-      who: 'Sana · Canteen',
-      title: 'Menu redesign for a pre-order app',
-      hours: 3,
-      look: { hair: 'bob' },
-    },
-    {
-      who: 'Nisha · Nearby campus',
-      title: 'Pitch deck for a student startup',
-      hours: 6,
-      look: { hair: 'headband' },
-    },
+    { who: 'dev', place: 'Hostel block C', ask: 'Screens for a laundry slot app', hours: 4 },
+    { who: 'ishaan', place: 'Library', ask: 'A logo and poster for a quiz club', hours: 2 },
+    { who: 'kabir', place: 'Lab', ask: 'The look of a soil sensor dashboard', hours: 6 },
+    { who: 'nisha', place: 'Canteen', ask: 'Stickers for the fest launch', hours: 3 },
   ],
   Code: [
-    {
-      who: 'Meera · Hostel',
-      title: 'Backend for a laundry queue',
-      hours: 4,
-      look: { hair: 'bun' },
-    },
-    {
-      who: 'Isha · Library',
-      title: 'Scraper for old question papers',
-      hours: 2,
-      look: { hair: 'ponytail' },
-    },
-    {
-      who: 'Farhan · Your city',
-      title: 'Prototype for a split-the-bill app',
-      hours: 8,
-      look: { hair: 'curly' },
-    },
+    { who: 'meera', place: 'Library', ask: 'Build the sign-up page for a notes club', hours: 4 },
+    { who: 'farhan', place: 'Hostel block A', ask: 'A split-the-bill bot for the mess', hours: 3 },
+    { who: 'isha', place: 'Library', ask: 'A form that books interview slots', hours: 2 },
+    { who: 'riya', place: 'Canteen', ask: 'Upload page for the film society', hours: 8 },
   ],
   Write: [
-    {
-      who: 'Dev · Lab',
-      title: 'Help text for a student budgeting app',
-      hours: 3,
-      look: { hair: 'fringe' },
-    },
-    {
-      who: 'Riya · Canteen',
-      title: 'Script for a 60 second demo',
-      hours: 2,
-      look: { hair: 'bob' },
-    },
-    {
-      who: 'Nisha · Nearby campus',
-      title: 'Launch post for our fest app',
-      hours: 2,
-      look: { hair: 'headband' },
-    },
+    { who: 'dev', place: 'Lab', ask: 'Words for a hackathon landing page', hours: 2 },
+    { who: 'nisha', place: 'Canteen', ask: 'Posts for the first two weeks of a club', hours: 4 },
+    { who: 'kabir', place: 'Lab', ask: 'A clear guide for a soldering workshop', hours: 3 },
   ],
   Film: [
-    { who: 'Sana · Canteen', title: 'Shoot the queue at lunch', hours: 2, look: { hair: 'bob' } },
-    {
-      who: 'Kabir · Lab',
-      title: 'Demo video for a sensor kit',
-      hours: 4,
-      look: { hair: 'beanie' },
-    },
-    {
-      who: 'Farhan · Your city',
-      title: 'Interviews for a startup reel',
-      hours: 8,
-      look: { hair: 'curly' },
-    },
+    { who: 'ishaan', place: 'Library', ask: 'A 60-second demo for a study app', hours: 4 },
+    { who: 'sana', place: 'Hostel block C', ask: 'Short interviews with first-years', hours: 6 },
+    { who: 'meera', place: 'Canteen', ask: 'A teaser for the design club show', hours: 2 },
   ],
   Hardware: [
-    {
-      who: 'Dev · Lab',
-      title: '3D print a case for our prototype',
-      hours: 2,
-      look: { hair: 'fringe' },
-    },
-    {
-      who: 'Isha · Hostel block A',
-      title: 'Wire a door sensor for the laundry room',
-      hours: 4,
-      look: { hair: 'ponytail' },
-    },
-    {
-      who: 'Farhan · Your city',
-      title: 'Build a small weather station',
-      hours: 8,
-      look: { hair: 'curly' },
-    },
+    { who: 'dev', place: 'Lab', ask: 'Wire a door sensor for the laundry room', hours: 4 },
+    { who: 'farhan', place: 'Hostel block A', ask: 'A coin counter for the canteen box', hours: 8 },
+    { who: 'isha', place: 'Library', ask: 'A noise meter for the reading room', hours: 3 },
   ],
   Research: [
-    { who: 'Meera · Hostel', title: 'Survey 30 hostel students', hours: 2, look: { hair: 'bun' } },
-    {
-      who: 'Kabir · Library',
-      title: 'Find papers on low-cost sensors',
-      hours: 4,
-      look: { hair: 'beanie' },
-    },
-    {
-      who: 'Nisha · Nearby campus',
-      title: 'Size the market for campus food',
-      hours: 6,
-      look: { hair: 'headband' },
-    },
+    { who: 'meera', place: 'Library', ask: 'Talk to ten students about laundry slots', hours: 4 },
+    { who: 'riya', place: 'Canteen', ask: 'Find out what first-years want from clubs', hours: 2 },
+    { who: 'ishaan', place: 'Lab', ask: 'Compare three campus marketplace apps', hours: 6 },
   ],
 };
 
-export interface ExampleVenture {
-  key: string;
+// ---- Beat 7: ventures (all examples).
+
+export interface Venture {
   name: string;
-  type: string;
+  kind: string;
   place: string;
-  line: string;
-  stage: number;
+  pitch: string;
+  /** Index into STAGES of where the team is now. */
+  stage: 0 | 1 | 2;
+  team: Who[];
   lookingFor: string;
   hours: string;
-  dark?: boolean;
 }
 
-export const VENTURES: [ExampleVenture, ...ExampleVenture[]] = [
+export const STAGES = ['Idea', 'Building', 'Testing'] as const;
+
+export const VENTURES: Venture[] = [
   {
-    key: 'washr',
     name: 'Washr',
-    type: 'App',
+    kind: 'App',
     place: 'Hostel block C',
-    line: 'See which washing machine is free before you carry the bucket down three floors.',
+    pitch: 'Book a washing machine slot from your room, and get a ping when it is free.',
+    stage: 1,
+    team: ['dev', 'sana'],
+    lookingFor: 'A designer',
+    hours: '3 hrs a week',
+  },
+  {
+    name: 'Tiffin Run',
+    kind: 'Service',
+    place: 'Canteen',
+    pitch: 'Order lunch before class ends and pick it up without the queue.',
     stage: 2,
-    lookingFor: 'Backend help',
+    team: ['farhan', 'nisha', 'riya'],
+    lookingFor: 'A coder',
     hours: '4 hrs a week',
   },
   {
-    key: 'tiffin',
-    name: 'Tiffin Run',
-    type: 'App',
-    place: 'Main canteen',
-    line: 'Order before the bell and pick it up without standing in the queue.',
-    stage: 1,
-    lookingFor: 'A designer',
-    hours: '3 hrs a week',
-    dark: true,
-  },
-  {
-    key: 'bench',
     name: 'Bench',
-    type: 'Hardware',
-    place: 'Electronics lab',
-    line: 'A booking sheet for every oscilloscope, with a light on the bench when it is taken.',
-    stage: 1,
-    lookingFor: 'A tester',
+    kind: 'Club',
+    place: 'Library',
+    pitch: 'Find a study partner for the same subject, at the same table, tonight.',
+    stage: 0,
+    team: ['isha'],
+    lookingFor: 'A researcher',
     hours: '2 hrs a week',
   },
   {
-    key: 'seniors',
     name: 'Seniors Say',
-    type: 'Media',
-    place: 'Whole campus',
-    line: 'Two-minute videos where seniors explain the subject they wish someone had explained to them.',
-    stage: 0,
-    lookingFor: 'An editor',
-    hours: '5 hrs a week',
-    dark: true,
+    kind: 'Media',
+    place: 'Hostel block A',
+    pitch: 'Short videos where seniors answer the questions first-years are shy to ask.',
+    stage: 1,
+    team: ['riya', 'ishaan'],
+    lookingFor: 'A writer',
+    hours: '3 hrs a week',
   },
   {
-    key: 'fest',
     name: 'Fest Desk',
-    type: 'Service',
-    place: 'Student council',
-    line: 'One desk for passes, volunteers and the schedule, so nobody asks the same question forty times.',
-    stage: 2,
-    lookingFor: 'Someone for outreach',
-    hours: '6 hrs a week',
+    kind: 'Tool',
+    place: 'Lab',
+    pitch: 'One sheet for every fest volunteer: who is where, and what still needs doing.',
+    stage: 0,
+    team: ['kabir', 'meera'],
+    lookingFor: 'A growth person',
+    hours: '4 hrs a week',
   },
 ];
 
+// ---- FAQ.
+
 export type FaqTopic = 'Starting out' | 'Ideas and privacy' | 'Teams and time';
+
+export const FAQ_TABS: ('All' | FaqTopic)[] = [
+  'All',
+  'Starting out',
+  'Ideas and privacy',
+  'Teams and time',
+];
 
 export const FAQ: { q: string; a: string; topic: FaqTopic }[] = [
   {
@@ -437,4 +405,20 @@ export const FAQ: { q: string; a: string; topic: FaqTopic }[] = [
   },
 ];
 
+// ---- Beat 8: pull up a chair.
+
 export const ROLES = ['Founder', 'Builder', 'Curious'] as const;
+export type Role = (typeof ROLES)[number];
+
+// ---- What the companion says when each section arrives (DESIGN.md §5.11).
+
+export const SAY = {
+  lost: 'Oh no. Your ask is getting buried.',
+  board: 'Pin it! People nearby will see it.',
+  walk: 'Everyone here is asking for something.',
+  give: 'What are you good at?',
+  team: 'Look who showed up.',
+  showcase: 'These all started with one ask.',
+  faq: 'Ask away. Nothing is a silly question.',
+  join: 'Saving you a seat, {skill} person.',
+} as const;

@@ -1,0 +1,161 @@
+/* FAQ (DESIGN.md §5.8). */
+
+.section {
+  padding: 120px 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 56px;
+}
+
+.folk {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+  width: max-content;
+  margin-top: 48px;
+  padding: 0 24px;
+}
+
+.folkArt {
+  display: block;
+  height: 160px;
+}
+
+.ground {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--ink);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tab {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out);
+}
+
+.tab:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.tabOn,
+.tabOn:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.list {
+  margin: 24px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line-hair);
+  list-style: none;
+}
+
+.item {
+  border-bottom: 1px solid var(--line-hair);
+}
+
+.q {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.q button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 20px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.q button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  place-items: center;
+  transition: transform 0.25s var(--ease-out);
+}
+
+.open .icon {
+  transform: rotate(45deg);
+}
+
+/* Height animates with a grid-rows transition. */
+.a {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s var(--ease-out);
+}
+
+.a > div {
+  overflow: hidden;
+}
+
+.open .a {
+  grid-template-rows: 1fr;
+}
+
+.a p {
+  max-width: 560px;
+  margin: 0;
+  padding: 0 40px 22px 0;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .folk {
+    display: none;
+  }
+}
