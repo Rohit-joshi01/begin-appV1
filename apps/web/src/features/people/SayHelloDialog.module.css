@@ -1,0 +1,35 @@
+.note {
+  width: 100%;
+  min-height: 108px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.note:focus {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--color-ink);
+}
+
+.note[readonly] {
+  border-color: var(--color-line-strong);
+  color: var(--color-muted);
+}
+
+.footnote {
+  margin-right: auto;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.notice {
+  margin-top: 10px;
+}
+
+.notice a {
+  color: var(--color-ink);
+  font-weight: 600;
+}

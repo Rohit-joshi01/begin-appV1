@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "turbo run dev --filter=@begin/server",
+    "dev:web": "pnpm --filter @begin/web dev",
+    "dev:api:local": "pnpm --filter @begin/web api:local -- --seed",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint:fix",
@@ -16,6 +18,7 @@
     "test:unit": "turbo run test:unit",
     "test:integration": "turbo run test:integration",
     "test:coverage": "turbo run test:coverage",
+    "test:e2e": "turbo run test:e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @begin/db db:generate",

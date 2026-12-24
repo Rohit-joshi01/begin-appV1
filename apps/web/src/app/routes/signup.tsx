@@ -1,0 +1,40 @@
+import { AuthForm } from '~/features/auth/AuthForm';
+import { AuthLayout } from '~/features/auth/AuthLayout';
+import { authAction } from '~/features/auth/auth.server';
+import { getWebConfig } from '~/lib/server/env.server';
+import { redirectIfSignedIn } from '../middleware.server';
+import type { Route } from './+types/signup';
+
+export const middleware: Route.MiddlewareFunction[] = [redirectIfSignedIn];
+
+export function loader({ request }: Route.LoaderArgs) {
+  const url = new URL(request.url);
+  return {
+    email: url.searchParams.get('email')?.slice(0, 254) ?? '',
+    oauthError: url.searchParams.get('error') === 'oauth',
+  };
+}
+
+export function action({ request }: Route.ActionArgs) {
+  return authAction(request, getWebConfig().apiUrl, 'signup', '/onboarding');
+}
+
+export function meta(): Route.MetaDescriptors {
+  return [{ title: 'Join Begin' }];
+}
+
+export default function SignUp({ loaderData, actionData }: Route.ComponentProps) {
+  return (
+    <AuthLayout switchPrompt="Already on begin?" switchLabel="Log in" switchTo="/login">
+      <AuthForm
+        mode="signup"
+        next="/onboarding"
+        initialEmail={loaderData.email}
+        initialError={
+          loaderData.oauthError ? 'That sign-in did not finish. Try again or use your email.' : null
+        }
+        serverResult={actionData}
+      />
+    </AuthLayout>
+  );
+}

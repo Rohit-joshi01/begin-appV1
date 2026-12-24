@@ -1,0 +1,111 @@
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-line);
+}
+
+.blockHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.stageControl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.prose {
+  white-space: pre-line;
+}
+
+.calls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calls a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-line-strong);
+  text-underline-offset: 4px;
+}
+
+.calls a:hover {
+  text-decoration-color: var(--color-coral);
+}
+
+.team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.team li > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.invite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.inviteForm {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.inviteForm > :first-child {
+  flex: 1;
+}
+
+.token {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.token code {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--color-paper);
+  font-size: var(--text-sm);
+  word-break: break-all;
+}
+
+.first {
+  border-top: 0;
+  padding-top: 0;
+}

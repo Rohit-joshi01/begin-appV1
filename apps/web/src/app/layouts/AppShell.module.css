@@ -1,0 +1,17 @@
+.shell {
+  min-height: 100dvh;
+}
+
+.main {
+  width: min(var(--content-max), calc(100% - 48px));
+  margin: 0 auto;
+  /* Keeps the last content clear of the floating pill. */
+  padding-bottom: var(--nav-clearance);
+  outline: none;
+}
+
+@media (max-width: 560px) {
+  .main {
+    width: calc(100% - 32px);
+  }
+}

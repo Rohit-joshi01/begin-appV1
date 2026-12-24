@@ -5,8 +5,8 @@ Community for early stage teams.
 Begin is a community-powered venture execution workspace: founders create workspaces, run
 projects, tasks and milestones with their team, and discover collaborators.
 
-This repository contains the backend (a Hono API on Cloudflare Workers) and shared packages.
-The React SSR frontend (`apps/web`) has not been started.
+This repository contains the backend (a Hono API on Cloudflare Workers), the React SSR web app
+(`apps/web`, see its README) and shared packages.
 
 ## Stack
 

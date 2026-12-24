@@ -1,0 +1,113 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-weight: 550;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.button svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.sm {
+  height: 32px;
+  padding: 0 12px;
+  font-size: var(--text-sm);
+  border-radius: var(--radius-sm);
+}
+.md {
+  height: 38px;
+  padding: 0 16px;
+  font-size: var(--text-md);
+}
+.lg {
+  height: 46px;
+  padding: 0 22px;
+  font-size: var(--text-md);
+}
+.block {
+  display: flex;
+  width: 100%;
+}
+
+.primary {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.primary:hover:not(:disabled) {
+  background: var(--color-ink-2);
+}
+
+.secondary {
+  background: var(--color-paper);
+  border-color: var(--color-line-strong);
+  color: var(--color-ink);
+}
+.secondary:hover:not(:disabled) {
+  border-color: var(--color-ink);
+}
+
+/* The hard offset shadow on "Say hello", "Hello" and "Post an ask" in the recording. */
+.pop {
+  background: var(--color-paper);
+  border: 1.5px solid var(--color-ink);
+  box-shadow: var(--shadow-pop);
+  color: var(--color-ink);
+}
+.pop:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-pop-hover);
+}
+.pop:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+.coral {
+  background: var(--color-coral);
+  color: var(--color-paper);
+  border-bottom: 1.5px solid var(--color-ink);
+  border-right: 1.5px solid var(--color-ink);
+  box-shadow: var(--shadow-pop);
+}
+.coral:hover:not(:disabled) {
+  background: var(--color-coral-hover);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--color-ink);
+}
+.ghost:hover:not(:disabled) {
+  background: var(--color-surface);
+}
+
+.link {
+  height: auto;
+  padding: 0;
+  background: none;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 500;
+}

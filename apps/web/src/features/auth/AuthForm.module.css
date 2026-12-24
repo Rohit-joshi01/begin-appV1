@@ -1,0 +1,63 @@
+.wrap {
+  width: min(360px, 100%);
+}
+
+.title {
+  font-size: var(--text-xl);
+  text-align: center;
+}
+
+.subtitle {
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.oauth {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.or {
+  position: relative;
+  margin: 14px 0;
+  color: var(--color-faint);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.or::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.or span {
+  position: relative;
+  padding: 0 10px;
+  background: var(--color-paper);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.formError {
+  color: var(--color-coral-ink);
+  font-size: var(--text-sm);
+}
+
+.footnote {
+  margin-top: 12px;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}

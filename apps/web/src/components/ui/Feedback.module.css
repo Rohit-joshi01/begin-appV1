@@ -1,0 +1,90 @@
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 24px 0;
+  text-align: center;
+}
+
+.emptyTitle {
+  font-size: var(--text-2xl);
+}
+
+.emptyBody {
+  max-width: 380px;
+  color: var(--color-muted);
+}
+
+.emptyAction {
+  margin-top: 8px;
+}
+
+.emptyArt {
+  width: 100%;
+  margin-top: 48px;
+}
+
+.notice {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 2px;
+}
+
+.info {
+  background: var(--color-surface);
+}
+
+.error {
+  background: var(--color-coral-soft);
+  color: var(--color-coral-ink);
+}
+
+.missing {
+  border: 1px dashed var(--color-line-strong);
+  background: var(--color-paper);
+  color: var(--color-muted);
+}
+
+.noticeTitle {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.noticeBody {
+  overflow-wrap: anywhere;
+}
+
+.skeleton {
+  display: block;
+  background: linear-gradient(
+    90deg,
+    var(--color-surface) 0%,
+    var(--color-surface-2) 50%,
+    var(--color-surface) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}

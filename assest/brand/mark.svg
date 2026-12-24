@@ -1,0 +1,9 @@
+<svg width="80" height="90.5" viewBox="0 0 80 90.5" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Frame">
+<path id="Vector" d="M10.002 5.00002H42.502C60.002 5.00002 67.502 12.5 67.502 25C67.502 33.75 62.502 38.75 55.002 41.25C66.252 43.75 73.752 51.25 73.752 61.25C73.752 75 62.502 80 45.002 80H10.002V5.00002Z" fill="white" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" stroke="#141414"/>
+<path id="Vector_2" d="M31.25 32.75C34.8399 32.75 37.75 29.8399 37.75 26.25C37.75 22.6602 34.8399 19.75 31.25 19.75C27.6602 19.75 24.75 22.6602 24.75 26.25C24.75 29.8399 27.6602 32.75 31.25 32.75Z" fill="#141414"/>
+<path id="Vector_3" d="M50 32.75C53.5899 32.75 56.5 29.8399 56.5 26.25C56.5 22.6602 53.5899 19.75 50 19.75C46.4102 19.75 43.5 22.6602 43.5 26.25C43.5 29.8399 46.4102 32.75 50 32.75Z" fill="#141414"/>
+<path id="Vector_4" d="M30 57.5C37.5 65 45.4167 65 53.75 57.5" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" stroke="#141414"/>
+<path id="Vector_5" d="M25.002 80V87.5H35.002M52.502 80V87.5H62.502" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke="#141414"/>
+</g>
+</svg>
