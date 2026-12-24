@@ -118,5 +118,26 @@ describe('SSR', () => {
     );
     expect(html).toContain('Example people, places and ventures on this page');
     expect(html).toContain('href="/signup');
+    // Nothing important waits for an animation: every beat and its words are in the first HTML.
+    for (const id of ['lost', 'how-it-works', 'trust', 'give', 'showcase', 'questions', 'join']) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    for (const text of [
+      'Find the people closest',
+      'Need a designer for a hostel laundry app',
+      'Pin your ask on the campus board.',
+      'Walk your campus.',
+      'What can you give?',
+      'Four people are a team.',
+      'Ventures taking shape on Begin.',
+      'I do not code. Will anyone want me?',
+      'Your email address',
+      'Your seat',
+    ]) {
+      expect(html).toContain(text);
+    }
+    // The characters are drawn on the server, rigged, with no duplicate ids.
+    expect(html).toContain('data-part="leg-l"');
+    expect(html).not.toMatch(/\sid="Vector/);
   });
 });
