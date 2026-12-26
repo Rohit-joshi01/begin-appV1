@@ -17,7 +17,7 @@ import { fieldErrors } from '~/lib/validation';
 import { STAGES } from '~/lib/venture-format';
 import { useUi } from '~/stores/StoresProvider';
 import { createVenture, type VentureDraft } from './api';
-import { ventureDraftSchema } from './schema';
+import { PROBLEM_MAX, ventureDraftSchema } from './schema';
 import styles from './StartVenture.module.css';
 
 const EMPTY: VentureDraft = {
@@ -90,7 +90,7 @@ export function StartVenture() {
                 onChange={(v) => {
                   set('topics', v);
                 }}
-                placeholder="Add a topic and press enter"
+                placeholder="hostel, water, hardware"
                 max={8}
                 error={errors.topics}
               />
@@ -117,7 +117,8 @@ export function StartVenture() {
                   set('problem', e.target.value);
                 }}
                 rows={6}
-                maxLength={700}
+                maxLength={PROBLEM_MAX}
+                showCount
                 error={errors.problem}
               />
             </section>

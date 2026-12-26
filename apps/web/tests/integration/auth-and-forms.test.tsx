@@ -136,6 +136,15 @@ describe('Start a venture', () => {
       screen.getByRole('textbox', { name: /One line about it/ }),
       'Home food delivered to the hostel gate',
     );
+    expect(screen.getByRole('textbox', { name: 'Topics' })).toHaveAttribute(
+      'placeholder',
+      'hostel, water, hardware',
+    );
+    const problem = screen.getByRole('textbox', { name: /Who has it/ });
+    await user.click(problem);
+    await user.paste('x'.repeat(300));
+    expect(problem).toHaveValue('x'.repeat(280));
+    expect(screen.getByText('280/280')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Create the page' }));
 
     await waitFor(() => {

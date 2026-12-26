@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { OpenCalls } from '~/features/open-calls/OpenCalls';
+import { PostAskDialog } from '~/features/open-calls/PostAskDialog';
 import { People } from '~/features/people/People';
 import { EMPTY_DRAFT, saveProfile } from '~/features/profile/api';
 import { Requests } from '~/features/requests/Requests';
@@ -154,6 +155,43 @@ describe('Open calls', () => {
       'href',
       '/app/ventures/new',
     );
+  });
+
+  it('takes the time each week as typed text when posting an ask', async () => {
+    const user = userEvent.setup();
+    const poster = await signUp('Isha Rao');
+    await createVenture(poster.api, {
+      name: 'Notes bot',
+      oneLine: 'Class notes, sorted',
+      problem: '',
+      idea: '',
+      topics: [],
+      stageIndex: 0,
+    });
+    renderScreen(
+      <>
+        <OpenCalls />
+        <PostAskDialog />
+      </>,
+      { ...poster, path: '/app/open-calls' },
+    );
+    await user.click((await screen.findAllByRole('button', { name: 'Post an ask' }))[0]!);
+    await user.type(await screen.findByLabelText(/What do you need/), 'Write the onboarding');
+    const hours = screen.getByRole('textbox', { name: 'Time each week' });
+    expect(hours).toHaveValue('');
+    expect(hours).toHaveAttribute('placeholder', '3 hrs');
+
+    await user.type(hours, 'lots');
+    await user.click(screen.getByRole('button', { name: 'Post the ask' }));
+    expect(screen.getByText('Write whole hours from 1 to 60, like 3.')).toBeInTheDocument();
+
+    await user.clear(hours);
+    await user.type(hours, '7 hrs');
+    await user.click(screen.getByRole('button', { name: 'Post the ask' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Write the onboarding' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('About 7 hours')).toBeInTheDocument();
   });
 
   it('shows an error with a retry when the API is unreachable', async () => {

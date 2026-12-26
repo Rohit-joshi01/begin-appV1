@@ -276,7 +276,7 @@ name, stage, "N open calls") with a detail card: character, name, topics, one-li
 is (stage progress), The problem / The idea in two columns, and Open calls.
 Start a venture: "Fill in the left, watch your page appear on the right." Cards: **The basics**
 (Name, Topics tag input, One line about it with 0/200), **The problem** (Who has it, and why does
-it hurt?) and **Your idea** (What will you build to fix it?), **How far it is** (Stage
+it hurt?, with 0/280) and **Your idea** (What will you build to fix it?), **How far it is** (Stage
 segmented, "You can change this later"). A sticky footer "Add a name and one line to continue."
 with Cancel / Create the page. Preview: "Your venture page, as the campus sees it", a coral
 card, the name (grey placeholder "Your venture"), "Your one line appears here", a stage chip, a
