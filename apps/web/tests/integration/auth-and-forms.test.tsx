@@ -197,7 +197,11 @@ describe('Messages', () => {
       url: `/app/messages?thread=${askId}`,
     });
     const box = await screen.findByRole('textbox', { name: 'Write a message' });
-    await user.type(box, 'Anyone free this week?{Enter}');
+    await user.type(box, 'Anyone free{Enter}');
+    expect(box).toHaveValue('Anyone free\n');
+    await user.clear(box);
+    await user.type(box, 'Anyone free this week?');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('Anyone free this week?')).toBeInTheDocument();
     expect(box).toHaveValue('');
   });

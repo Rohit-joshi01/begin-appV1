@@ -192,7 +192,12 @@ describe('Open calls', () => {
     expect(screen.getByText('Write whole hours from 1 to 60, like 3.')).toBeInTheDocument();
 
     await user.clear(hours);
-    await user.type(hours, '7 hrs');
+    await user.type(hours, '7 hrs{Enter}');
+    await user.type(screen.getByLabelText(/What do you need/), '{Enter}');
+    await user.type(screen.getByLabelText('What they get'), 'Credit{Enter}');
+    // Enter never posts the ask; only the button does.
+    expect(screen.getByRole('button', { name: 'Post the ask' })).toBeEnabled();
+    expect((await fetchVentures(poster.api))[0]?.asks).toEqual([]);
     await user.click(screen.getByRole('button', { name: 'Post the ask' }));
     expect(
       await screen.findByRole('heading', { name: 'Write the onboarding' }),

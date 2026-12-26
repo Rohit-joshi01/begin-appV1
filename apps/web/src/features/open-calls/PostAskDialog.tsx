@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type SubmitEvent } from 'react';
+import { useState, type KeyboardEvent, type SubmitEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
 import { Button, ButtonLink } from '~/components/ui/Button';
@@ -81,6 +81,11 @@ function PostAskForm({ init }: { init: { title: string; ventureId?: string | und
     mutation.mutate();
   }
 
+  /** Browsers submit a form on Enter in a one-line field; an ask is only posted by its button. */
+  function keepEnterFromPosting(e: KeyboardEvent<HTMLFormElement>) {
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.preventDefault();
+  }
+
   const noVentures = ventures.isSuccess && list.length === 0;
 
   return (
@@ -98,7 +103,7 @@ function PostAskForm({ init }: { init: { title: string; ventureId?: string | und
         </div>
       )}
       {list.length > 0 && (
-        <form className={styles.form} onSubmit={submit} noValidate>
+        <form className={styles.form} onSubmit={submit} onKeyDown={keepEnterFromPosting} noValidate>
           <SelectField
             label="For which venture"
             value={selected?.id ?? ''}
