@@ -10,6 +10,7 @@ import { PersonAvatar, PersonCharacter } from '~/components/shared/PersonAvatar'
 import { Button, ButtonLink } from '~/components/ui/Button';
 import { EmptyState, LoadingRows, Notice, QueryError } from '~/components/ui/Feedback';
 import { TextField } from '~/components/ui/Field';
+import { ReadMore } from '~/components/ui/ReadMore';
 import { Segmented } from '~/components/ui/Segmented';
 import { StageProgress } from '~/components/ui/StageProgress';
 import { useSessionUser } from '~/hooks/useSessionUser';
@@ -173,11 +174,15 @@ function VentureDetail({ venture, onBack }: { venture: Venture; onBack: () => vo
       <dl className={md.facts}>
         <div className={md.fact}>
           <dt>The problem</dt>
-          <dd className={styles.prose}>{venture.text.problem || 'Not written yet.'}</dd>
+          <dd>
+            <ReadMore text={venture.text.problem || 'Not written yet.'} about="the problem" />
+          </dd>
         </div>
         <div className={md.fact}>
           <dt>The idea</dt>
-          <dd className={styles.prose}>{venture.text.idea || 'Not written yet.'}</dd>
+          <dd>
+            <ReadMore text={venture.text.idea || 'Not written yet.'} about="the idea" />
+          </dd>
         </div>
       </dl>
 

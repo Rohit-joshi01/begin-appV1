@@ -8,6 +8,7 @@ import { Button, ButtonLink } from '~/components/ui/Button';
 import { Chip } from '~/components/ui/Chip';
 import { Notice } from '~/components/ui/Feedback';
 import { TextAreaField, TextField } from '~/components/ui/Field';
+import { ReadMore } from '~/components/ui/ReadMore';
 import { Segmented } from '~/components/ui/Segmented';
 import { StageTrack } from '~/components/ui/StageProgress';
 import { TagInput } from '~/components/ui/TagInput';
@@ -17,7 +18,7 @@ import { fieldErrors } from '~/lib/validation';
 import { STAGES } from '~/lib/venture-format';
 import { useUi } from '~/stores/StoresProvider';
 import { createVenture, type VentureDraft } from './api';
-import { PROBLEM_MAX, ventureDraftSchema } from './schema';
+import { STORY_MAX, ventureDraftSchema } from './schema';
 import styles from './StartVenture.module.css';
 
 const EMPTY: VentureDraft = {
@@ -117,7 +118,7 @@ export function StartVenture() {
                   set('problem', e.target.value);
                 }}
                 rows={6}
-                maxLength={PROBLEM_MAX}
+                maxLength={STORY_MAX}
                 showCount
                 error={errors.problem}
               />
@@ -131,7 +132,8 @@ export function StartVenture() {
                   set('idea', e.target.value);
                 }}
                 rows={6}
-                maxLength={700}
+                maxLength={STORY_MAX}
+                showCount
                 error={errors.idea}
               />
             </section>
@@ -190,12 +192,15 @@ export function StartVenture() {
           <StageTrack index={draft.stageIndex} />
           <div className={styles.previewBlock}>
             <h3>The problem</h3>
-            <p>{draft.problem.trim() || 'Tell people what is wrong'}</p>
+            <ReadMore
+              text={draft.problem.trim() || 'Tell people what is wrong'}
+              about="the problem"
+            />
           </div>
           {draft.idea.trim() && (
             <div className={styles.previewBlock}>
               <h3>The idea</h3>
-              <p>{draft.idea.trim()}</p>
+              <ReadMore text={draft.idea.trim()} about="the idea" />
             </div>
           )}
           <div className={styles.previewBlock}>
