@@ -137,7 +137,7 @@ illustrations are redrawn as React SVG components in the same style. See
 2. **Hero:** dotted grid background. "Find the people closest / to your next breakthrough.",
    then "Good pick. Scroll, and {Name} walks the campus with you." A character picker shows
    the name/skill ("Kabir · Hardware") and six character thumbnails; the selected one is on
-   coral. A black "Start walking ↓" button. Below, a ground line with the hostel left, the
+   coral. Below, a ground line with the hostel left, the
    chosen character centre and the gate right.
 3. **"You have the idea. Not the team.":** "So you post in the class group. Keep scrolling and
    watch what happens to it." A phone mock of a busy group chat where the ask gets buried.
