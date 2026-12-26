@@ -147,8 +147,9 @@ illustrations are redrawn as React SVG components in the same style. See
 5. **"Pin your ask on the campus board.":** "Drag a note onto the board. People on your campus see
    it first, then nearby campuses." Example asks ("drag one, or tap it"): Need a designer for a
    hostel laundry app (4 hrs a week · Hostel block C), Want a teammate for the hackathon (This
-   weekend · Lab), Looking for someone to film a demo (One evening · Canteen). A corkboard
-   ("Noticeboard · Hostel block C") with pinned sticky notes. "Clear the board". Companion:
+   weekend · Lab), Looking for someone to film a demo (One evening · Canteen). A pale grey board
+   ("Noticeboard · Hostel block C") with an ink outline and white notes on black pins; your own
+   notes are coral, and a dashed outline marks a free spot while you drag. "Clear the board". Companion:
    "Pin it! People nearby will see it."
 6. **"Walk your campus.":** "Every building has someone asking for help. Your campus comes first,
    then nearby campuses, then your city." Tabs: Your campus / Nearby campuses / Your city. A
