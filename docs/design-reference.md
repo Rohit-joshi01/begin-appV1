@@ -184,7 +184,8 @@ illustrations are redrawn as React SVG components in the same style. See
     questions; columns Explore (How it works, Walk the campus, Ventures, Questions), Account
     (Join Begin, Log in, Pick your character) and Legal (Privacy). "© 2026 Begin", "Example
     people, places and ventures on this page", "Back to top". A giant grey "begin" wordmark
-    with letters that darken on hover and a character peeking over it.
+    with letters that darken on hover; a character runs behind them and peeks out of the letter
+    you point at (leaning out of the holes of b, e and g like a window, over the dot of i, sitting on top of n).
 
 A circular companion avatar stays fixed bottom-left and shows a black speech label that
 changes per section.

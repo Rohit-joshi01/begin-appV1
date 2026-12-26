@@ -28,6 +28,12 @@ export interface Rigged {
   markup: string;
   /** A square viewBox around the face, for avatars and the picker. */
   faceBox: string;
+  /** The point midway between the eyes, in viewBox units. */
+  eyes: { x: number; y: number };
+  /** The middle of the body, across, and its bottom edge. */
+  body: { x: number; bottom: number };
+  /** Where the left and right leg join the body. */
+  hips: [[number, number], [number, number]];
 }
 
 interface Element {
@@ -177,7 +183,16 @@ export function rigFolk(svg: string): Rigged {
   const cy = eyes.y + eyes.height / 2 + side * 0.12;
   const r = (n: number) => Math.round(n * 10) / 10;
   const faceBox = [cx - side / 2, cy - side / 2, side, side].map(r).join(' ');
-  return { ...dims, markup, faceBox };
+  const body = boxOf(need('Vector_2').markup);
+  return {
+    ...dims,
+    markup,
+    faceBox,
+    eyes: { x: cx, y: eyes.y + eyes.height / 2 },
+    // Every body is drawn 60 units wide; boxOf counts Bezier handles, so only its left edge is exact.
+    body: { x: body.x + 30, bottom: body.y + body.height },
+    hips: [hipL, hipR],
+  };
 }
 
 export interface Box {
