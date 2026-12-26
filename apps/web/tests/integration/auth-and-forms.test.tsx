@@ -142,9 +142,9 @@ describe('Start a venture', () => {
     );
     const problem = screen.getByRole('textbox', { name: /Who has it/ });
     await user.click(problem);
-    await user.paste('x'.repeat(300));
-    expect(problem).toHaveValue('x'.repeat(280));
-    expect(screen.getByText('280/280')).toBeInTheDocument();
+    await user.paste('x'.repeat(420));
+    expect(problem).toHaveValue('x'.repeat(400));
+    expect(screen.getByText('400/400')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Create the page' }));
 
     await waitFor(() => {

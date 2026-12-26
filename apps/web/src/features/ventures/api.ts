@@ -263,6 +263,13 @@ export async function helpWithAsk(api: ApiClient, askId: string, userId: string)
   );
 }
 
+/** Undoes "I can help": takes you off the open call again. */
+export async function stopHelping(api: ApiClient, askId: string, userId: string): Promise<void> {
+  await unwrap(
+    api.api.v1.tasks[':taskId'].assignees[':userId'].$delete({ param: { taskId: askId, userId } }),
+  );
+}
+
 export async function closeAsk(api: ApiClient, askId: string): Promise<void> {
   await unwrap(
     api.api.v1.tasks[':taskId'].$patch({ param: { taskId: askId }, json: { status: 'done' } }),

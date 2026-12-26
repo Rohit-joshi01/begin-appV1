@@ -13,12 +13,14 @@ import { Segmented } from '~/components/ui/Segmented';
 import { StageTrack } from '~/components/ui/StageProgress';
 import { TagInput } from '~/components/ui/TagInput';
 import { describeError } from '~/lib/api-error';
+import { cx } from '~/lib/cx';
 import { qk } from '~/lib/query-keys';
 import { fieldErrors } from '~/lib/validation';
 import { STAGES } from '~/lib/venture-format';
 import { useUi } from '~/stores/StoresProvider';
 import { createVenture, type VentureDraft } from './api';
 import { STORY_MAX, ventureDraftSchema } from './schema';
+import story from './story.module.css';
 import styles from './StartVenture.module.css';
 
 const EMPTY: VentureDraft = {
@@ -190,7 +192,7 @@ export function StartVenture() {
             ))}
           </div>
           <StageTrack index={draft.stageIndex} />
-          <div className={styles.previewBlock}>
+          <div className={cx(styles.previewBlock, story.problem)}>
             <h3>The problem</h3>
             <ReadMore
               text={draft.problem.trim() || 'Tell people what is wrong'}
@@ -198,7 +200,7 @@ export function StartVenture() {
             />
           </div>
           {draft.idea.trim() && (
-            <div className={styles.previewBlock}>
+            <div className={cx(styles.previewBlock, story.idea)}>
               <h3>The idea</h3>
               <ReadMore text={draft.idea.trim()} about="the idea" />
             </div>

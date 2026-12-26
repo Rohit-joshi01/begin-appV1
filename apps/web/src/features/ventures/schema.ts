@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-/** The problem and the idea are each kept as short as a tweet. */
-export const STORY_MAX = 280;
+/** The most characters the problem and the idea can each have. */
+export const STORY_MAX = 400;
 
 export const ventureDraftSchema = z.object({
   name: z

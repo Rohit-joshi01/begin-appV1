@@ -21,6 +21,7 @@ import { qk } from '~/lib/query-keys';
 import { STAGES } from '~/lib/venture-format';
 import { useUi } from '~/stores/StoresProvider';
 import { addToPage, inviteToVenture, isOpen, setStage, type Venture } from './api';
+import story from './story.module.css';
 import styles from './Ventures.module.css';
 
 function openCount(v: Venture) {
@@ -172,13 +173,13 @@ function VentureDetail({ venture, onBack }: { venture: Venture; onBack: () => vo
       </div>
 
       <dl className={md.facts}>
-        <div className={md.fact}>
+        <div className={cx(md.fact, story.problem)}>
           <dt>The problem</dt>
           <dd>
             <ReadMore text={venture.text.problem || 'Not written yet.'} about="the problem" />
           </dd>
         </div>
-        <div className={md.fact}>
+        <div className={cx(md.fact, story.idea)}>
           <dt>The idea</dt>
           <dd>
             <ReadMore text={venture.text.idea || 'Not written yet.'} about="the idea" />

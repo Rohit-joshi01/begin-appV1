@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { ArrowLeft, Check, Plus } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
 import { PageHeader } from '~/components/shared/PageHeader';
@@ -21,6 +21,7 @@ import {
   closeAsk,
   helpWithAsk,
   openAsks,
+  stopHelping,
   type Ask,
   type Venture,
 } from '../ventures/api';
@@ -28,6 +29,12 @@ import {
 function hoursText(hours: number | null) {
   if (hours === null) return 'Time not set';
   return `${hours} ${hours === 1 ? 'hour' : 'hours'} a week`;
+}
+
+/** Taking an ask, or undoing that. */
+interface HelpChange {
+  ask: Ask;
+  undo: boolean;
 }
 
 export function OpenCalls() {
@@ -55,9 +62,14 @@ export function OpenCalls() {
   }
 
   const help = useMutation({
-    mutationFn: (ask: Ask) => helpWithAsk(api, ask.id, me.id),
-    onSuccess: async () => {
-      toast('You are on it. The team can see you took this ask.');
+    mutationFn: ({ ask, undo }: HelpChange) =>
+      undo ? stopHelping(api, ask.id, me.id) : helpWithAsk(api, ask.id, me.id),
+    onSuccess: async (_, { undo }) => {
+      toast(
+        undo
+          ? 'Undone. You are not on this ask any more.'
+          : 'You are on it. Clicked by mistake? Click again to undo.',
+      );
       await qc.invalidateQueries({ queryKey: qk.ventures });
     },
     onError: (error) => toast(describeError(error), 'error'),
@@ -170,7 +182,11 @@ function AskDetail({
   venture: Venture | undefined;
   selfId: string;
   onBack: () => void;
-  help: { mutate: (a: Ask) => void; isPending: boolean };
+  help: {
+    mutate: (change: HelpChange) => void;
+    isPending: boolean;
+    variables: HelpChange | undefined;
+  };
   close: { mutate: (a: Ask) => void; isPending: boolean };
 }) {
   const helping = ask.assignees.some((a) => a.userId === selfId);
@@ -265,11 +281,12 @@ function AskDetail({
         {contributor && (
           <Button
             onClick={() => {
-              help.mutate(ask);
+              help.mutate({ ask, undo: helping });
             }}
-            disabled={helping}
+            icon={helping && <Check />}
+            title={helping ? 'Click again to undo' : undefined}
             loading={help.isPending}
-            loadingLabel="Taking it"
+            loadingLabel={help.variables?.undo ? 'Undoing' : 'Taking it'}
           >
             {helping ? 'You are helping' : 'I can help'}
           </Button>

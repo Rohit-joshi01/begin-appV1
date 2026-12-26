@@ -199,7 +199,7 @@ describe('profile helpers', () => {
 });
 
 describe('venture schema', () => {
-  it('keeps the problem and the idea to 280 characters each', () => {
+  it('keeps the problem and the idea to 400 characters each', () => {
     const draft = { name: 'Washr', oneLine: 'Slots', topics: [], stageIndex: 0 };
     const fits = (problem: number, idea: number) =>
       ventureDraftSchema.safeParse({
@@ -207,9 +207,9 @@ describe('venture schema', () => {
         problem: 'x'.repeat(problem),
         idea: 'x'.repeat(idea),
       }).success;
-    expect(fits(280, 280)).toBe(true);
-    expect(fits(281, 0)).toBe(false);
-    expect(fits(0, 281)).toBe(false);
+    expect(fits(400, 400)).toBe(true);
+    expect(fits(401, 0)).toBe(false);
+    expect(fits(0, 401)).toBe(false);
   });
 
   it('needs a name and a line', () => {

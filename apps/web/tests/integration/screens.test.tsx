@@ -144,6 +144,12 @@ describe('Open calls', () => {
     });
     await user.click(await screen.findByRole('button', { name: 'I can help' }));
     expect(await screen.findByText(/You are on it/)).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'You are helping' }));
+    expect(await screen.findByText(/^Undone/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'I can help' })).toBeEnabled();
+    expect(screen.queryByText('You')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'I can help' }));
     expect(await screen.findByRole('button', { name: 'You are helping' })).toBeInTheDocument();
   });
 

@@ -267,17 +267,18 @@ campus / 13 people to meet" + an overlapping row of avatar heads (coral rings). 
 ask". Left list cards (avatar, title, venture, "8 hours a week"); the selected one has a 2 px
 ink border. Right detail card: character, title, venture name, description; Skills needed
 (chips); How far the venture is (stage progress + "Step 1 of 4"); Time each week; Kind of role;
-What you get; actions "I can help" (black) + "See the venture".
+What you get; actions "I can help" (black) + "See the venture". Once
+taken the button reads "You are helping"; clicking it again undoes it.
 
 ### Ventures (`/app/ventures`, `/app/ventures/new`)
 
 "Ventures / What students here are working on." and "Start a venture". Master list (avatar,
 name, stage, "N open calls") with a detail card: character, name, topics, one-liner, How far it
-is (stage progress), The problem / The idea in two columns, and Open calls. The problem and the
+is (stage progress), The problem / The idea (its heading in red) in two columns, and Open calls. The problem and the
 idea fold after four lines behind "Read more", here and in the preview below.
 Start a venture: "Fill in the left, watch your page appear on the right." Cards: **The basics**
 (Name, Topics tag input, One line about it with 0/200), **The problem** (Who has it, and why does
-it hurt?, with 0/280) and **Your idea** (What will you build to fix it?, with 0/280), **How far it is** (Stage
+it hurt?, with 0/400) and **Your idea** (What will you build to fix it?, with 0/400), **How far it is** (Stage
 segmented, "You can change this later"). A sticky footer "Add a name and one line to continue."
 with Cancel / Create the page. Preview: "Your venture page, as the campus sees it", a coral
 card, the name (grey placeholder "Your venture"), "Your one line appears here", a stage chip, a
