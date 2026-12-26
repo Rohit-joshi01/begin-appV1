@@ -21,6 +21,10 @@ import { animate, isWide, motion, SCRUB } from './motion';
 import l from './landing.module.css';
 import s from './lost.module.css';
 
+/** Headline words before and after the scroll fills them in. */
+const FADED = { color: '#d6d6d2' };
+const INK = { color: '#141414' };
+
 function Bubble({ m, arriving }: { m: ChatMessage; arriving?: boolean }) {
   return (
     <div className={s.row} data-arrive={arriving ? '' : undefined}>
@@ -176,12 +180,6 @@ export function LostAsk() {
       });
       tl.fromTo(list, { y: startY }, { y: 0, duration: 0.7 }, 0)
         .from('[data-arrive]', { y: 24, opacity: 0, stagger: 0.04, duration: 0.12 }, 0.02)
-        .fromTo(
-          '[data-fill] [data-word]',
-          { color: '#d6d6d2' },
-          { color: '#141414', stagger: 0.05, duration: 0.05 },
-          0.05,
-        )
         .fromTo('[data-sub="members"]', { opacity: 1 }, { opacity: 0, duration: 0.02 }, 0.12)
         .fromTo('[data-sub="one"]', { opacity: 0 }, { opacity: 1, duration: 0.02 }, 0.12)
         .to('[data-sub="one"]', { opacity: 0, duration: 0.02 }, 0.42)
@@ -211,6 +209,31 @@ export function LostAsk() {
           { y: 0, opacity: 1, duration: 0.1 },
           0.82,
         );
+      // The headline fills from grey to ink. One tween per word, not a stagger: a stagger only
+      // greys the first word up front and leaves the rest in ink until their turn.
+      gsap.utils.toArray<HTMLElement>('[data-fill] [data-word]').forEach((word, i) => {
+        tl.fromTo(word, FADED, { ...INK, duration: 0.04 }, 0.02 + i * 0.04);
+      });
+    });
+  }, [live]);
+
+  // Without the pinned stage (phones) the same words fill as the title rises up the screen.
+  useEffect(() => {
+    if (live) return;
+    return animate(root.current, () => {
+      const { gsap } = motion();
+      const tl = gsap.timeline({
+        defaults: { ease: 'none' },
+        scrollTrigger: {
+          trigger: '[data-fill]',
+          start: 'top 75%',
+          end: 'top 35%',
+          scrub: SCRUB,
+        },
+      });
+      gsap.utils.toArray<HTMLElement>('[data-fill] [data-word]').forEach((word, i) => {
+        tl.fromTo(word, FADED, { ...INK, duration: 1 }, i);
+      });
     });
   }, [live]);
 
@@ -227,14 +250,13 @@ export function LostAsk() {
           <div className={s.copy}>
             <div className={s.copyBlock} data-copy="idea">
               <h2 id="lost-title" className={s.kinetic}>
-                You have the idea.
-                <br />
-                <span data-fill="">
-                  <span className="visually-hidden">Not the team.</span>
-                  <span aria-hidden="true">
-                    <span data-word="">Not</span> <span data-word="">the</span>{' '}
-                    <span data-word="">team.</span>
-                  </span>
+                <span className="visually-hidden">You have the idea. Not the team.</span>
+                <span aria-hidden="true" data-fill="">
+                  <span data-word="">You</span> <span data-word="">have</span>{' '}
+                  <span data-word="">the</span> <span data-word="">idea.</span>
+                  <br />
+                  <span data-word="">Not</span> <span data-word="">the</span>{' '}
+                  <span data-word="">team.</span>
                 </span>
               </h2>
               <p className={l.lede}>
