@@ -4,7 +4,7 @@ import { cx } from '~/lib/cx';
 import type { Who } from './cast';
 import { useCompanion } from './companion';
 import { Folk, rigFor } from './folk';
-import { EASE_POP, motion, reducedMotion, stride } from './motion';
+import { EASE_POP, legPose, motion, reducedMotion, stride } from './motion';
 import l from './landing.module.css';
 import s from './footer.module.css';
 
@@ -139,8 +139,8 @@ function poseFor(mark: HTMLElement, peek: HTMLElement, who: Who, index: number) 
   };
 }
 
-const legsOf = (copies: Element[]) =>
-  copies.flatMap((c) => Array.from(c.querySelectorAll('[data-part^="leg"]')));
+const legsOf = (copy: Element | null) =>
+  Array.from(copy?.querySelectorAll('[data-part^="leg"]') ?? [], legPose);
 
 /** The big "begin": your companion runs behind it and peeks out of the letter you point at. */
 function Wordmark() {
@@ -176,11 +176,9 @@ function Wordmark() {
       dash.current?.kill();
       const { gsap } = motion();
       gsap.set(both, { ...pose.rest, transformOrigin: pose.origin });
-      const { hips } = rigFor(who);
-      gsap.set(legsOf([front.current as Element]), {
-        rotation: 0,
-        scaleY: 1,
-        svgOrigin: (i: number) => (hips[i] ?? hips[0]).join(' '),
+      legsOf(front.current).forEach((leg) => {
+        leg.rotation = 0;
+        leg.scaleY = 1;
       });
       openWindow(pose);
       m.dataset.ready = '';
@@ -216,7 +214,7 @@ function Wordmark() {
     }
     const tl = gsap.timeline();
     dash.current = tl;
-    const frontLegs = legsOf([front.current]);
+    const frontLegs = legsOf(front.current);
     // Duck back in through the window, or just drop out of sight.
     if (out.current && from.seated) {
       tl.to(frontLegs, { rotation: 0, scaleY: 0, duration: 0.1, ease: 'power2.in' });

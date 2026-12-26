@@ -50,6 +50,50 @@ export function gait(distance: number): { leg: number; bob: number } {
 }
 
 const settleTimers = new WeakMap<Element, number>();
+const settling = new WeakMap<Element, gsap.core.Tween>();
+
+/**
+ * One leg's pose, which GSAP can tween like any object. It is written as a CSS transform so the
+ * leg turns about the hip set in the drawing (see rig.ts). GSAP's own SVG transforms measure the
+ * origin from the leg's bounding box instead, which swings the leg away from the body.
+ */
+class LegPose {
+  #angle = 0;
+  #stretch = 1;
+  constructor(private readonly leg: SVGElement) {}
+
+  get rotation() {
+    return this.#angle;
+  }
+  set rotation(deg: number) {
+    this.#angle = deg;
+    this.write();
+  }
+
+  get scaleY() {
+    return this.#stretch;
+  }
+  set scaleY(k: number) {
+    this.#stretch = k;
+    this.write();
+  }
+
+  private write() {
+    this.leg.style.transform = `rotate(${this.#angle.toFixed(2)}deg) scaleY(${this.#stretch.toFixed(3)})`;
+  }
+}
+
+const poses = new WeakMap<Element, LegPose>();
+
+/** The pose of a `data-part="leg-l"` or `"leg-r"` group; always the same object for one leg. */
+export function legPose(leg: Element): LegPose {
+  let pose = poses.get(leg);
+  if (!pose) {
+    pose = new LegPose(leg as SVGElement);
+    poses.set(leg, pose);
+  }
+  return pose;
+}
 
 /**
  * Moves a character's legs for the distance it has travelled. Call every frame of a movement
@@ -62,14 +106,16 @@ export function stride(el: Element | null, distance: number): void {
   const upper = el.querySelector('[data-part="upper"]');
   if (!legL || !legR || !upper) return;
   const { leg, bob } = gait(distance);
-  gsap.set(legL, { rotation: leg });
-  gsap.set(legR, { rotation: -leg });
+  const legs = [legPose(legL), legPose(legR)] as const;
+  settling.get(el)?.kill();
+  legs[0].rotation = leg;
+  legs[1].rotation = -leg;
   gsap.set(upper, { y: bob });
   window.clearTimeout(settleTimers.get(el));
   settleTimers.set(
     el,
     window.setTimeout(() => {
-      gsap.to([legL, legR], { rotation: 0, duration: SETTLE_S, ease: EASE_OUT });
+      settling.set(el, gsap.to(legs, { rotation: 0, duration: SETTLE_S, ease: EASE_OUT }));
       gsap.to(upper, { y: 0, duration: SETTLE_S, ease: EASE_OUT });
     }, SETTLE_AFTER_MS),
   );
