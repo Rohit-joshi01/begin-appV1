@@ -92,7 +92,7 @@ export function Faq() {
                     >
                       {f.q}
                       <span className={s.icon} aria-hidden="true">
-                        <Plus size={16} strokeWidth={2} />
+                        <Plus size={20} strokeWidth={1.75} />
                       </span>
                     </button>
                   </h3>
