@@ -251,9 +251,9 @@ describe('dot field', () => {
 describe('layout helpers', () => {
   it('keeps a dropped note inside the board', () => {
     const board = { left: 100, top: 100, width: 500, height: 400 };
-    expect(dropPosition(350, 300, board)).toEqual({ x: 33, y: 38 });
+    expect(dropPosition(350, 300, board)).toEqual({ x: 36, y: 37 });
     expect(dropPosition(0, 0, board)).toEqual({ x: 2, y: 4 });
-    expect(dropPosition(10_000, 10_000, board)).toEqual({ x: 64, y: 62 });
+    expect(dropPosition(10_000, 10_000, board)).toEqual({ x: 70, y: 60 });
   });
 
   it('finds the stop nearest the walker', () => {

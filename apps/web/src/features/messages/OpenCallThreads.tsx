@@ -142,6 +142,7 @@ function Conversation({
   const me = useSessionUser();
   const qc = useQueryClient();
   const [body, setBody] = useState('');
+  const box = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const comments = useQuery({
     queryKey: qk.comments(ask.id),
@@ -170,6 +171,7 @@ function Conversation({
     mutationFn: () => sendComment(api, ask.id, body),
     onSuccess: async () => {
       setBody('');
+      box.current?.focus();
       await Promise.all([
         qc.invalidateQueries({ queryKey: qk.comments(ask.id) }),
         qc.invalidateQueries({ queryKey: qk.threads }),
@@ -238,6 +240,7 @@ function Conversation({
             Write a message
           </label>
           <textarea
+            ref={box}
             id="compose"
             className={styles.input}
             rows={2}
@@ -246,12 +249,6 @@ function Conversation({
             placeholder="Write a message"
             onChange={(e) => {
               setBody(e.target.value);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                if (body.trim()) send.mutate();
-              }
             }}
           />
           <Button

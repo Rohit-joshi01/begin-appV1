@@ -8,18 +8,21 @@ import { Button, ButtonLink } from '~/components/ui/Button';
 import { Chip } from '~/components/ui/Chip';
 import { Notice } from '~/components/ui/Feedback';
 import { TextAreaField, TextField } from '~/components/ui/Field';
+import { ReadMore } from '~/components/ui/ReadMore';
 import { Segmented } from '~/components/ui/Segmented';
 import { StageTrack } from '~/components/ui/StageProgress';
 import { TagInput } from '~/components/ui/TagInput';
 import { Toggle } from '~/components/ui/Toggle';
 import { describeError } from '~/lib/api-error';
+import { cx } from '~/lib/cx';
 import { qk } from '~/lib/query-keys';
 import { fieldErrors } from '~/lib/validation';
 import { STAGES } from '~/lib/venture-format';
 import { useUi } from '~/stores/StoresProvider';
 import { createVenture, type VentureDraft } from './api';
 import { EXPLORE_SHARES } from './public-ventures';
-import { ventureDraftSchema } from './schema';
+import { STORY_MAX, ventureDraftSchema } from './schema';
+import story from './story.module.css';
 import styles from './StartVenture.module.css';
 
 const EMPTY: VentureDraft = {
@@ -96,7 +99,7 @@ export function StartVenture() {
                 onChange={(v) => {
                   set('topics', v);
                 }}
-                placeholder="Add a topic and press enter"
+                placeholder="hostel, water, hardware"
                 max={8}
                 error={errors.topics}
               />
@@ -123,7 +126,8 @@ export function StartVenture() {
                   set('problem', e.target.value);
                 }}
                 rows={6}
-                maxLength={700}
+                maxLength={STORY_MAX}
+                showCount
                 error={errors.problem}
               />
             </section>
@@ -136,7 +140,8 @@ export function StartVenture() {
                   set('idea', e.target.value);
                 }}
                 rows={6}
-                maxLength={700}
+                maxLength={STORY_MAX}
+                showCount
                 error={errors.idea}
               />
             </section>
@@ -209,14 +214,17 @@ export function StartVenture() {
             ))}
           </div>
           <StageTrack index={draft.stageIndex} />
-          <div className={styles.previewBlock}>
+          <div className={cx(styles.previewBlock, story.problem)}>
             <h3>The problem</h3>
-            <p>{draft.problem.trim() || 'Tell people what is wrong'}</p>
+            <ReadMore
+              text={draft.problem.trim() || 'Tell people what is wrong'}
+              about="the problem"
+            />
           </div>
           {draft.idea.trim() && (
-            <div className={styles.previewBlock}>
+            <div className={cx(styles.previewBlock, story.idea)}>
               <h3>The idea</h3>
-              <p>{draft.idea.trim()}</p>
+              <ReadMore text={draft.idea.trim()} about="the idea" />
             </div>
           )}
           <div className={styles.previewBlock}>

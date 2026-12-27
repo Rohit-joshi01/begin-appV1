@@ -28,6 +28,10 @@ export interface Rigged {
   markup: string;
   /** A square viewBox around the face, for avatars and the picker. */
   faceBox: string;
+  /** The point midway between the eyes, in viewBox units. */
+  eyes: { x: number; y: number };
+  /** The middle of the body, across, and its bottom edge. */
+  body: { x: number; bottom: number };
 }
 
 interface Element {
@@ -108,6 +112,9 @@ function size(svg: string): { viewBox: string; width: number; height: number } {
   return { viewBox, width: w, height: h };
 }
 
+/** How far each leg reaches up inside the body, in drawing units. */
+const LEG_TUCK = 8;
+
 /** Rig one character drawing. Throws if the file does not have the expected layers. */
 export function rigFolk(svg: string): Rigged {
   const dims = size(svg);
@@ -131,7 +138,12 @@ export function rigFolk(svg: string): Rigged {
   const right = d.slice(split);
   const hipL = startOf(left);
   const hipR = startOf(right);
-  const legPath = (dd: string) => stripIds(legs.markup.replace(/\sd="[^"]*"/, ` d="${dd}"`));
+  // The top of each leg is tucked up behind the body, so no gap opens when the body bobs.
+  const legPath = (dd: string) => {
+    const [x, y] = startOf(dd);
+    const tucked = `M${String(x)} ${String(y - LEG_TUCK)}V${String(y)}${dd.replace(/^\s*M\s*-?[\d.]+[\s,]+-?[\d.]+/, '')}`;
+    return stripIds(legs.markup.replace(/\sd="[^"]*"/, ` d="${tucked}"`));
+  };
 
   // Shoes go with the nearer leg.
   const shoes = [need('Shoe'), need('Shoe_2')];
@@ -177,7 +189,15 @@ export function rigFolk(svg: string): Rigged {
   const cy = eyes.y + eyes.height / 2 + side * 0.12;
   const r = (n: number) => Math.round(n * 10) / 10;
   const faceBox = [cx - side / 2, cy - side / 2, side, side].map(r).join(' ');
-  return { ...dims, markup, faceBox };
+  const body = boxOf(need('Vector_2').markup);
+  return {
+    ...dims,
+    markup,
+    faceBox,
+    eyes: { x: cx, y: eyes.y + eyes.height / 2 },
+    // Every body is drawn 60 units wide; boxOf counts Bezier handles, so only its left edge is exact.
+    body: { x: body.x + 30, bottom: body.y + body.height },
+  };
 }
 
 export interface Box {

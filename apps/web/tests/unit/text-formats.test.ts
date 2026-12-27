@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeAskDescription, parseAskDescription } from '~/lib/ask-format';
+import { composeAskDescription, parseAskDescription, readHours } from '~/lib/ask-format';
 import {
   academicLine,
   composeBio,
@@ -102,6 +102,18 @@ describe('profile format', () => {
 });
 
 describe('ask format', () => {
+  it('reads hours typed by hand', () => {
+    for (const text of ['3', ' 3 ', '3h', '3 hrs', '3 Hours', '3 hrs a week', '3 hours/week']) {
+      expect(readHours(text)).toBe(3);
+    }
+    expect(readHours('1 hr')).toBe(1);
+    expect(readHours('60')).toBe(60);
+    expect(readHours('  ')).toBeNull();
+    for (const text of ['0', '61', '-3', '2.5', '2-3', 'lots', 'hrs']) {
+      expect(readHours(text)).toBeUndefined();
+    }
+  });
+
   it('round-trips the details stored in the task description', () => {
     const details = {
       description: 'Design the booking screen.',

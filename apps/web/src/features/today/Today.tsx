@@ -122,7 +122,9 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
         onRelate={() => toggleRelated(`ask:${ask.id}`)}
         onSave={() =>
           toast(
-            toggleSaved(`ask:${ask.id}`) ? 'Saved on this device' : 'Removed from saved',
+            toggleSaved(`ask:${ask.id}`)
+              ? 'Saved on this device. Find it in Settings, under Saved.'
+              : 'Removed from saved',
             'info',
           )
         }

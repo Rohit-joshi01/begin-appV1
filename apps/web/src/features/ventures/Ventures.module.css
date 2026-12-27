@@ -28,10 +28,6 @@
   font-size: var(--text-sm);
 }
 
-.prose {
-  white-space: pre-line;
-}
-
 .calls {
   display: flex;
   flex-direction: column;

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type SubmitEvent } from 'react';
+import { useState, type KeyboardEvent, type SubmitEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
 import { Button, ButtonLink } from '~/components/ui/Button';
@@ -9,17 +9,12 @@ import { SelectField, TextAreaField, TextField } from '~/components/ui/Field';
 import { Segmented } from '~/components/ui/Segmented';
 import { TagInput } from '~/components/ui/TagInput';
 import { describeError } from '~/lib/api-error';
-import { ROLE_KINDS } from '~/lib/ask-format';
+import { readHours, ROLE_KINDS } from '~/lib/ask-format';
 import { queries } from '~/lib/queries';
 import { qk } from '~/lib/query-keys';
 import { useUi } from '~/stores/StoresProvider';
 import { createAsk } from '../ventures/api';
 import styles from './PostAskDialog.module.css';
-
-const HOURS = [1, 2, 3, 4, 5, 6, 8, 10, 12].map((h) => ({
-  value: String(h),
-  label: `${h} ${h === 1 ? 'hour' : 'hours'} a week`,
-}));
 
 /** "Post an ask": creates an open call (a task) on one of the caller's ventures. */
 export function PostAskDialog() {
@@ -39,10 +34,11 @@ function PostAskForm({ init }: { init: { title: string; ventureId?: string | und
   const [title, setTitle] = useState(init.title);
   const [description, setDescription] = useState('');
   const [skills, setSkills] = useState<string[]>([]);
-  const [hours, setHours] = useState('3');
+  const [hours, setHours] = useState('');
   const [role, setRole] = useState<string>('teammate');
   const [gets, setGets] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [hoursError, setHoursError] = useState<string>();
 
   const list = ventures.data ?? [];
   const selected = list.find((v) => v.id === ventureId) ?? list[0];
@@ -54,7 +50,7 @@ function PostAskForm({ init }: { init: { title: string; ventureId?: string | und
         title,
         description,
         skills,
-        hours: Number(hours),
+        hours: readHours(hours) ?? null,
         role,
         gets,
       });
@@ -76,8 +72,18 @@ function PostAskForm({ init }: { init: { title: string; ventureId?: string | und
       setError('Say what you need help with.');
       return;
     }
+    if (readHours(hours) === undefined) {
+      setError(null);
+      setHoursError('Write whole hours from 1 to 60, like 3.');
+      return;
+    }
     setError(null);
     mutation.mutate();
+  }
+
+  /** Browsers submit a form on Enter in a one-line field; an ask is only posted by its button. */
+  function keepEnterFromPosting(e: KeyboardEvent<HTMLFormElement>) {
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.preventDefault();
   }
 
   const noVentures = ventures.isSuccess && list.length === 0;
@@ -97,7 +103,7 @@ function PostAskForm({ init }: { init: { title: string; ventureId?: string | und
         </div>
       )}
       {list.length > 0 && (
-        <form className={styles.form} onSubmit={submit} noValidate>
+        <form className={styles.form} onSubmit={submit} onKeyDown={keepEnterFromPosting} noValidate>
           <SelectField
             label="For which venture"
             value={selected?.id ?? ''}
@@ -136,13 +142,17 @@ function PostAskForm({ init }: { init: { title: string; ventureId?: string | und
             max={8}
           />
           <div className={styles.row}>
-            <SelectField
+            <TextField
               label="Time each week"
+              inputMode="numeric"
               value={hours}
               onChange={(e) => {
                 setHours(e.target.value);
+                setHoursError(undefined);
               }}
-              options={HOURS}
+              error={hoursError}
+              maxLength={20}
+              placeholder="3 hrs"
             />
             <TextField
               label="What they get"

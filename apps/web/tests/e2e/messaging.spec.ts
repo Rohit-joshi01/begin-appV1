@@ -38,7 +38,7 @@ test('two people chat live: send, receive, reply, typing, receipts and reconnect
   // Alice sends; it appears on her side immediately.
   const aliceBox = alice.page.getByRole('textbox', { name: 'Write a message' });
   await aliceBox.fill('Hi Bob, want to build something?');
-  await aliceBox.press('Enter');
+  await alice.page.getByRole('button', { name: 'Send' }).click();
   await expect(thread(alice.page).getByText('Hi Bob, want to build something?')).toBeVisible();
 
   // Bob's list picks the new conversation up live, with an unread count.
@@ -55,7 +55,7 @@ test('two people chat live: send, receive, reply, typing, receipts and reconnect
   await bobBox.pressSequentially('Sure');
   await expect(alice.page.getByText('Bob is typing…')).toBeVisible();
   await bobBox.pressSequentially(', count me in!');
-  await bobBox.press('Enter');
+  await bob.page.getByRole('button', { name: 'Send' }).click();
   await expect(thread(alice.page).getByText('Sure, count me in!')).toBeVisible();
   await expect(alice.page.getByText('Bob is typing…')).toBeHidden();
 
@@ -64,7 +64,7 @@ test('two people chat live: send, receive, reply, typing, receipts and reconnect
   await expect(bob.page.getByRole('status')).toContainText(/offline|Reconnecting/i);
   await expect(alice.page.getByText('Offline', { exact: true })).toBeVisible({ timeout: 15_000 });
   await aliceBox.fill('Sent while you were away');
-  await aliceBox.press('Enter');
+  await alice.page.getByRole('button', { name: 'Send' }).click();
   await expect(thread(alice.page).getByText('Sent while you were away')).toBeVisible();
 
   // Bob comes back: the socket reconnects and the missed message syncs, without a reload.
@@ -92,7 +92,7 @@ test('a sender edits and deletes a message, and the other side updates live', as
   const box = alice.page.getByRole('textbox', { name: 'Write a message' });
   await expect(box).toBeEnabled();
   await box.fill('Meet at 5?');
-  await box.press('Enter');
+  await alice.page.getByRole('button', { name: 'Send' }).click();
   await expect(thread(alice.page).getByText('Meet at 5?')).toBeVisible();
 
   await bob.page.goto('/app/messages');
@@ -102,7 +102,7 @@ test('a sender edits and deletes a message, and the other side updates live', as
   await thread(alice.page).getByRole('button', { name: 'Edit' }).click();
   const edit = alice.page.getByRole('textbox', { name: 'Edit message' });
   await edit.fill('Meet at 6?');
-  await edit.press('Enter');
+  await alice.page.getByRole('button', { name: 'Save' }).click();
   await expect(thread(bob.page).getByText('Meet at 6?')).toBeVisible();
   await expect(thread(bob.page).getByText(/edited/)).toBeVisible();
 

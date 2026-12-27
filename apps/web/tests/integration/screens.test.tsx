@@ -3,10 +3,19 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { OpenCalls } from '~/features/open-calls/OpenCalls';
+import { PostAskDialog } from '~/features/open-calls/PostAskDialog';
 import { People } from '~/features/people/People';
 import { EMPTY_DRAFT, saveProfile } from '~/features/profile/api';
 import { Requests } from '~/features/requests/Requests';
-import { createAsk, createVenture, fetchVentures, inviteToVenture } from '~/features/ventures/api';
+import {
+  closeAsk,
+  createAsk,
+  createVenture,
+  fetchVentures,
+  inviteToVenture,
+} from '~/features/ventures/api';
+import { Settings } from '~/features/settings/Settings';
+import { Today } from '~/features/today/Today';
 import { Ventures } from '~/features/ventures/Ventures';
 import type { ApiClient } from '~/lib/api';
 import { startBackend, type Backend } from './support/backend';
@@ -143,6 +152,12 @@ describe('Open calls', () => {
     });
     await user.click(await screen.findByRole('button', { name: 'I can help' }));
     expect(await screen.findByText(/You are on it/)).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'You are helping' }));
+    expect(await screen.findByText(/^Undone/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'I can help' })).toBeEnabled();
+    expect(screen.queryByText('You')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'I can help' }));
     expect(await screen.findByRole('button', { name: 'You are helping' })).toBeInTheDocument();
   });
 
@@ -156,11 +171,110 @@ describe('Open calls', () => {
     );
   });
 
+  it('takes the time each week as typed text when posting an ask', async () => {
+    const user = userEvent.setup();
+    const poster = await signUp('Isha Rao');
+    await createVenture(poster.api, {
+      name: 'Notes bot',
+      oneLine: 'Class notes, sorted',
+      problem: '',
+      idea: '',
+      topics: [],
+      stageIndex: 0,
+    });
+    renderScreen(
+      <>
+        <OpenCalls />
+        <PostAskDialog />
+      </>,
+      { ...poster, path: '/app/open-calls' },
+    );
+    await user.click((await screen.findAllByRole('button', { name: 'Post an ask' }))[0]!);
+    await user.type(await screen.findByLabelText(/What do you need/), 'Write the onboarding');
+    const hours = screen.getByRole('textbox', { name: 'Time each week' });
+    expect(hours).toHaveValue('');
+    expect(hours).toHaveAttribute('placeholder', '3 hrs');
+
+    await user.type(hours, 'lots');
+    await user.click(screen.getByRole('button', { name: 'Post the ask' }));
+    expect(screen.getByText('Write whole hours from 1 to 60, like 3.')).toBeInTheDocument();
+
+    await user.clear(hours);
+    await user.type(hours, '7 hrs{Enter}');
+    await user.type(screen.getByLabelText(/What do you need/), '{Enter}');
+    await user.type(screen.getByLabelText('What they get'), 'Credit{Enter}');
+    // Enter never posts the ask; only the button does.
+    expect(screen.getByRole('button', { name: 'Post the ask' })).toBeEnabled();
+    expect((await fetchVentures(poster.api))[0]?.asks).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Post the ask' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Write the onboarding' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('About 7 hours')).toBeInTheDocument();
+  });
+
   it('shows an error with a retry when the API is unreachable', async () => {
     const down = backend.anonymous();
     renderScreen(<OpenCalls />, { api: down, user: owner.user, path: '/app/open-calls' });
     expect(await screen.findByText(/session ended/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Try again/i })).toBeInTheDocument();
+  });
+});
+
+describe('Saved asks', () => {
+  it('shows what you saved in Today under Saved in Settings, until you remove it', async () => {
+    const user = userEvent.setup();
+    const saver = await signUp('Saver One');
+    await createVenture(saver.api, {
+      name: 'Bench',
+      oneLine: 'Lab benches',
+      problem: '',
+      idea: '',
+      topics: [],
+      stageIndex: 0,
+    });
+    const venture = (await fetchVentures(saver.api))[0]!;
+    const ask = { description: '', skills: [], hours: 2, role: 'teammate', gets: '' };
+    const firstId = await createAsk(saver.api, venture, { ...ask, title: 'Solder sensors' });
+    const secondId = await createAsk(saver.api, venture, { ...ask, title: 'Write the guide' });
+
+    const openSettings = () => renderScreen(<Settings />, { ...saver, path: '/app/settings' });
+    const empty = openSettings();
+    expect(await screen.findByText(/Nothing saved yet/)).toBeInTheDocument();
+    empty.unmount();
+
+    const today = renderScreen(<Today greeting="Hello" day="Monday" />, {
+      ...saver,
+      path: '/app/today',
+    });
+    const card = async (text: RegExp) => (await screen.findByText(text)).closest('article')!;
+    await user.click(
+      within(await card(/help to solder sensors/)).getByRole('button', { name: 'Save' }),
+    );
+    expect(await screen.findByText(/Find it in Settings/)).toBeInTheDocument();
+    await user.click(
+      within(await card(/help to write the guide/)).getByRole('button', { name: 'Save' }),
+    );
+    today.unmount();
+
+    const settings = openSettings();
+    const section = await screen.findByRole('region', { name: 'Saved' });
+    const links = await within(section).findAllByRole('link');
+    expect(links.map((l) => l.getAttribute('href'))).toEqual([
+      `/app/open-calls?ask=${secondId}`,
+      `/app/open-calls?ask=${firstId}`,
+    ]);
+    await user.click(
+      within(section).getByRole('button', { name: 'Remove Write the guide from saved' }),
+    );
+    expect(within(section).queryByText('Write the guide')).not.toBeInTheDocument();
+    settings.unmount();
+
+    // A closed ask stays in Saved, but no longer links anywhere.
+    await closeAsk(saver.api, firstId);
+    openSettings();
+    expect(await screen.findByText('Bench · Closed')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Solder sensors/ })).not.toBeInTheDocument();
   });
 });
 

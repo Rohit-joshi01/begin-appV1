@@ -136,6 +136,15 @@ describe('Start a venture', () => {
       screen.getByRole('textbox', { name: /One line about it/ }),
       'Home food delivered to the hostel gate',
     );
+    expect(screen.getByRole('textbox', { name: 'Topics' })).toHaveAttribute(
+      'placeholder',
+      'hostel, water, hardware',
+    );
+    const problem = screen.getByRole('textbox', { name: /Who has it/ });
+    await user.click(problem);
+    await user.paste('x'.repeat(420));
+    expect(problem).toHaveValue('x'.repeat(400));
+    expect(screen.getByText('400/400')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Create the page' }));
 
     await waitFor(() => {
@@ -188,7 +197,11 @@ describe('Messages', () => {
       url: `/app/messages?thread=${askId}`,
     });
     const box = await screen.findByRole('textbox', { name: 'Write a message' });
-    await user.type(box, 'Anyone free this week?{Enter}');
+    await user.type(box, 'Anyone free{Enter}');
+    expect(box).toHaveValue('Anyone free\n');
+    await user.clear(box);
+    await user.type(box, 'Anyone free this week?');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('Anyone free this week?')).toBeInTheDocument();
     expect(box).toHaveValue('');
   });

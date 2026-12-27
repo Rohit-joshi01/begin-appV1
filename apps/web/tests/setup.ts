@@ -18,6 +18,12 @@ if (typeof window !== 'undefined') {
     cleanup();
     localStorage.clear();
   });
+  // jsdom has no layout, so there is never a resize to report.
+  window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
   // jsdom implements neither; the app calls them for scrolling and media queries.
   Object.defineProperty(Element.prototype, 'scrollIntoView', {
     configurable: true,

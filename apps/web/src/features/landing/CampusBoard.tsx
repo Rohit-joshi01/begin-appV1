@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { cx } from '~/lib/cx';
 import { CAST } from './cast';
 import { BOARD_SLOTS, BOARD_START, SAY, TRAY, type BoardAsk, type PinnedNote } from './content';
 import { Folk } from './folk';
-import { animate, EASE_POP, motion, stride } from './motion';
+import { animate, EASE_POP, isWide, motion, stride } from './motion';
 import { RevealTitle } from './RevealTitle';
 import l from './Landing.module.css';
 import s from './board.module.css';
@@ -21,14 +27,33 @@ export function dropPosition(
   py: number,
   board: { left: number; top: number; width: number; height: number },
 ): { x: number; y: number } {
-  const noteW = 34; // % of the board width a note takes
-  const noteH = 36;
+  const noteW = 28; // % of the board width a note takes
+  const noteH = 38;
   const x = ((px - board.left) / board.width) * 100 - noteW / 2;
   const y = ((py - board.top) / board.height) * 100 - noteH / 3;
   return {
     x: Math.round(Math.min(100 - noteW - 2, Math.max(2, x))),
     y: Math.round(Math.min(100 - noteH - 2, Math.max(4, y))),
   };
+}
+
+/** Where a note or the drop outline sits; the stylesheet picks the phone or the wide position. */
+function place({ x, y, phone }: Pick<PinnedNote, 'x' | 'y' | 'phone'>): CSSProperties {
+  return {
+    '--x': `${String(x)}%`,
+    '--y': `${String(y)}%`,
+    '--phone-x': `${String(phone?.x ?? x)}%`,
+    '--phone-y': `${String(phone?.y ?? y)}%`,
+  } as CSSProperties;
+}
+
+/** The first spot no note is covering, so pinned notes don't pile up. */
+function freeSlot(notes: PinnedNote[]) {
+  const at = (n: Pick<PinnedNote, 'x' | 'y' | 'phone'>) => (isWide() ? n : (n.phone ?? n));
+  const open = BOARD_SLOTS.find((slot) =>
+    notes.every((n) => Math.abs(at(n).x - at(slot).x) > 27 || Math.abs(at(n).y - at(slot).y) > 27),
+  );
+  return open ?? BOARD_SLOTS[notes.length % BOARD_SLOTS.length] ?? { x: 69, y: 48, tilt: 3 };
 }
 
 /** Beat 3: pin your ask on the campus board (DESIGN.md §5.3). */
@@ -41,20 +66,21 @@ export function CampusBoard() {
   const [drag, setDrag] = useState<Drag | null>(null);
   const board = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
+  const outline = useRef<HTMLSpanElement>(null);
   const press = useRef<{ id: string; x: number; y: number; dragged: boolean } | null>(null);
+  const skipClick = useRef(false);
   const pins = useRef(0);
 
   const pin = (ask: BoardAsk, at?: { x: number; y: number }) => {
     if (used.includes(ask.id)) return;
-    const slot = BOARD_SLOTS[used.length % BOARD_SLOTS.length] ?? { x: 30, y: 30, tilt: 2 };
+    const slot = freeSlot(notes);
     pins.current += 1;
     const id = `${ask.id}-${String(pins.current)}`;
     const note: PinnedNote = {
       id,
       text: ask.text,
       meta: `You · ${ask.hours}`,
-      x: at?.x ?? slot.x,
-      y: at?.y ?? slot.y,
+      ...(at ?? { x: slot.x, y: slot.y, phone: slot.phone }),
       tilt: slot.tilt,
       mine: true,
     };
@@ -111,10 +137,11 @@ export function CampusBoard() {
   const onDown = (e: ReactPointerEvent<HTMLButtonElement>, ask: BoardAsk) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     press.current = { id: ask.id, x: e.clientX, y: e.clientY, dragged: false };
+    skipClick.current = false;
     e.currentTarget.setPointerCapture(e.pointerId);
   };
-  const overBoard = (x: number, y: number) => {
-    const r = board.current?.getBoundingClientRect();
+  const inside = (el: Element | null, x: number, y: number) => {
+    const r = el?.getBoundingClientRect();
     return Boolean(r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
   };
   const onMove = (e: ReactPointerEvent<HTMLButtonElement>, ask: BoardAsk) => {
@@ -122,15 +149,28 @@ export function CampusBoard() {
     if (!p || p.id !== ask.id) return;
     if (!p.dragged && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6) return;
     p.dragged = true;
-    setDrag({ ask, x: e.clientX, y: e.clientY, over: overBoard(e.clientX, e.clientY) });
+    setDrag({ ask, x: e.clientX, y: e.clientY, over: inside(board.current, e.clientX, e.clientY) });
+  };
+  // The press ends here, not in the click: dropping a note disables its button, and a disabled
+  // button gets no click, so the note would go on following the cursor.
+  const endDrag = () => {
+    press.current = null;
+    setDrag(null);
   };
   const onUp = (e: ReactPointerEvent<HTMLButtonElement>, ask: BoardAsk) => {
-    const p = press.current;
-    if (p?.dragged) {
-      const r = board.current?.getBoundingClientRect();
-      if (r && overBoard(e.clientX, e.clientY)) pin(ask, dropPosition(e.clientX, e.clientY, r));
-    }
-    setDrag(null);
+    const dragged = press.current?.dragged;
+    endDrag();
+    if (!dragged) return;
+    skipClick.current = true;
+    const { clientX: x, clientY: y } = e;
+    if (!board.current || !inside(board.current, x, y)) return;
+    // Let go inside the outline and the note takes that spot; anywhere else, it stays put.
+    pin(
+      ask,
+      inside(outline.current, x, y)
+        ? undefined
+        : dropPosition(x, y, board.current.getBoundingClientRect()),
+    );
   };
 
   const helpers = latest?.ask.helpers;
@@ -174,14 +214,13 @@ export function CampusBoard() {
                       onPointerUp={(e) => {
                         onUp(e, ask);
                       }}
-                      onPointerCancel={() => {
-                        press.current = null;
-                        setDrag(null);
-                      }}
-                      onClick={() => {
-                        const dragged = press.current?.dragged;
-                        press.current = null;
-                        if (!dragged) pin(ask);
+                      onPointerCancel={endDrag}
+                      onLostPointerCapture={endDrag}
+                      onClick={(e) => {
+                        // The click that follows a drag is not a tap. Keyboard clicks have detail 0.
+                        const afterDrag = skipClick.current && e.detail !== 0;
+                        skipClick.current = false;
+                        if (!afterDrag) pin(ask);
                       }}
                     >
                       <span className={s.noteText}>{ask.text}</span>
@@ -194,36 +233,28 @@ export function CampusBoard() {
           </div>
 
           <div className={s.boardCol}>
-            <div className={s.frame}>
-              <div
-                ref={board}
-                className={cx(s.cork, drag && s.corkActive)}
-                role="group"
-                aria-label="Campus noticeboard"
-              >
-                <span className={s.boardLabel}>Noticeboard · Hostel block C</span>
-                {notes.map((n) => (
-                  <div
-                    key={n.id}
-                    data-note-id={n.id}
-                    className={cx(s.note, n.mine && s.mine)}
-                    style={{
-                      left: `${String(n.x)}%`,
-                      top: `${String(n.y)}%`,
-                      transform: `rotate(${String(n.tilt)}deg)`,
-                    }}
-                  >
-                    <span className={s.pin} aria-hidden="true" />
-                    <span className={s.noteText}>{n.text}</span>
-                    <span className={s.noteMeta}>{n.meta}</span>
-                  </div>
-                ))}
-                {drag?.over && (
-                  <span className={s.dropHere} aria-hidden="true">
-                    Drop it here
-                  </span>
-                )}
-              </div>
+            <div ref={board} className={s.board} role="group" aria-label="Campus noticeboard">
+              <span className={s.boardLabel}>Noticeboard · Hostel block C</span>
+              {notes.map((n) => (
+                <div
+                  key={n.id}
+                  data-note-id={n.id}
+                  className={cx(s.note, n.mine && s.mine)}
+                  style={{ ...place(n), transform: `rotate(${String(n.tilt)}deg)` }}
+                >
+                  <span className={s.pin} aria-hidden="true" />
+                  <span className={s.pinnedText}>{n.text}</span>
+                  <span className={s.noteMeta}>{n.meta}</span>
+                </div>
+              ))}
+              {drag?.over && (
+                <span
+                  ref={outline}
+                  className={s.dropHere}
+                  style={place(freeSlot(notes))}
+                  aria-hidden="true"
+                />
+              )}
             </div>
 
             <div ref={strip} className={s.strip} aria-live="polite">
@@ -265,10 +296,10 @@ export function CampusBoard() {
         <div
           className={cx(s.note, s.mine, s.ghost)}
           style={{ left: drag.x, top: drag.y }}
+          data-drag-note=""
           aria-hidden="true"
         >
           <span className={s.noteText}>{drag.ask.text}</span>
-          <span className={s.noteMeta}>{drag.ask.hours}</span>
         </div>
       )}
     </section>

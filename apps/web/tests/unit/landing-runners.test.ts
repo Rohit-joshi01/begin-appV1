@@ -9,6 +9,7 @@ import {
   followEyes,
   isWide,
   LEG_DEG,
+  legPose,
   motion,
   reducedMotion,
   STRIDE_PX,
@@ -93,11 +94,20 @@ describe('stride', () => {
     vi.useFakeTimers();
     const svg = character();
     stride(svg, (Math.PI / 2) * STRIDE_PX);
-    expect(Number(gsap.getProperty(part(svg, 'leg-l'), 'rotation'))).toBeCloseTo(LEG_DEG);
-    expect(Number(gsap.getProperty(part(svg, 'leg-r'), 'rotation'))).toBeCloseTo(-LEG_DEG);
+    expect(legPose(part(svg, 'leg-l')).rotation).toBeCloseTo(LEG_DEG);
+    expect(legPose(part(svg, 'leg-r')).rotation).toBeCloseTo(-LEG_DEG);
+    // Turned with CSS about the hip in the drawing, not with a GSAP transform about the wrong point.
+    for (const name of ['leg-l', 'leg-r']) {
+      const leg = part(svg, name) as SVGElement;
+      expect(leg.style.transform).toContain('rotate(');
+      expect(leg.style.transformOrigin).toMatch(/^[\d.]+px [\d.]+px$/);
+      expect(leg.hasAttribute('data-svg-origin')).toBe(false);
+    }
     expect(Number(gsap.getProperty(part(svg, 'upper'), 'y'))).toBeCloseTo(-BOB);
     const settling = (name: string) =>
-      gsap.getTweensOf(part(svg, name)).filter((tw) => tw.duration() > 0);
+      gsap
+        .getTweensOf(name.startsWith('leg') ? legPose(part(svg, name)) : part(svg, name))
+        .filter((tw) => tw.duration() > 0);
     expect(settling('leg-l')).toHaveLength(0);
 
     vi.advanceTimersByTime(139);

@@ -1,6 +1,5 @@
 import gate from '@assets/places/gate.svg';
 import hostel from '@assets/places/hostel.svg';
-import { ArrowDown } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { cx } from '~/lib/cx';
 import { CAST, PICKABLE, type Who } from './cast';
@@ -176,24 +175,6 @@ export function HeroPick() {
             })}
           </div>
         </div>
-
-        {picked && (
-          <a
-            href="#lost"
-            className={s.startWalking}
-            onClick={(e) => {
-              e.preventDefault();
-              document
-                .getElementById('lost')
-                ?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
-            }}
-          >
-            Start walking
-            <span className={s.nudge} aria-hidden="true">
-              <ArrowDown size={16} strokeWidth={2.2} />
-            </span>
-          </a>
-        )}
       </div>
 
       <div className={s.heroScene} aria-hidden="true">

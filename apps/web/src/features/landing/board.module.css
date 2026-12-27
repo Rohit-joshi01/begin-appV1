@@ -1,4 +1,4 @@
-/* Beat 3: the campus board (DESIGN.md §5.3). The corkboard copies a real board (§2.1.2). */
+/* Beat 3: the campus board (DESIGN.md §5.3). A pale grey noticeboard with an ink outline. */
 
 .section {
   padding: 120px 0 96px;
@@ -99,100 +99,100 @@
   min-width: 0;
 }
 
-.frame {
-  padding: 10px;
-  border: 1px solid #b7bbc0;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #e3e5e8, #d9dcdf 40%, #c9cdd1);
-  box-shadow: 0 12px 30px -18px rgb(20 20 20 / 0.5);
-}
+/* Notes are sized in % of the board, so the board keeps the same look at every width. */
+.board {
+  --note-w: 25.6%;
+  --note-h: 35.5%;
+  --mine-w: 28.2%;
+  --mine-h: 38%;
 
-.cork {
   position: relative;
-  height: 400px;
-  border-radius: 4px;
-  background-color: #c9a273;
-  background-image:
-    radial-gradient(circle at 20% 30%, rgb(120 80 40 / 0.35) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 70% 60%, rgb(255 240 210 / 0.35) 0 1px, transparent 1.8px),
-    radial-gradient(circle at 40% 80%, rgb(100 60 30 / 0.3) 0 1.2px, transparent 2px);
-  background-size:
-    9px 9px,
-    13px 13px,
-    17px 17px;
-  box-shadow: inset 0 2px 8px rgb(60 40 20 / 0.35);
-  transition: filter 0.25s var(--ease-out);
-}
-
-.corkActive {
-  filter: brightness(1.06);
+  height: 410px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--paper);
 }
 
 .boardLabel {
   position: absolute;
-  top: 12px;
-  right: 16px;
-  z-index: 1;
-  padding: 5px 10px;
-  border-radius: 3px;
-  background: #fff;
-  color: var(--text-secondary);
-  font-size: 12px;
-  box-shadow: 0 2px 4px rgb(60 40 20 / 0.25);
-  transform: rotate(2deg);
+  top: 16px;
+  left: 22px;
+  color: var(--text-muted);
+  font-size: 13.5px;
 }
 
 .note {
   position: absolute;
+  top: var(--y);
+  left: min(var(--x), 98% - var(--note-w));
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: 34%;
-  min-width: 150px;
-  padding: 22px 14px 14px;
-  border-radius: 2px;
-  background: #fffdf8;
+  justify-content: space-between;
+  width: var(--note-w);
+  min-height: var(--note-h);
+  padding: 20px 14px 14px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: #fff;
   color: var(--ink);
-  box-shadow:
-    0 1px 1px rgb(90 60 30 / 0.15),
-    0 10px 18px -8px rgb(90 60 30 / 0.45);
+}
+
+.pinnedText {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
 }
 
 .mine {
-  border-top: 4px solid var(--tomato);
+  left: min(var(--x), 98% - var(--mine-w));
+  width: var(--mine-w);
+  min-height: var(--mine-h);
+  border-color: var(--tomato);
+  background: var(--tomato);
+  color: #fff;
+  box-shadow: 0 6px 14px -4px rgb(20 20 20 / 0.35);
 }
 
+.mine .noteMeta {
+  color: rgb(255 255 255 / 0.85);
+}
+
+/* A black pin seen half over the note's top edge. */
 .pin {
   position: absolute;
-  top: 6px;
+  top: -5px;
   left: 50%;
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #ff9b84 0 18%, var(--tomato) 45%, #c63f24);
-  box-shadow: 1px 3px 3px rgb(40 20 10 / 0.35);
+  background: var(--ink);
   transform: translateX(-50%);
 }
 
+/* The free spot your note can go in. */
 .dropHere {
   position: absolute;
-  inset: 16px;
-  display: grid;
+  top: var(--y);
+  left: min(var(--x), 98% - var(--mine-w));
+  width: var(--mine-w);
+  height: var(--mine-h);
   border: 2px dashed var(--tomato);
-  border-radius: 6px;
-  color: #fff;
-  font-weight: 600;
+  border-radius: 4px;
   pointer-events: none;
-  place-items: center;
-  text-shadow: 0 1px 2px rgb(60 30 10 / 0.5);
 }
 
+/* The note under your cursor while you drag it. */
 .ghost {
   position: fixed;
   z-index: 60;
-  width: 220px;
+  width: 214px;
+  min-height: 154px;
+  box-shadow: 0 18px 28px -8px rgb(20 20 20 / 0.35);
   pointer-events: none;
-  transform: translate(-50%, -40%) rotate(-6deg);
+  transform: translate(-50%, -40%) rotate(8deg);
 }
 
 .strip {
@@ -285,14 +285,32 @@
 }
 
 @media (max-width: 767px) {
-  .cork {
-    height: 360px;
+  .board {
+    --note-w: 44%;
+    --note-h: 26%;
+    --mine-w: 44%;
+    --mine-h: 26%;
+
+    height: 460px;
+  }
+
+  .note,
+  .dropHere {
+    top: var(--phone-y);
+    left: min(var(--phone-x), 98% - var(--note-w));
   }
 
   .note {
-    width: 44%;
-    min-width: 0;
-    padding: 20px 10px 10px;
+    padding: 16px 10px 10px;
+  }
+
+  .ghost {
+    width: 154px;
+    min-height: 118px;
+  }
+
+  .pinnedText {
+    font-size: 13.5px;
   }
 
   .noteText {
