@@ -5,6 +5,10 @@ export const qk = {
   people: (q = '') => ['people', { q }] as const,
   person: (userId: string) => ['person', userId] as const,
   ventures: ['ventures'] as const,
+  /** Prefix of every Explore query. */
+  publicVenturesAll: ['public-ventures'] as const,
+  publicVentures: (q = '') => ['public-ventures', 'list', { q }] as const,
+  publicVenture: (id: string) => ['public-ventures', 'one', id] as const,
   notifications: ['notifications'] as const,
   sentInvitations: ['invitations', 'sent'] as const,
   threads: ['threads'] as const,

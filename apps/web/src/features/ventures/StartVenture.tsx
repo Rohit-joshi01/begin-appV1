@@ -11,12 +11,14 @@ import { TextAreaField, TextField } from '~/components/ui/Field';
 import { Segmented } from '~/components/ui/Segmented';
 import { StageTrack } from '~/components/ui/StageProgress';
 import { TagInput } from '~/components/ui/TagInput';
+import { Toggle } from '~/components/ui/Toggle';
 import { describeError } from '~/lib/api-error';
 import { qk } from '~/lib/query-keys';
 import { fieldErrors } from '~/lib/validation';
 import { STAGES } from '~/lib/venture-format';
 import { useUi } from '~/stores/StoresProvider';
 import { createVenture, type VentureDraft } from './api';
+import { EXPLORE_SHARES } from './public-ventures';
 import { ventureDraftSchema } from './schema';
 import styles from './StartVenture.module.css';
 
@@ -27,6 +29,7 @@ const EMPTY: VentureDraft = {
   idea: '',
   topics: [],
   stageIndex: 0,
+  isPublic: false,
 };
 
 export function StartVenture() {
@@ -45,7 +48,10 @@ export function StartVenture() {
   const create = useMutation({
     mutationFn: () => createVenture(api, draft),
     onSuccess: async (id) => {
-      await qc.invalidateQueries({ queryKey: qk.ventures });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: qk.ventures }),
+        qc.invalidateQueries({ queryKey: qk.publicVenturesAll }),
+      ]);
       toast(`${draft.name.trim()} has a page now.`);
       await navigate(`/app/ventures?v=${id}`);
     },
@@ -149,6 +155,20 @@ export function StartVenture() {
               options={STAGES.map((s, i) => ({ value: String(i), label: s }))}
             />
           </section>
+          <section className={styles.card} aria-labelledby="who-sees">
+            <div className={styles.cardHead}>
+              <h2 id="who-sees">Who can see it</h2>
+              <span className={styles.muted}>You can change this later</span>
+            </div>
+            <Toggle
+              label="Show on Explore"
+              description={`Off: only your team. On: ${EXPLORE_SHARES.charAt(0).toLowerCase()}${EXPLORE_SHARES.slice(1)}`}
+              checked={draft.isPublic ?? false}
+              onChange={(on) => {
+                set('isPublic', on);
+              }}
+            />
+          </section>
           {create.isError && <Notice tone="error">{describeError(create.error)}</Notice>}
           <div className={styles.bar}>
             <span className={styles.muted} aria-live="polite">
@@ -170,7 +190,9 @@ export function StartVenture() {
           </div>
         </form>
         <aside className={styles.preview} aria-label="Preview">
-          <p className={styles.kicker}>Your venture page, as the campus sees it</p>
+          <p className={styles.kicker}>
+            Your venture page, as {draft.isPublic ? 'the campus' : 'your team'} sees it
+          </p>
           <div className={styles.art}>
             <Character hair="ponytail" prop="clipboard" className={styles.artCharacter} />
           </div>

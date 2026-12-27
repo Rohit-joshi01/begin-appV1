@@ -12,4 +12,5 @@ export * from './profiles';
 export * from './projects';
 export * from './tasks';
 export * from './users';
+export * from './ventures';
 export * from './workspaces';

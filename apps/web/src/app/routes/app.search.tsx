@@ -11,6 +11,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const dehydrated = await prefetch((qc) =>
     Promise.all([
       q ? qc.query(queries.people(api, q)).catch(ignore) : null,
+      q ? qc.infiniteQuery(queries.publicVentures(api, q)).catch(ignore) : null,
       qc.query(queries.ventures(api)).catch(ignore),
     ]),
   );

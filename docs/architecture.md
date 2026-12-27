@@ -70,17 +70,19 @@ lives in two files:
 
 Rules:
 
-| Capability                                 | Who                                                                                       |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| View workspace, members, create projects   | Any workspace member                                                                      |
-| Update workspace, add members, invitations | Owner, admin (admins can only grant `member`)                                             |
-| Change roles                               | Owner only; a workspace always keeps one owner                                            |
-| Remove member                              | Owner: anyone. Admin: members. Anyone: themselves                                         |
-| Delete workspace                           | Owner                                                                                     |
-| View project                               | Workspace owner/admin; any member if visibility=`workspace`; project members if `private` |
-| Create/edit tasks, milestones, comments    | Project members, workspace owner/admin                                                    |
-| Manage project (settings, members, delete) | Project manager, workspace owner/admin                                                    |
-| Delete task / comment                      | Its author (while a contributor), or a project manager                                    |
+| Capability                                    | Who                                                                                                   |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| View workspace, members, create projects      | Any workspace member                                                                                  |
+| Update workspace, add members, invitations    | Owner, admin (admins can only grant `member`)                                                         |
+| Change roles                                  | Owner only; a workspace always keeps one owner                                                        |
+| Remove member                                 | Owner: anyone. Admin: members. Anyone: themselves                                                     |
+| Delete workspace                              | Owner                                                                                                 |
+| View project                                  | Workspace owner/admin; any member if visibility=`workspace` or `public`; project members if `private` |
+| View the read-only page of a `public` project | Any signed-in user, through `GET /ventures` only                                                      |
+| Make a project `public`                       | Workspace owner/admin                                                                                 |
+| Create/edit tasks, milestones, comments       | Project members, workspace owner/admin                                                                |
+| Manage project (settings, members, delete)    | Project manager, workspace owner/admin                                                                |
+| Delete task / comment                         | Its author (while a contributor), or a project manager                                                |
 
 **IDOR protection.** Callers who cannot see a resource get **404**, never 403, so ids cannot
 be probed across workspaces. Child resources are always resolved through their parent

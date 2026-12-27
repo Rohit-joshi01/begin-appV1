@@ -14,7 +14,8 @@ export type WorkspaceAction =
   | 'members:add'
   | 'invitations:manage'
   | 'categories:manage'
-  | 'projects:create';
+  | 'projects:create'
+  | 'projects:publish';
 
 const WORKSPACE_ACTION_MIN_ROLE: Record<WorkspaceAction, WorkspaceRole> = {
   'workspace:view': 'member',
@@ -24,6 +25,7 @@ const WORKSPACE_ACTION_MIN_ROLE: Record<WorkspaceAction, WorkspaceRole> = {
   'members:add': 'admin',
   'invitations:manage': 'admin',
   'categories:manage': 'admin',
+  'projects:publish': 'admin',
   'workspace:delete': 'owner',
 };
 
@@ -101,9 +103,7 @@ export type ProjectAccessLevel = 'view' | 'contribute' | 'manage';
 const isWorkspaceAdmin = (role: WorkspaceRole) => hasMinRole(role, 'admin');
 
 export function canViewProject(a: ProjectAccessInput): boolean {
-  return (
-    isWorkspaceAdmin(a.workspaceRole) || a.visibility === 'workspace' || a.projectRole !== null
-  );
+  return isWorkspaceAdmin(a.workspaceRole) || a.visibility !== 'private' || a.projectRole !== null;
 }
 
 /** Create and edit tasks, milestones and comments. */

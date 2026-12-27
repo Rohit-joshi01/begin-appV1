@@ -18,6 +18,8 @@ import type { Milestone, Task, Workspace, WorkspaceMember } from '~/types/api';
 export interface Venture {
   id: string;
   projectId: string | null;
+  /** On Explore: everyone on Begin can see the read-only page. */
+  isPublic: boolean;
   name: string;
   role: Workspace['role'];
   createdAt: string;
@@ -65,6 +67,7 @@ async function loadVenture(api: ApiClient, ws: Workspace): Promise<Venture> {
     return {
       id: ws.id,
       projectId: null,
+      isPublic: false,
       name: ws.name,
       role: ws.role,
       createdAt: ws.createdAt,
@@ -91,6 +94,7 @@ async function loadVenture(api: ApiClient, ws: Workspace): Promise<Venture> {
   return {
     id: ws.id,
     projectId: project.id,
+    isPublic: project.visibility === 'public',
     name: ws.name,
     role: ws.role,
     createdAt: project.createdAt,
@@ -136,6 +140,8 @@ export function openAsks(ventures: readonly Venture[]): Ask[] {
 export interface VentureDraft extends VentureText {
   name: string;
   stageIndex: number;
+  /** Show it on Explore from the start. Off unless the person asks for it. */
+  isPublic?: boolean;
 }
 
 export function slugFor(name: string): string {
@@ -175,12 +181,16 @@ async function setUpPage(
   api: ApiClient,
   workspaceId: string,
   name: string,
-  draft: VentureText & { stageIndex: number },
+  draft: VentureText & { stageIndex: number; isPublic?: boolean },
 ) {
   const project = await unwrap(
     api.api.v1.workspaces[':workspaceId'].projects.$post({
       param: { workspaceId },
-      json: { name, description: composeVentureDescription(draft), visibility: 'workspace' },
+      json: {
+        name,
+        description: composeVentureDescription(draft),
+        visibility: draft.isPublic ? 'public' : 'workspace',
+      },
     }),
   );
   for (const [i, title] of STAGES.entries()) {
@@ -206,6 +216,21 @@ async function setUpPage(
 export async function ensurePage(api: ApiClient, venture: Venture): Promise<string> {
   if (venture.projectId) return venture.projectId;
   return setUpPage(api, venture.id, venture.name, { ...venture.text, stageIndex: 0 });
+}
+
+/** Puts a venture on Explore or takes it off. The API allows only owners and admins to add one. */
+export async function setPublic(
+  api: ApiClient,
+  venture: Venture,
+  isPublic: boolean,
+): Promise<void> {
+  const projectId = await ensurePage(api, venture);
+  await unwrap(
+    api.api.v1.projects[':projectId'].$patch({
+      param: { projectId },
+      json: { visibility: isPublic ? 'public' : 'workspace' },
+    }),
+  );
 }
 
 /** Moves a venture to a stage by completing/reopening its stage milestones. */

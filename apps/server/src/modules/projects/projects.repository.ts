@@ -5,7 +5,7 @@ import type {
   ProjectStatus,
   ProjectVisibility,
 } from '@begin/validators';
-import { and, asc, count, desc, eq, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ne, or, type SQL } from 'drizzle-orm';
 import { pageOffset } from '../../lib/pagination';
 import { containsText } from '../../lib/sql';
 import type { CategoryRow, ProjectMemberView, ProjectRow } from './projects.types';
@@ -52,7 +52,7 @@ export async function listInWorkspace(
     query.q ? searchFilter(query.q) : undefined,
   ];
   if (visibleTo) {
-    filters.push(or(eq(project.visibility, 'workspace'), eq(projectMember.userId, visibleTo)));
+    filters.push(or(ne(project.visibility, 'private'), eq(projectMember.userId, visibleTo)));
   }
   const where = and(...filters);
   const membershipJoin = and(

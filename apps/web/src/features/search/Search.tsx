@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
 import { PageHeader } from '~/components/shared/PageHeader';
@@ -18,6 +18,7 @@ export function Search({ q }: { q: string }) {
   const openPerson = useUi((s) => s.openPerson);
   const people = useQuery({ ...queries.people(api, q), enabled: q.length > 0 });
   const ventures = useQuery(queries.ventures(api));
+  const explore = useInfiniteQuery({ ...queries.publicVentures(api, q), enabled: q.length > 0 });
 
   if (!q) {
     return (
@@ -34,8 +35,19 @@ export function Search({ q }: { q: string }) {
   const found = (people.data?.items ?? []).filter((p) => p.userId !== me.id).map(toPerson);
   const vs = searchVentures(ventures.data ?? [], q);
   const asks = searchAsks(ventures.data ?? [], q);
-  const loading = people.isPending || ventures.isPending;
-  const nothing = !loading && found.length === 0 && vs.length === 0 && asks.length === 0;
+  // The caller's own ventures are listed above, whether or not they are on Explore.
+  const others = (explore.data?.pages ?? [])
+    .flatMap((p) => p.items)
+    .filter((v) => v.workspaceId === null);
+  const loading = people.isPending || ventures.isPending || explore.isPending;
+  const failed = people.isError || ventures.isError || explore.isError;
+  const nothing =
+    !loading &&
+    !failed &&
+    found.length === 0 &&
+    vs.length === 0 &&
+    others.length === 0 &&
+    asks.length === 0;
 
   return (
     <div className={styles.page}>
@@ -43,6 +55,9 @@ export function Search({ q }: { q: string }) {
       {people.isError && <QueryError error={people.error} onRetry={() => void people.refetch()} />}
       {ventures.isError && (
         <QueryError error={ventures.error} onRetry={() => void ventures.refetch()} />
+      )}
+      {explore.isError && (
+        <QueryError error={explore.error} onRetry={() => void explore.refetch()} />
       )}
       {loading ? (
         <LoadingRows rows={3} label="Searching" />
@@ -108,6 +123,36 @@ export function Search({ q }: { q: string }) {
               </ul>
             )}
           </section>
+          <section aria-labelledby="r-explore">
+            <h2 id="r-explore" className={styles.heading}>
+              From other teams <span className={styles.count}>{others.length}</span>
+            </h2>
+            {others.length === 0 ? (
+              <p className={styles.muted}>No ventures on Explore match.</p>
+            ) : (
+              <ul className={styles.list}>
+                {others.map((v) => (
+                  <li key={v.id}>
+                    <Link className={styles.row} to={`/app/ventures?tab=explore&v=${v.id}`}>
+                      <span>
+                        <strong>{v.name}</strong>
+                        <span className={styles.muted}>
+                          {[STAGES[v.stageIndex], v.text.oneLine].filter(Boolean).join(' · ')}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {explore.hasNextPage && (
+              <p className={styles.muted}>
+                <Link to={`/app/ventures?tab=explore&q=${encodeURIComponent(q)}`}>
+                  See all matches on Explore
+                </Link>
+              </p>
+            )}
+          </section>
           <section aria-labelledby="r-asks">
             <h2 id="r-asks" className={styles.heading}>
               Open calls <span className={styles.count}>{asks.length}</span>
@@ -130,8 +175,8 @@ export function Search({ q }: { q: string }) {
             )}
           </section>
           <p className={styles.muted}>
-            Ventures and open calls from other teams are not searchable yet; Begin can only list the
-            ones you are on.
+            Open calls from other teams are not searchable here. You can find them on each
+            venture&apos;s page in Explore.
           </p>
         </div>
       )}

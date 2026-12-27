@@ -30,6 +30,7 @@ function ask(over: Partial<Ask> & Pick<Ask, 'id' | 'title'>): Ask {
 function venture(over: Partial<Venture> & Pick<Venture, 'id' | 'name'>): Venture {
   return {
     projectId: 'p1',
+    isPublic: false,
     role: 'member',
     createdAt: '2026-11-01T00:00:00Z',
     createdById: 'u1',

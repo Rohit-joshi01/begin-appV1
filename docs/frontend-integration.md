@@ -39,12 +39,13 @@ browser ──/api/*──▶ web Worker proxy route (/api/auth, /api/v1 only) �
 | Today                  | `GET /people`, `GET /workspaces` (+ per venture below), `GET /notifications`                                               | —                                                                                                                                                        |
 | People, Campus map     | `GET /people?q&pageSize=100`, `GET /people/:userId`                                                                        | —                                                                                                                                                        |
 | Ventures (list/detail) | `GET /workspaces`, `/workspaces/:id/projects`, `/workspaces/:id/members`, `/projects/:id/milestones`, `/tasks`, `/members` | `PATCH /milestones/:id` (stage), `POST /projects/:id/members` (Add to the page), `POST /workspaces/:id/invitations`                                      |
+| Explore (Ventures tab) | `GET /ventures?q&page`, `GET /ventures/:projectId`                                                                         | `PATCH /projects/:id` `visibility` (owners and admins, from the team's own page)                                                                         |
 | Start a venture        | —                                                                                                                          | `POST /workspaces`, `POST /workspaces/:id/projects`, 4 × `POST /projects/:id/milestones` (+ `PATCH` earlier stages); on failure `DELETE /workspaces/:id` |
 | Open calls             | as Ventures                                                                                                                | `POST /projects/:id/tasks` (Post an ask), `POST /tasks/:id/assignees` (I can help), `PATCH /tasks/:id` `status: done` (Close)                            |
 | Requests               | `GET /notifications` (`workspace_invitation`), `GET /workspaces/:id/invitations`                                           | `POST /invitations/accept` (needs the code), `POST /notifications/:id/read` (Decline), `DELETE /workspaces/:id/invitations/:id` (Withdraw)               |
 | Messages               | `GET /tasks/:id/comments`, `GET /notifications` (`task_commented`)                                                         | `POST /tasks/:id/comments`, `POST /notifications/:id/read`                                                                                               |
 | Updates                | ventures + `GET /notifications`                                                                                            | `POST /notifications/:id/read`, `POST /notifications/read-all`                                                                                           |
-| Search                 | `GET /people?q`; ventures and asks are filtered on the client from the caller's ventures                                   | —                                                                                                                                                        |
+| Search                 | `GET /people?q`; `GET /ventures?q`; the caller's own ventures and asks are filtered on the client                          | —                                                                                                                                                        |
 
 All `/…` paths above are under `/api/v1` unless they start with `/api/auth`.
 
@@ -55,6 +56,8 @@ All `/…` paths above are under `/api/v1` unless they start with `/api/auth`.
   milestones; the current stage is the first one not completed.
 - **Open call / ask** = a task on the venture's project in status `todo`, `in_progress` or
   `in_review`. "I can help" assigns the caller.
+- **Explore** (`/app/ventures?tab=explore`) = `GET /ventures`: projects with `visibility: public`.
+  New ventures are `workspace` (team only); "Show on Explore" switches between the two.
 - **Contributing needs project membership.** The API lets only workspace owners/admins and
   project members take a task or comment on it. Accepting an invitation makes someone a
   workspace member only, so owners and admins get an **Add to the page** button, and members who
@@ -92,8 +95,9 @@ The UI says plainly when one of these is reached; nothing pretends to succeed.
 
 1. **Intro notes ("Say hello")** — e.g. `POST /api/v1/intro-requests`. `features/people/intro.ts`
    rejects with `MissingApiError` and the dialog says the note was not sent.
-2. **Cross-campus ventures and asks** — listing other teams' public ventures and open calls.
-   Open calls, Today and Search show only ventures the caller belongs to and say so.
+2. **Searching other teams' open calls** — ventures their team put on Explore can be browsed and
+   searched, with their open calls on each page, but open calls themselves are not searchable, and
+   Open calls and Today show only ventures the caller belongs to.
 3. **Direct messages** between any two students (only ask threads exist).
 4. **Saves and relate marks** on the server.
 5. **Invitation details for the invitee** — the `workspace_invitation` notification carries only
