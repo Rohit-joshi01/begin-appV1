@@ -27,6 +27,16 @@ export interface VentureOpenCall {
   createdAt: Date;
 }
 
+/** One post in the public timeline: a venture's page going up, or one of its open calls. */
+export interface VentureFeedItem {
+  kind: 'venture' | 'open_call';
+  /** The project id for `venture`, the task id for `open_call`. */
+  id: string;
+  createdAt: Date;
+  venture: VentureSummary;
+  openCall: VentureOpenCall | null;
+}
+
 export interface VentureDetail extends VentureSummary {
   openCalls: VentureOpenCall[];
 }

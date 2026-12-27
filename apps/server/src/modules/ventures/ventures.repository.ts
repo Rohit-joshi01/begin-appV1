@@ -16,12 +16,15 @@ import {
   eq,
   exists,
   inArray,
+  lt,
   ne,
   not,
   or,
   sql,
+  type AnyColumn,
   type SQL,
 } from 'drizzle-orm';
+import type { Cursor } from '../../lib/cursor';
 import { pageOffset } from '../../lib/pagination';
 import { containsText } from '../../lib/sql';
 import { notBlockedWith } from '../safety/safety.repository';
@@ -82,6 +85,63 @@ export async function listPublic(db: Executor, viewerId: string, query: ListVent
     db.select({ total: count() }).from(project).where(where),
   ]);
   return { items, total: totalRow?.total ?? 0 };
+}
+
+/** Rows strictly after `cursor` in `(createdAt DESC, id DESC)` order. */
+function after(cursor: Cursor | undefined, at: AnyColumn, id: AnyColumn): SQL | undefined {
+  if (!cursor) return undefined;
+  const when = new Date(cursor.at);
+  return or(lt(at, when), and(eq(at, when), lt(id, cursor.id)));
+}
+
+/** Public ventures as timeline posts, newest first. */
+export function venturePosts(
+  db: Executor,
+  viewerId: string,
+  cursor: Cursor | undefined,
+  limit: number,
+) {
+  return db
+    .select(ventureColumns)
+    .from(project)
+    .where(and(visibleTo(db, viewerId), after(cursor, project.createdAt, project.id)))
+    .orderBy(desc(project.createdAt), desc(project.id))
+    .limit(limit);
+}
+
+/** Open calls on public ventures as timeline posts, newest first. */
+export function openCallPosts(
+  db: Executor,
+  viewerId: string,
+  cursor: Cursor | undefined,
+  limit: number,
+) {
+  return db
+    .select({
+      id: task.id,
+      title: task.title,
+      description: task.description,
+      createdAt: task.createdAt,
+      projectId: task.projectId,
+    })
+    .from(task)
+    .innerJoin(project, eq(project.id, task.projectId))
+    .where(
+      and(
+        inArray(task.status, OPEN_CALL_STATUSES),
+        visibleTo(db, viewerId),
+        after(cursor, task.createdAt, task.id),
+      ),
+    )
+    .orderBy(desc(task.createdAt), desc(task.id))
+    .limit(limit);
+}
+
+export function findPublicByIds(db: Executor, viewerId: string, ids: string[]) {
+  return db
+    .select(ventureColumns)
+    .from(project)
+    .where(and(inArray(project.id, ids), visibleTo(db, viewerId)));
 }
 
 export async function findPublic(db: Executor, viewerId: string, projectId: string) {

@@ -1,6 +1,7 @@
 import { createRoute } from '@hono/zod-openapi';
 import {
   createRouter,
+  cursorEnvelope,
   envelope,
   errorResponses,
   jsonResponse,
@@ -9,6 +10,8 @@ import {
 import * as controller from './ventures.controller';
 import {
   ListVenturesQuery,
+  VentureFeedItemSchema,
+  VentureFeedQuery,
   VentureParamsSchema,
   VentureSchema,
   VentureSummarySchema,
@@ -31,6 +34,21 @@ export const listVenturesRoute = createRoute({
   },
 });
 
+export const ventureFeedRoute = createRoute({
+  method: 'get',
+  path: '/ventures/feed',
+  tags,
+  summary: 'Timeline of public ventures and their open calls',
+  description:
+    'New public venture pages and open calls on public ventures, newest first. Pass ' +
+    '`meta.nextCursor` back as `cursor` for older posts.',
+  request: { query: VentureFeedQuery },
+  responses: {
+    200: jsonResponse(cursorEnvelope(VentureFeedItemSchema), 'Timeline'),
+    ...errorResponses(429),
+  },
+});
+
 export const getVentureRoute = createRoute({
   method: 'get',
   path: '/ventures/{projectId}',
@@ -45,4 +63,6 @@ export const getVentureRoute = createRoute({
 
 export const venturesRouter = createRouter()
   .openapi(listVenturesRoute, controller.list)
+  // Before /ventures/{projectId}, which would read "feed" as an id.
+  .openapi(ventureFeedRoute, controller.feed)
   .openapi(getVentureRoute, controller.get);
