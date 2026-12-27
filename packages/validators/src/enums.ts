@@ -21,8 +21,13 @@ export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
 export const PROJECT_STATUSES = ['active', 'on_hold', 'completed', 'archived'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
-/** `workspace`: every workspace member can view. `private`: project members and workspace owners/admins only. */
-export const PROJECT_VISIBILITIES = ['workspace', 'private'] as const;
+/**
+ * - `workspace`: every workspace member can view.
+ * - `private`: project members and workspace owners/admins only.
+ * - `public`: as `workspace`, and every signed-in user sees the read-only venture page
+ *   (`GET /ventures`). Only workspace owners/admins can choose it.
+ */
+export const PROJECT_VISIBILITIES = ['workspace', 'private', 'public'] as const;
 export type ProjectVisibility = (typeof PROJECT_VISIBILITIES)[number];
 
 export const PROJECT_ROLES = ['manager', 'member'] as const;

@@ -135,6 +135,16 @@ describe('project access', () => {
     expect(hasProjectAccess(access({}), 'manage')).toBe(false);
   });
 
+  it('public projects give the team the same access as workspace-visible ones', () => {
+    expect(hasProjectAccess(access({ visibility: 'public' }), 'view')).toBe(true);
+    expect(hasProjectAccess(access({ visibility: 'public' }), 'contribute')).toBe(false);
+  });
+
+  it('only workspace owners and admins may publish', () => {
+    expect(canPerformWorkspaceAction('member', 'projects:publish')).toBe(false);
+    expect(canPerformWorkspaceAction('admin', 'projects:publish')).toBe(true);
+  });
+
   it('private projects require project membership or workspace admin', () => {
     expect(hasProjectAccess(access({ visibility: 'private' }), 'view')).toBe(false);
     expect(hasProjectAccess(access({ visibility: 'private', projectRole: 'member' }), 'view')).toBe(

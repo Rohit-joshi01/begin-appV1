@@ -29,6 +29,8 @@ describe('OpenAPI document', () => {
       '/api/v1/tasks/{taskId}/comments',
       '/api/v1/milestones/{milestoneId}/tasks',
       '/api/v1/notifications/preferences',
+      '/api/v1/ventures',
+      '/api/v1/ventures/{projectId}',
     ]) {
       expect(paths, path).toContain(path);
     }

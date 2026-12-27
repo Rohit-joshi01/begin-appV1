@@ -79,6 +79,54 @@ test.describe('ventures, open calls and requests', () => {
     await helperCtx.close();
   });
 
+  test('a venture on Explore is visible to a stranger until it is taken off', async ({
+    browser,
+  }) => {
+    const ownerCtx = await browser.newContext();
+    const owner = await ownerCtx.newPage();
+    await signUpWithPage(owner, 'Rhea Nair');
+    const strangerCtx = await browser.newContext();
+    const stranger = await strangerCtx.newPage();
+    await signUpWithPage(stranger, 'Omar Khan');
+    const name = `Tiffin ${Date.now().toString(36)}`;
+
+    // Team-only by default.
+    await owner.goto('/app/ventures/new');
+    await owner.getByRole('textbox', { name: 'Name' }).fill(name);
+    await owner.getByRole('textbox', { name: /One line about it/ }).fill('Shared lunch runs');
+    await owner.getByRole('button', { name: 'Create the page' }).click();
+    await expect(owner).toHaveURL(/\/app\/ventures\?v=/);
+    const search = `/app/ventures?tab=explore&q=${encodeURIComponent(name)}`;
+    await stranger.goto(search);
+    await expect(stranger.getByText('No ventures match')).toBeVisible();
+
+    await owner.getByRole('switch', { name: 'Show on Explore' }).click();
+    await expect(owner.getByText(`${name} is on Explore now.`)).toBeVisible();
+    await stranger.reload();
+    await expect(stranger.getByRole('article', { name })).toBeVisible();
+
+    // On a phone the page opens over the list and fits the screen.
+    const desktop = stranger.viewportSize();
+    await stranger.setViewportSize({ width: 360, height: 740 });
+    await stranger.getByRole('button', { name: new RegExp(name) }).click();
+    await expect(stranger.getByRole('link', { name: 'Message Rhea' })).toBeVisible();
+    expect(
+      await stranger.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+    if (desktop) await stranger.setViewportSize(desktop);
+
+    await stranger.getByRole('button', { name: "See Rhea's page" }).click();
+    await expect(stranger.getByRole('dialog', { name: "Rhea Nair's page" })).toBeVisible();
+
+    await owner.getByRole('switch', { name: 'Show on Explore' }).click();
+    await expect(owner.getByText(/is off Explore/)).toBeVisible();
+    await stranger.goto(search);
+    await expect(stranger.getByText('No ventures match')).toBeVisible();
+
+    await ownerCtx.close();
+    await strangerCtx.close();
+  });
+
   test('empty screens explain what to do next', async ({ page }) => {
     await signUpWithPage(page, 'Empty Screens');
     await page.goto('/app/requests');

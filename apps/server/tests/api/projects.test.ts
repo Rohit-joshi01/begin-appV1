@@ -64,7 +64,7 @@ describe('create and read projects', () => {
     const res = await h.json(projects(), {
       method: 'POST',
       cookie: owner.cookie,
-      body: { name: 'X', visibility: 'public' },
+      body: { name: 'X', visibility: 'everyone' },
     });
     expect(res.status).toBe(400);
     expect(res.body.error.details[0].path).toBe('visibility');

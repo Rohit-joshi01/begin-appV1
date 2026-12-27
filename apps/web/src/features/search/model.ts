@@ -8,7 +8,7 @@ function matches(q: string, ...fields: (string | readonly string[] | null | unde
   );
 }
 
-/** Ventures and asks are searched on the client: the API has no cross-campus venture search. */
+/** The caller's own ventures and asks are already loaded, so they are searched on the client. */
 export function searchVentures(ventures: readonly Venture[], q: string): Venture[] {
   return ventures.filter((v) =>
     matches(q, v.name, v.text.oneLine, v.text.problem, v.text.idea, v.text.topics),

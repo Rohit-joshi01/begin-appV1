@@ -23,6 +23,7 @@ import { discoveryRouter } from './modules/discovery';
 import { messagingRouter } from './modules/messaging';
 import { placesRouter } from './modules/places';
 import { safetyRouter } from './modules/safety';
+import { venturesRouter } from './modules/ventures';
 import { workspacesRouter } from './modules/workspaces';
 import type { RealtimeFactory } from './realtime/types';
 import { healthRouter } from './routes/health';
@@ -67,7 +68,15 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use(`${API_PREFIX}/*`, requireAuth(PUBLIC_API_PATHS));
 
   // Per-user limits on discovery searches and social actions (no-op without the binding).
-  for (const group of ['discover', 'places', 'campuses', 'connections', 'blocks', 'reports']) {
+  for (const group of [
+    'discover',
+    'places',
+    'campuses',
+    'connections',
+    'blocks',
+    'reports',
+    'ventures',
+  ]) {
     // `/group/*` also matches `/group` itself in Hono, so one registration covers both.
     app.use(`${API_PREFIX}/${group}/*`, userRateLimit);
   }
@@ -90,7 +99,8 @@ export function createApp(options: CreateAppOptions = {}) {
     .route(API_PREFIX, discoveryRouter)
     .route(API_PREFIX, placesRouter)
     .route(API_PREFIX, connectionsRouter)
-    .route(API_PREFIX, safetyRouter);
+    .route(API_PREFIX, safetyRouter)
+    .route(API_PREFIX, venturesRouter);
 
   app.doc31(`${API_PREFIX}/openapi.json`, {
     openapi: '3.1.0',

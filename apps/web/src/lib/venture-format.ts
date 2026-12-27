@@ -1,8 +1,7 @@
 import { readFields, splitList, writeFields } from './text-fields';
 
-/** The four stages shown in the recording, stored as the venture project's milestones. */
-export const STAGES = ['Idea', 'Building MVP', 'Launched', 'Has users'] as const;
-export type Stage = (typeof STAGES)[number];
+/** The stages are shared with the API, which reports them for ventures on Explore. */
+export { currentStageIndex, VENTURE_STAGES as STAGES } from '@begin/validators';
 
 export interface VentureText {
   oneLine: string;
@@ -41,11 +40,4 @@ export function parseVentureDescription(text: string | null | undefined): Ventur
     idea: section(ideaAt, problemAt),
     topics: splitList(fields.Topics),
   };
-}
-
-/** Index of the current stage: the first milestone that is still open. */
-export function currentStageIndex(milestones: { title: string; status: string }[]): number {
-  const ordered = STAGES.map((stage) => milestones.find((m) => m.title === stage));
-  const open = ordered.findIndex((m) => !m || m.status !== 'completed');
-  return open === -1 ? STAGES.length - 1 : open;
 }
