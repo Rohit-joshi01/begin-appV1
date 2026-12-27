@@ -13,6 +13,8 @@ coverage
 *.db-journal
 *.db-wal
 *.db-shm
+# Database dumps contain user data, password hashes and session tokens.
+/*.sql
 .DS_Store
 *.log
 build
