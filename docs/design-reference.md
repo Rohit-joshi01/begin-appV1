@@ -306,7 +306,9 @@ the page").
   saved." / "Save changes". Right: a completeness ring "90% · Your page is taking shape · Add one
   piece of past work", the preview card, and "Next steps" (Add one piece of past work, Add a
   link to your work).
-- **Settings:** "Settings / Control what others can see and how you sign in." Privacy card
+- **Settings:** "Settings / Control what others can see and how you sign in." A full-width Saved
+  card ("Kept on this device") with a tile per saved ask, latest first; a tile opens the ask and
+  its pin removes it. Privacy card
   ("Changes save instantly": Hide my year, Hide my branch, Allow intro requests), Alerts card
   ("This browser": Desktop alerts), Account card ("Signed in as {email}", Log out).
 

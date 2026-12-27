@@ -7,7 +7,15 @@ import { PostAskDialog } from '~/features/open-calls/PostAskDialog';
 import { People } from '~/features/people/People';
 import { EMPTY_DRAFT, saveProfile } from '~/features/profile/api';
 import { Requests } from '~/features/requests/Requests';
-import { createAsk, createVenture, fetchVentures, inviteToVenture } from '~/features/ventures/api';
+import {
+  closeAsk,
+  createAsk,
+  createVenture,
+  fetchVentures,
+  inviteToVenture,
+} from '~/features/ventures/api';
+import { Settings } from '~/features/settings/Settings';
+import { Today } from '~/features/today/Today';
 import { Ventures } from '~/features/ventures/Ventures';
 import type { ApiClient } from '~/lib/api';
 import { startBackend, type Backend } from './support/backend';
@@ -210,6 +218,63 @@ describe('Open calls', () => {
     renderScreen(<OpenCalls />, { api: down, user: owner.user, path: '/app/open-calls' });
     expect(await screen.findByText(/session ended/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Try again/i })).toBeInTheDocument();
+  });
+});
+
+describe('Saved asks', () => {
+  it('shows what you saved in Today under Saved in Settings, until you remove it', async () => {
+    const user = userEvent.setup();
+    const saver = await signUp('Saver One');
+    await createVenture(saver.api, {
+      name: 'Bench',
+      oneLine: 'Lab benches',
+      problem: '',
+      idea: '',
+      topics: [],
+      stageIndex: 0,
+    });
+    const venture = (await fetchVentures(saver.api))[0]!;
+    const ask = { description: '', skills: [], hours: 2, role: 'teammate', gets: '' };
+    const firstId = await createAsk(saver.api, venture, { ...ask, title: 'Solder sensors' });
+    const secondId = await createAsk(saver.api, venture, { ...ask, title: 'Write the guide' });
+
+    const openSettings = () => renderScreen(<Settings />, { ...saver, path: '/app/settings' });
+    const empty = openSettings();
+    expect(await screen.findByText(/Nothing saved yet/)).toBeInTheDocument();
+    empty.unmount();
+
+    const today = renderScreen(<Today greeting="Hello" day="Monday" />, {
+      ...saver,
+      path: '/app/today',
+    });
+    const card = async (text: RegExp) => (await screen.findByText(text)).closest('article')!;
+    await user.click(
+      within(await card(/help to solder sensors/)).getByRole('button', { name: 'Save' }),
+    );
+    expect(await screen.findByText(/Find it in Settings/)).toBeInTheDocument();
+    await user.click(
+      within(await card(/help to write the guide/)).getByRole('button', { name: 'Save' }),
+    );
+    today.unmount();
+
+    const settings = openSettings();
+    const section = await screen.findByRole('region', { name: 'Saved' });
+    const links = await within(section).findAllByRole('link');
+    expect(links.map((l) => l.getAttribute('href'))).toEqual([
+      `/app/open-calls?ask=${secondId}`,
+      `/app/open-calls?ask=${firstId}`,
+    ]);
+    await user.click(
+      within(section).getByRole('button', { name: 'Remove Write the guide from saved' }),
+    );
+    expect(within(section).queryByText('Write the guide')).not.toBeInTheDocument();
+    settings.unmount();
+
+    // A closed ask stays in Saved, but no longer links anywhere.
+    await closeAsk(saver.api, firstId);
+    openSettings();
+    expect(await screen.findByText('Bench · Closed')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Solder sensors/ })).not.toBeInTheDocument();
   });
 });
 
