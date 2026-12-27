@@ -186,6 +186,7 @@ Search algorithm, ranking and privacy rules: [discovery.md](discovery.md).
 | Method | Path                    | Description                              |
 | ------ | ----------------------- | ---------------------------------------- |
 | GET    | `/ventures`             | Browse and search public ventures        |
+| GET    | `/ventures/feed`        | Timeline of public ventures and calls    |
 | GET    | `/ventures/{projectId}` | Get a public venture with its open calls |
 
 A venture is public when its project's `visibility` is `public`, which only a workspace owner or
@@ -193,8 +194,15 @@ admin can set (`PATCH /projects/{projectId}`; others get 403). Any signed-in use
 name, description, stage, open calls, and the owners and admins whose own profiles are public.
 Members, comments, assignees, activity and other milestones are never included, and the
 project, task and workspace endpoints still answer 404 to outsiders. Archived projects, and ventures
-led by someone the caller blocked or was blocked by, are left out. Both endpoints share the
+led by someone the caller blocked or was blocked by, are left out. All three endpoints share the
 per-user discovery rate limit.
+
+`GET /ventures/feed` is the Today timeline: one post per public venture (`kind: venture`, dated
+when the project was created) and one per open call on it (`kind: open_call`, dated when the
+task was created), newest first. It is cursor-paginated (`cursor`, `limit` 1–50, default 20;
+`meta.nextCursor` is `null` on the last page, and an invalid cursor is a 400). Each item carries
+the venture summary, plus `openCall` for open-call posts. `venture.workspaceId` is set only on
+posts from the caller's own teams, which the client already shows as its own asks and updates.
 
 ### Tasks
 

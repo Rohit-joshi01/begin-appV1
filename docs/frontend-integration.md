@@ -36,7 +36,7 @@ browser ──/api/*──▶ web Worker proxy route (/api/auth, /api/v1 only) �
 | Sign up / Log in       | `GET /api/auth/get-session`                                                                                                | `POST /api/auth/sign-up/email`, `/sign-in/email`, `/sign-in/social` (Google, GitHub), `POST /logout` → `/api/auth/sign-out`                              |
 | Onboarding, My page    | `GET /users/me`, `GET /profiles/me`                                                                                        | `PATCH /users/me`, `POST/PATCH /profiles/me`, `POST/DELETE /profiles/me/skills`, `/interests`, `/social-links`                                           |
 | Settings               | as above                                                                                                                   | `PATCH /profiles/me` (`isPublic`, headline without hidden year/branch)                                                                                   |
-| Today                  | `GET /people`, `GET /workspaces` (+ per venture below), `GET /notifications`                                               | —                                                                                                                                                        |
+| Today                  | `GET /people`, `GET /workspaces` (+ per venture below), `GET /notifications`, `GET /ventures/feed?cursor` (timeline)       | —                                                                                                                                                        |
 | People, Campus map     | `GET /people?q&pageSize=100`, `GET /people/:userId`                                                                        | —                                                                                                                                                        |
 | Ventures (list/detail) | `GET /workspaces`, `/workspaces/:id/projects`, `/workspaces/:id/members`, `/projects/:id/milestones`, `/tasks`, `/members` | `PATCH /milestones/:id` (stage), `POST /projects/:id/members` (Add to the page), `POST /workspaces/:id/invitations`                                      |
 | Explore (Ventures tab) | `GET /ventures?q&page`, `GET /ventures/:projectId`                                                                         | `PATCH /projects/:id` `visibility` (owners and admins, from the team's own page)                                                                         |
@@ -58,6 +58,10 @@ All `/…` paths above are under `/api/v1` unless they start with `/api/auth`.
   `in_review`. "I can help" assigns the caller.
 - **Explore** (`/app/ventures?tab=explore`) = `GET /ventures`: projects with `visibility: public`.
   New ventures are `workspace` (team only); "Show on Explore" switches between the two.
+- **Today timeline** (`/app`) = your teams' asks and updates merged with `GET /ventures/feed`,
+  the public posts of other teams, newest first. More pages load as the end scrolls into view
+  (with a "Show more" button as the fallback). While older pages are still to come, your own
+  items older than the last loaded post wait, so the order stays right as the feed grows.
 - **Contributing needs project membership.** The API lets only workspace owners/admins and
   project members take a task or comment on it. Accepting an invitation makes someone a
   workspace member only, so owners and admins get an **Add to the page** button, and members who
