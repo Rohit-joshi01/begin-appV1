@@ -137,7 +137,7 @@ illustrations are redrawn as React SVG components in the same style. See
 2. **Hero:** dotted grid background. "Find the people closest / to your next breakthrough.",
    then "Good pick. Scroll, and {Name} walks the campus with you." A character picker shows
    the name/skill ("Kabir · Hardware") and six character thumbnails; the selected one is on
-   coral. A black "Start walking ↓" button. Below, a ground line with the hostel left, the
+   coral. Below, a ground line with the hostel left, the
    chosen character centre and the gate right.
 3. **"You have the idea. Not the team.":** "So you post in the class group. Keep scrolling and
    watch what happens to it." A phone mock of a busy group chat where the ask gets buried.
@@ -147,8 +147,9 @@ illustrations are redrawn as React SVG components in the same style. See
 5. **"Pin your ask on the campus board.":** "Drag a note onto the board. People on your campus see
    it first, then nearby campuses." Example asks ("drag one, or tap it"): Need a designer for a
    hostel laundry app (4 hrs a week · Hostel block C), Want a teammate for the hackathon (This
-   weekend · Lab), Looking for someone to film a demo (One evening · Canteen). A corkboard
-   ("Noticeboard · Hostel block C") with pinned sticky notes. "Clear the board". Companion:
+   weekend · Lab), Looking for someone to film a demo (One evening · Canteen). A pale grey board
+   ("Noticeboard · Hostel block C") with an ink outline and white notes on black pins; your own
+   notes are coral, and a dashed outline marks a free spot while you drag. "Clear the board". Companion:
    "Pin it! People nearby will see it."
 6. **"Walk your campus.":** "Every building has someone asking for help. Your campus comes first,
    then nearby campuses, then your city." Tabs: Your campus / Nearby campuses / Your city. A
@@ -183,7 +184,8 @@ illustrations are redrawn as React SVG components in the same style. See
     questions; columns Explore (How it works, Walk the campus, Ventures, Questions), Account
     (Join Begin, Log in, Pick your character) and Legal (Privacy). "© 2026 Begin", "Example
     people, places and ventures on this page", "Back to top". A giant grey "begin" wordmark
-    with letters that darken on hover and a character peeking over it.
+    with letters that darken on hover; a character runs behind them and peeks out of the letter
+    you point at (leaning out of the holes of b, e and g like a window, over the dot of i, sitting on top of n).
 
 A circular companion avatar stays fixed bottom-left and shows a black speech label that
 changes per section.
@@ -265,16 +267,18 @@ campus / 13 people to meet" + an overlapping row of avatar heads (coral rings). 
 ask". Left list cards (avatar, title, venture, "8 hours a week"); the selected one has a 2 px
 ink border. Right detail card: character, title, venture name, description; Skills needed
 (chips); How far the venture is (stage progress + "Step 1 of 4"); Time each week; Kind of role;
-What you get; actions "I can help" (black) + "See the venture".
+What you get; actions "I can help" (black) + "See the venture". Once
+taken the button reads "You are helping"; clicking it again undoes it.
 
 ### Ventures (`/app/ventures`, `/app/ventures/new`)
 
 "Ventures / What students here are working on." and "Start a venture". Master list (avatar,
 name, stage, "N open calls") with a detail card: character, name, topics, one-liner, How far it
-is (stage progress), The problem / The idea in two columns, and Open calls.
+is (stage progress), The problem / The idea (its heading in red) in two columns, and Open calls. The problem and the
+idea fold after four lines behind "Read more", here and in the preview below.
 Start a venture: "Fill in the left, watch your page appear on the right." Cards: **The basics**
 (Name, Topics tag input, One line about it with 0/200), **The problem** (Who has it, and why does
-it hurt?) and **Your idea** (What will you build to fix it?), **How far it is** (Stage
+it hurt?, with 0/400) and **Your idea** (What will you build to fix it?, with 0/400), **How far it is** (Stage
 segmented, "You can change this later"). A sticky footer "Add a name and one line to continue."
 with Cancel / Create the page. Preview: "Your venture page, as the campus sees it", a coral
 card, the name (grey placeholder "Your venture"), "Your one line appears here", a stage chip, a
@@ -302,7 +306,9 @@ the page").
   saved." / "Save changes". Right: a completeness ring "90% · Your page is taking shape · Add one
   piece of past work", the preview card, and "Next steps" (Add one piece of past work, Add a
   link to your work).
-- **Settings:** "Settings / Control what others can see and how you sign in." Privacy card
+- **Settings:** "Settings / Control what others can see and how you sign in." A full-width Saved
+  card ("Kept on this device") with a tile per saved ask, latest first; a tile opens the ask and
+  its pin removes it. Privacy card
   ("Changes save instantly": Hide my year, Hide my branch, Allow intro requests), Alerts card
   ("This browser": Desktop alerts), Account card ("Signed in as {email}", Log out).
 

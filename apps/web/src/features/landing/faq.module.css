@@ -37,7 +37,7 @@
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .tab {
@@ -74,14 +74,32 @@
 }
 
 .list {
-  margin: 24px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 20px 0 0;
   padding: 0;
-  border-top: 1px solid var(--line-hair);
   list-style: none;
 }
 
+/* Pale cards like the campus board; the open one turns white with an ink outline. */
 .item {
-  border-bottom: 1px solid var(--line-hair);
+  border: 1.5px solid transparent;
+  border-radius: 16px;
+  background: var(--paper);
+  transition:
+    background-color 0.25s var(--ease-out),
+    border-color 0.25s var(--ease-out);
+}
+
+.item:hover {
+  background: #f0f0ed;
+}
+
+.open,
+.open:hover {
+  border-color: var(--ink);
+  background: #fff;
 }
 
 .q {
@@ -89,6 +107,9 @@
   font-family: var(--font-body);
   font-size: 17px;
   font-weight: 500;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 .q button {
@@ -97,11 +118,13 @@
   justify-content: space-between;
   gap: 16px;
   width: 100%;
-  padding: 20px 0;
+  padding: 18px 20px 18px 24px;
   border: 0;
+  border-radius: 14px;
   background: none;
   color: var(--ink);
   font: inherit;
+  letter-spacing: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -114,15 +137,13 @@
 .icon {
   display: grid;
   flex: none;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
+  color: var(--text-muted);
   place-items: center;
   transition: transform 0.25s var(--ease-out);
 }
 
 .open .icon {
+  color: var(--ink);
   transform: rotate(45deg);
 }
 
@@ -142,12 +163,12 @@
 }
 
 .a p {
-  max-width: 560px;
-  margin: 0;
-  padding: 0 40px 22px 0;
+  margin: -4px 0 0;
+  padding: 0 32px 22px 24px;
   color: var(--text-muted);
   font-size: 16px;
-  line-height: 1.55;
+  line-height: 25px;
+  text-wrap: pretty;
 }
 
 @media (max-width: 900px) {
@@ -157,5 +178,15 @@
 
   .folk {
     display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .q button {
+    padding: 16px 14px 16px 18px;
+  }
+
+  .a p {
+    padding: 0 18px 18px;
   }
 }

@@ -129,6 +129,8 @@ export interface PinnedNote {
   /** Position on the board, as a percentage of its width and height. */
   x: number;
   y: number;
+  /** Position on a phone, where the notes take up more of the board. Defaults to x and y. */
+  phone?: { x: number; y: number };
   tilt: number;
   mine?: boolean;
 }
@@ -136,27 +138,29 @@ export interface PinnedNote {
 export const BOARD_START: PinnedNote[] = [
   {
     id: 'start-1',
-    text: 'Need a video editor for the fest teaser',
-    meta: 'Riya · 3 hrs a week',
-    x: 6,
-    y: 10,
+    text: 'Looking for someone who knows Arduino',
+    meta: 'Lab · 2 hrs/week',
+    x: 8,
+    y: 15,
+    phone: { x: 4, y: 10 },
     tilt: -3,
   },
   {
     id: 'start-2',
-    text: 'Building a cycle-sharing map. Need hardware help',
-    meta: 'Kabir · 4 hrs a week',
-    x: 58,
-    y: 54,
+    text: 'Need a co-founder for a campus food app',
+    meta: 'Canteen · 3 hrs/week',
+    x: 38,
+    y: 23,
+    phone: { x: 52, y: 12 },
     tilt: 4,
   },
 ];
 
-/** Free spots for notes pinned with a click or a key. */
-export const BOARD_SLOTS: { x: number; y: number; tilt: number }[] = [
-  { x: 54, y: 8, tilt: 3 },
-  { x: 8, y: 56, tilt: -5 },
-  { x: 32, y: 30, tilt: 2 },
+/** Free spots for the notes you pin, in the order they are offered. */
+export const BOARD_SLOTS: Pick<PinnedNote, 'x' | 'y' | 'phone' | 'tilt'>[] = [
+  { x: 69, y: 48, phone: { x: 51, y: 40 }, tilt: 3 },
+  { x: 7, y: 57, phone: { x: 4, y: 40 }, tilt: -3 },
+  { x: 69, y: 5, phone: { x: 27, y: 69 }, tilt: -2 },
 ];
 
 // ---- Beat 4: walk the campus.

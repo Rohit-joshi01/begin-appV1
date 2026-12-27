@@ -1,6 +1,9 @@
 /* Beat 4: walk your campus (DESIGN.md §5.4). */
 
 .walk {
+  /* Bottom of the scene, where every foot and wall stands: strip padding + place name + its gap. */
+  --ground: calc(24px + 21px + 14px);
+
   position: relative;
   padding: 96px 0;
 }
@@ -123,12 +126,13 @@
   margin-top: 14px;
   color: var(--text-secondary);
   font-size: 14px;
+  line-height: 21px;
 }
 
 .ground {
   position: absolute;
   right: 0;
-  bottom: calc(24px + 14px + 21px + 14px);
+  bottom: var(--ground);
   left: 0;
   height: 2px;
   background: var(--ink);
@@ -195,7 +199,7 @@
 /* Only the stop beside you shows its person; the campus stays calm. */
 .live .person {
   opacity: 0;
-  transform: translateY(12px);
+  transform: translateY(-12px); /* lands on the line from above, never from under it */
 }
 
 .live .stopOn .person {
@@ -215,7 +219,7 @@
 
 .live .walker {
   position: absolute;
-  bottom: calc(24px + 14px + 21px + 14px);
+  bottom: var(--ground);
   left: calc(50% + var(--lead));
   z-index: 2;
   display: block;

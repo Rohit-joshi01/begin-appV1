@@ -1,0 +1,11 @@
+/* The problem and the idea, on a venture's page and in its preview: black, with "The idea" in red. */
+div.problem,
+div.problem :is(dt, h3, p),
+div.idea,
+div.idea p {
+  color: var(--color-ink);
+}
+
+div.idea :is(dt, h3) {
+  color: var(--color-coral-ink);
+}

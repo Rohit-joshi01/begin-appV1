@@ -13,6 +13,16 @@ export interface AskDetails {
 
 const KEYS = ['Skills', 'Hours a week', 'Role', 'What you get'] as const;
 
+const HOURS = /^(\d+)\s*(?:h|hrs?|hours?)?(?:\s*(?:a|per|each|\/)\s*week)?$/i;
+
+/** Hours typed by hand ("3", "3 hrs"): null when left empty, undefined when it isn't 1 to 60. */
+export function readHours(text: string): number | null | undefined {
+  const typed = text.trim();
+  if (!typed) return null;
+  const hours = Number(HOURS.exec(typed)?.[1]);
+  return hours >= 1 && hours <= 60 ? hours : undefined;
+}
+
 /** An open call is a venture task; its extra details live in the task description. */
 export function composeAskDescription(a: AskDetails): string | null {
   const text = writeFields(

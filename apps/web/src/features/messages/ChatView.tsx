@@ -1,14 +1,7 @@
 import { MESSAGE_MAX_LENGTH } from '@begin/validators';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ArrowLeft, Send } from 'lucide-react';
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type SubmitEvent,
-} from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type SubmitEvent } from 'react';
 import { Link } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
 import md from '~/components/shared/MasterDetail.module.css';
@@ -304,10 +297,6 @@ function Bubble({
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') setEditing(false);
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    saveEdit();
-                  }
                 }}
               />
               <div className={styles.editActions}>
@@ -437,6 +426,7 @@ function PendingBubble({ message }: { message: PendingMessage }) {
 function Composer({ conversationId, disabled }: { conversationId: string; disabled: boolean }) {
   const rt = useRealtime();
   const [body, setBody] = useState('');
+  const box = useRef<HTMLTextAreaElement>(null);
   const typingSince = useRef<number | null>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -478,6 +468,8 @@ function Composer({ conversationId, disabled }: { conversationId: string; disabl
     stopTyping();
     rt.sendMessage(conversationId, content);
     setBody('');
+    // Sending is a click on Send, so put the cursor back for the next message.
+    box.current?.focus();
   }
 
   return (
@@ -492,6 +484,7 @@ function Composer({ conversationId, disabled }: { conversationId: string; disabl
         Write a message
       </label>
       <textarea
+        ref={box}
         id="dm-compose"
         className={styles.input}
         rows={1}
@@ -501,12 +494,6 @@ function Composer({ conversationId, disabled }: { conversationId: string; disabl
         disabled={disabled}
         onChange={(e) => {
           onChange(e.target.value);
-        }}
-        onKeyDown={(e: KeyboardEvent<HTMLTextAreaElement>) => {
-          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            submit();
-          }
         }}
       />
       <Button type="submit" icon={<Send size={16} />} disabled={disabled || !body.trim()}>

@@ -210,7 +210,7 @@ matching realtime events after they commit.
   - Chat with bubbles, times, "edited", "Message deleted", and Sent/Delivered/Read on your
     last message.
   - "Load earlier messages", plus loading, empty and error states.
-  - Composer: Enter sends, Shift+Enter adds a new line, IME composition is respected.
+  - Composer: only the **Send** button sends. Enter adds a new line, and the box grows with it.
   - Connection banner.
 - **Starting conversations.**
   - The **Message** button on a person's panel links to `/app/messages?with=<userId>`.

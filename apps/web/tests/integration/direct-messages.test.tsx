@@ -118,11 +118,14 @@ describe('Direct messages', () => {
     });
 
     const box = screen.getByRole('textbox', { name: 'Write a message' });
-    await user.type(box, 'Line one{Shift>}{Enter}{/Shift}line two');
+    // Enter is a new line, never a send.
+    await user.type(box, 'Line one{Enter}line two');
     expect(box).toHaveValue('Line one\nline two');
+    expect(socket().sent.some((e) => e.type === 'message:send')).toBe(false);
     expect(socket().sent.some((e) => e.type === 'typing:start')).toBe(true);
-    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
     expect(box).toHaveValue('');
+    expect(box).toHaveFocus();
 
     const sent = socket().sent.find((e) => e.type === 'message:send');
     expect(sent?.data).toMatchObject({ conversationId, content: 'Line one\nline two' });
@@ -205,7 +208,8 @@ describe('Direct messages', () => {
     await waitFor(() => {
       expect(socket().readyState).toBe(1);
     });
-    await user.type(box, 'This one fails{Enter}');
+    await user.type(box, 'This one fails');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
     const sent = socket().sent.find((e) => e.type === 'message:send');
     socket().push({
       type: 'error',

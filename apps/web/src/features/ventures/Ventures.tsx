@@ -10,6 +10,7 @@ import { PersonAvatar, PersonCharacter } from '~/components/shared/PersonAvatar'
 import { Button, ButtonLink } from '~/components/ui/Button';
 import { EmptyState, LoadingRows, Notice, QueryError } from '~/components/ui/Feedback';
 import { TextField } from '~/components/ui/Field';
+import { ReadMore } from '~/components/ui/ReadMore';
 import { Segmented } from '~/components/ui/Segmented';
 import { StageProgress } from '~/components/ui/StageProgress';
 import { Toggle } from '~/components/ui/Toggle';
@@ -23,6 +24,7 @@ import { useUi } from '~/stores/StoresProvider';
 import { addToPage, inviteToVenture, isOpen, setPublic, setStage, type Venture } from './api';
 import { Explore } from './Explore';
 import { EXPLORE_SHARES } from './public-ventures';
+import story from './story.module.css';
 import styles from './Ventures.module.css';
 
 function openCount(v: Venture) {
@@ -229,13 +231,17 @@ function VentureDetail({ venture, onBack }: { venture: Venture; onBack: () => vo
       </div>
 
       <dl className={md.facts}>
-        <div className={md.fact}>
+        <div className={cx(md.fact, story.problem)}>
           <dt>The problem</dt>
-          <dd className={styles.prose}>{venture.text.problem || 'Not written yet.'}</dd>
+          <dd>
+            <ReadMore text={venture.text.problem || 'Not written yet.'} about="the problem" />
+          </dd>
         </div>
-        <div className={md.fact}>
+        <div className={cx(md.fact, story.idea)}>
           <dt>The idea</dt>
-          <dd className={styles.prose}>{venture.text.idea || 'Not written yet.'}</dd>
+          <dd>
+            <ReadMore text={venture.text.idea || 'Not written yet.'} about="the idea" />
+          </dd>
         </div>
       </dl>
 

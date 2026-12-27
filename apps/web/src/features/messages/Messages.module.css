@@ -95,7 +95,9 @@
 
 .input {
   flex: 1;
-  min-height: 48px;
+  min-height: 74px;
+  max-height: 180px;
+  field-sizing: content; /* grows with each new line */
   padding: 12px 14px;
   border: 1px solid var(--color-line-strong);
   border-radius: 12px;

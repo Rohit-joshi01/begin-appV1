@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -183,6 +183,26 @@ describe('landing page', () => {
     const next = faces[faces.indexOf(within(group).getByRole('radio', { name: /Kabir/ })) + 1];
     expect(next).toHaveAttribute('aria-checked', 'true');
     expect(next).toHaveFocus();
+  });
+
+  it('lets go of a dragged note once it is dropped on the board', () => {
+    renderLanding();
+    const board = screen.getByRole('group', { name: 'Campus noticeboard' });
+    vi.spyOn(board, 'getBoundingClientRect').mockReturnValue(new DOMRect(400, 0, 600, 400));
+    const card = screen.getByRole('button', { name: /^Pin to the board: Need a designer/ });
+    card.setPointerCapture = () => undefined;
+    const dragged = () => document.querySelector('[data-drag-note]');
+
+    fireEvent.pointerDown(card, { clientX: 50, clientY: 50 });
+    fireEvent.pointerMove(card, { clientX: 600, clientY: 200 });
+    expect(dragged()).toBeInTheDocument();
+    // No click follows: the drop has disabled the card.
+    fireEvent.pointerUp(card, { clientX: 600, clientY: 200 });
+    expect(within(board).getByText(/hostel laundry app/)).toBeInTheDocument();
+    expect(card).toBeDisabled();
+
+    fireEvent.pointerMove(card, { clientX: 60, clientY: 60 });
+    expect(dragged()).not.toBeInTheDocument();
   });
 
   it('pins an ask to the board, says who can help, and clears', async () => {
