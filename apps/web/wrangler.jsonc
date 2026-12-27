@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // React Router SSR on Workers. Static assets (build/client) are configured by
+  // @cloudflare/vite-plugin at build time; `pnpm build` writes the deployable Worker.
+  "name": "begin-web",
+  "main": "./workers/app.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Local development (`pnpm dev:web`): server-side API calls go over the network to the API
+  // started by `pnpm dev` (wrangler dev, port 8787). Override in apps/web/.dev.vars.
+  "vars": {
+    "API_URL": "http://localhost:8787",
+  },
+  "env": {
+    // workers.dev preview (pnpm deploy:preview). There are no routes on workers.dev, so this
+    // Worker hands /api/* (REST, Better Auth, WebSockets) to begin-server-preview over the API
+    // binding itself (passToApi in src/lib/server/env.server.ts), keeping one origin for cookies.
+    // API_URL is this Worker's own workers.dev origin, which differs per account, so it is set
+    // once as a secret: wrangler secret put API_URL --env preview  (e.g.
+    // https://begin-web-preview.<subdomain>.workers.dev). REALTIME_URL then follows from it.
+    "preview": {
+      "workers_dev": true,
+      "services": [{ "binding": "API", "service": "begin-server-preview" }],
+    },
+    // https://getbegin.me. Cloudflare sends getbegin.me/api/* straight to the API Worker (its
+    // more specific route wins) and everything else here. SSR reaches the API over the
+    // service binding, not the public internet.
+    "production": {
+      "workers_dev": false,
+      // www.getbegin.me is redirected to the apex by a Cloudflare Redirect Rule (see
+      // CLOUDFLARE_DEPLOYMENT.md), so cookies and OAuth callbacks always use one host.
+      "routes": [{ "pattern": "getbegin.me/*", "zone_name": "getbegin.me" }],
+      "vars": {
+        "API_URL": "https://getbegin.me",
+        "REALTIME_URL": "wss://getbegin.me/api/v1/realtime",
+      },
+      "services": [{ "binding": "API", "service": "begin-server-production" }],
+    },
+  },
+}
