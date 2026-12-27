@@ -28,6 +28,12 @@ browser ──/api/*──▶ web Worker proxy route (/api/auth, /api/v1 only) �
   forward the visitor's address (`withClientIp`), so limits stay per visitor.
 - SSR loaders use `createServerApi` (forwards only that request's cookie). Each request gets its
   own API client, QueryClient and Zustand stores; nothing is shared between requests.
+- In-app navigation is cache-first. Each `/app` route's `clientLoader` opens the page straight
+  from the browser's QueryClient when it already holds every query the page renders from
+  (`cached()` in `app/cache-first.ts`); stale queries then refresh in the background. Only a
+  page whose data isn't in memory yet calls its server loader. Those cached opens skip the
+  server's session check, so a 401 from any query on an `/app` page sends the person to
+  `/login?next=…` (`loginRedirect` in `QueryProvider.tsx`).
 
 ## Screens → endpoints
 
