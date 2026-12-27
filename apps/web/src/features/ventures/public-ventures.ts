@@ -1,10 +1,11 @@
 import type { ApiClient } from '~/lib/api';
-import { unwrap, unwrapPage, type PageMeta } from '~/lib/api-error';
+import { unwrap, unwrapCursorPage, unwrapPage, type PageMeta } from '~/lib/api-error';
 import { parseAskDescription, type AskDetails } from '~/lib/ask-format';
 import { parseVentureDescription, STAGES, type VentureText } from '~/lib/venture-format';
-import type { PublicVentureSummary } from '~/types/api';
+import type { PublicVentureSummary, VentureFeedEntry } from '~/types/api';
 
 const PAGE_SIZE = 20;
+const FEED_PAGE_SIZE = 20;
 
 /** What the team is told before a venture goes on Explore. Keep it true to `GET /ventures`. */
 export const EXPLORE_SHARES =
@@ -71,6 +72,42 @@ export async function fetchPublicVenture(api: ApiClient, id: string): Promise<Pu
       id: c.id,
       title: c.title,
       details: parseAskDescription(c.description),
+    })),
+  };
+}
+
+/** One post on the public timeline: a venture going on Explore, or one of its open calls. */
+export interface FeedPost {
+  kind: VentureFeedEntry['kind'];
+  id: string;
+  at: string;
+  venture: PublicVenture;
+  openCall: PublicOpenCall | null;
+}
+
+export interface FeedPage {
+  items: FeedPost[];
+  nextCursor: string | null;
+}
+
+export async function fetchVentureFeed(api: ApiClient, cursor: string | null): Promise<FeedPage> {
+  const query: { limit: string; cursor?: string } = { limit: String(FEED_PAGE_SIZE) };
+  if (cursor) query.cursor = cursor;
+  const { items, nextCursor } = await unwrapCursorPage(api.api.v1.ventures.feed.$get({ query }));
+  return {
+    nextCursor,
+    items: items.map((p) => ({
+      kind: p.kind,
+      id: p.id,
+      at: p.createdAt,
+      venture: toPublicVenture(p.venture),
+      openCall: p.openCall
+        ? {
+            id: p.openCall.id,
+            title: p.openCall.title,
+            details: parseAskDescription(p.openCall.description),
+          }
+        : null,
     })),
   };
 }

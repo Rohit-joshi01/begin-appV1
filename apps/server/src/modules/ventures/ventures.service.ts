@@ -1,9 +1,15 @@
 import type { Database } from '@begin/db';
-import { currentStageIndex, VENTURE_STAGES, type ListVenturesQuery } from '@begin/validators';
+import {
+  currentStageIndex,
+  VENTURE_STAGES,
+  type ListVenturesQuery,
+  type VentureFeedQuery,
+} from '@begin/validators';
+import { decodeCursor, toCursorPage, type CursorPage } from '../../lib/cursor';
 import { notFound } from '../../lib/errors';
 import { buildPageMeta, type Page } from '../../lib/pagination';
 import * as repo from './ventures.repository';
-import type { VentureDetail, VentureSummary } from './ventures.types';
+import type { VentureDetail, VentureFeedItem, VentureSummary } from './ventures.types';
 
 type VentureRow = NonNullable<Awaited<ReturnType<typeof repo.findPublic>>>;
 
@@ -64,4 +70,59 @@ export async function getVenture(
   ]);
   if (!summary) throw notFound('Venture');
   return { ...summary, openCalls };
+}
+
+/**
+ * The public timeline: new venture pages and open calls on public ventures, newest first.
+ * Both kinds are read past the cursor with one extra row, merged, and cut to `limit`, so a
+ * page is exact even when one kind dominates.
+ */
+export async function ventureFeed(
+  db: Database,
+  viewerId: string,
+  query: VentureFeedQuery,
+): Promise<CursorPage<VentureFeedItem>> {
+  const cursor = query.cursor ? decodeCursor(query.cursor) : undefined;
+  const take = query.limit + 1;
+  const [ventures, calls] = await Promise.all([
+    repo.venturePosts(db, viewerId, cursor, take),
+    repo.openCallPosts(db, viewerId, cursor, take),
+  ]);
+  const posts = [
+    ...ventures.map((v) => ({
+      kind: 'venture' as const,
+      id: v.id,
+      createdAt: v.createdAt,
+      projectId: v.id,
+      call: null,
+    })),
+    ...calls.map((c) => ({
+      kind: 'open_call' as const,
+      id: c.id,
+      createdAt: c.createdAt,
+      projectId: c.projectId,
+      call: { id: c.id, title: c.title, description: c.description, createdAt: c.createdAt },
+    })),
+  ]
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1))
+    .slice(0, take);
+
+  const page = toCursorPage(posts, query.limit, (p) => ({ at: p.createdAt.getTime(), id: p.id }));
+  const projectIds = [...new Set(page.items.map((p) => p.projectId))];
+  const known = new Map(ventures.map((v) => [v.id, v]));
+  const missing = projectIds.filter((id) => !known.has(id));
+  if (missing.length) {
+    for (const v of await repo.findPublicByIds(db, viewerId, missing)) known.set(v.id, v);
+  }
+  const rows = projectIds.flatMap((id) => known.get(id) ?? []);
+  const summaries = new Map((await summarize(db, viewerId, rows)).map((v) => [v.id, v]));
+  return {
+    nextCursor: page.nextCursor,
+    items: page.items.flatMap((p) => {
+      const venture = summaries.get(p.projectId);
+      return venture
+        ? [{ kind: p.kind, id: p.id, createdAt: p.createdAt, venture, openCall: p.call }]
+        : [];
+    }),
+  };
 }

@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Inbox, Megaphone, MessageSquare, Plus } from 'lucide-react';
-import { useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { Link } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
 import { ActivityCard } from '~/components/cards/ActivityCard';
@@ -23,6 +23,8 @@ import { helloNote, rankPeople, whyYouTwo } from '../people/api';
 import { receivedRequests } from '../requests/api';
 import { buildUpdates } from '../updates/model';
 import { openAsks, type Ask } from '../ventures/api';
+import type { FeedPost } from '../ventures/public-ventures';
+import { exploreHref, PostCard } from './PostCard';
 import styles from './Today.module.css';
 
 type Tab = 'for-you' | 'asks' | 'updates';
@@ -34,6 +36,7 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
   const people = useQuery(queries.people(api));
   const ventures = useQuery(queries.ventures(api));
   const notifications = useQuery(queries.notifications(api));
+  const timeline = useInfiniteQuery(queries.ventureFeed(api));
   const need = usePeopleState((s) => s.need);
   const hours = usePeopleState((s) => s.hours);
   const openPerson = useUi((s) => s.openPerson);
@@ -46,6 +49,25 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
   const toggleRelated = useLocal((s) => s.toggleRelated);
   const [tab, setTab] = useState<Tab>('for-you');
   const [quickAsk, setQuickAsk] = useState('');
+  const more = useRef<HTMLDivElement>(null);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = timeline;
+
+  // Load the next page as the end of the feed scrolls into view, like a timeline. The
+  // "Show more" button stays as the fallback (no IntersectionObserver, keyboard users).
+  useEffect(() => {
+    const el = more.current;
+    if (!el || !hasNextPage || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting) && !isFetchingNextPage) void fetchNextPage();
+      },
+      { rootMargin: '600px 0px' },
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const others = (people.data?.items ?? []).filter((p) => p.userId !== me.id);
   const matches = rankPeople(others, {
@@ -57,6 +79,14 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
   const list = ventures.data ?? [];
   const asks = openAsks(list);
   const updates = buildUpdates(list);
+  const loaded = timeline.data?.pages.flatMap((p) => p.items) ?? [];
+  // Posts from your own teams already show as your asks and updates.
+  const posts = loaded.filter((p) => p.venture.workspaceId === null);
+  // While older posts are still to load, hold back your own items older than the last one
+  // loaded, so the feed stays in time order as it grows.
+  const horizon = hasNextPage ? (loaded.at(-1)?.at ?? null) : null;
+  const inView = (at: string) => horizon === null || at >= horizon;
+  const publicCalls = posts.filter((p) => p.openCall);
   const waiting = receivedRequests((notifications.data ?? []).filter((n) => !n.readAt)).length;
   const unreadMessages = (notifications.data ?? []).filter(
     (n) => n.type === 'task_commented' && !n.readAt,
@@ -127,17 +157,34 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
     />
   ));
 
-  const forYou = [
-    ...asks.map((a) => ({ at: a.createdAt, node: askCard(a) })),
-    ...updates.map((u, i) => ({ at: u.at, node: updateCards[i] })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
+  function postCard(post: FeedPost) {
+    const key = `post:${post.id}`;
+    return (
+      <PostCard
+        key={key}
+        post={post}
+        viewerId={me.id}
+        related={Boolean(related[key])}
+        saved={Boolean(saved[key])}
+        onRelate={() => toggleRelated(key)}
+        onSave={() =>
+          toast(toggleSaved(key) ? 'Saved on this device' : 'Removed from saved', 'info')
+        }
+      />
+    );
+  }
 
-  const feed =
-    tab === 'asks'
-      ? asks.map(askCard)
-      : tab === 'updates'
-        ? updateCards
-        : forYou.map((x) => x.node);
+  const entries = [
+    ...(tab === 'updates' ? [] : asks.map((a) => ({ at: a.createdAt, node: askCard(a) }))),
+    ...(tab === 'asks' ? [] : updates.map((u, i) => ({ at: u.at, node: updateCards[i] }))),
+    ...posts
+      .filter((p) => (tab === 'asks' ? p.openCall : tab === 'updates' ? !p.openCall : true))
+      .map((p) => ({ at: p.at, node: postCard(p) })),
+  ]
+    .filter((e) => inView(e.at))
+    .sort((a, b) => b.at.localeCompare(a.at));
+  const feed = entries.map((e) => e.node);
+  const feedPending = ventures.isPending || timeline.isPending;
 
   return (
     <div className={styles.page}>
@@ -258,17 +305,20 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
             ))}
           </div>
           <div role="tabpanel" aria-label={tab}>
-            {ventures.isPending && <LoadingRows rows={3} height={140} label="Loading your feed" />}
+            {feedPending && <LoadingRows rows={3} height={140} label="Loading your feed" />}
             {ventures.isError && (
               <QueryError error={ventures.error} onRetry={() => void ventures.refetch()} />
             )}
-            {ventures.isSuccess && feed.length === 0 && (
+            {timeline.isError && (
+              <QueryError error={timeline.error} onRetry={() => void timeline.refetch()} />
+            )}
+            {!feedPending && !ventures.isError && feed.length === 0 && !hasNextPage && (
               <EmptyState
-                title={list.length ? 'Quiet on your ventures' : 'Your feed starts with a venture'}
+                title={list.length ? 'Quiet for now' : 'Your feed starts with a venture'}
                 body={
                   list.length
-                    ? 'Post an ask and it shows up here for your team.'
-                    : 'Start a venture page, post an ask, and updates from your team collect here.'
+                    ? 'Post an ask and it shows up here. Ventures other teams put on Explore show up here too.'
+                    : 'Start a venture page or post an ask. Your team’s updates and ventures other teams put on Explore collect here.'
                 }
                 action={
                   list.length ? (
@@ -290,6 +340,26 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
               />
             )}
             {feed}
+            {hasNextPage && (
+              <div ref={more} className={styles.more}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={isFetchingNextPage}
+                  onClick={() => void fetchNextPage()}
+                >
+                  {isFetchingNextPage ? 'Loading…' : 'Show more'}
+                </Button>
+              </div>
+            )}
+            {!hasNextPage && posts.length > 0 && (
+              <p className={cx(styles.muted, styles.end)}>You’re all caught up.</p>
+            )}
+            {timeline.isFetchNextPageError && (
+              <p className={cx(styles.muted, styles.end)} role="alert">
+                Couldn’t load more posts. Try again.
+              </p>
+            )}
           </div>
         </section>
 
@@ -342,8 +412,8 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
             ))}
           </ul>
           <h2 className={cx(styles.colTitle, styles.spaced, styles.rule)}>Open calls near you</h2>
-          {asks.length === 0 && ventures.isSuccess && (
-            <p className={styles.muted}>Asks from your ventures appear here.</p>
+          {asks.length === 0 && publicCalls.length === 0 && ventures.isSuccess && (
+            <p className={styles.muted}>Asks from your ventures and others on Begin appear here.</p>
           )}
           <ul className={styles.calls}>
             {asks.slice(0, 4).map((a) => (
@@ -352,6 +422,18 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
                   <span className={styles.callTitle}>{a.title}</span>
                   <span className={styles.muted}>
                     {[a.ventureName, hoursLabel(a.details.hours)].filter(Boolean).join(', ')}
+                  </span>
+                </Link>
+              </li>
+            ))}
+            {publicCalls.slice(0, Math.max(0, 4 - asks.length)).map((p) => (
+              <li key={p.id}>
+                <Link to={exploreHref(p.venture.id)} className={styles.call}>
+                  <span className={styles.callTitle}>{p.openCall?.title}</span>
+                  <span className={styles.muted}>
+                    {[p.venture.name, hoursLabel(p.openCall?.details.hours ?? null)]
+                      .filter(Boolean)
+                      .join(', ')}
                   </span>
                 </Link>
               </li>

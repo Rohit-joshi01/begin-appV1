@@ -3,7 +3,11 @@ import { fetchMe, fetchMyProfile } from '~/features/profile/api';
 import { fetchPeople, fetchPerson } from '~/features/people/api';
 import { fetchNotifications } from '~/features/requests/api';
 import { fetchVentures } from '~/features/ventures/api';
-import { fetchPublicVenture, fetchPublicVentures } from '~/features/ventures/public-ventures';
+import {
+  fetchPublicVenture,
+  fetchPublicVentures,
+  fetchVentureFeed,
+} from '~/features/ventures/public-ventures';
 import type { ApiClient } from './api';
 import { qk } from './query-keys';
 
@@ -30,6 +34,14 @@ export const queries = {
     }),
   publicVenture: (api: ApiClient, id: string) =>
     queryOptions({ queryKey: qk.publicVenture(id), queryFn: () => fetchPublicVenture(api, id) }),
+  /** The timeline of public ventures and their open calls, newest first, a cursor page at a time. */
+  ventureFeed: (api: ApiClient) =>
+    infiniteQueryOptions({
+      queryKey: qk.ventureFeed,
+      queryFn: ({ pageParam }) => fetchVentureFeed(api, pageParam),
+      initialPageParam: null as string | null,
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
+    }),
   notifications: (api: ApiClient) =>
     queryOptions({
       queryKey: qk.notifications,

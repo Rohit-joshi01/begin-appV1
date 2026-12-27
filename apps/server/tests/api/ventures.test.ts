@@ -239,3 +239,60 @@ describe('people', () => {
     expect(await names(outsider, '?q=quiet')).toEqual(['Quiet venture']);
   });
 });
+
+describe('public timeline', () => {
+  interface Post {
+    kind: string;
+    id: string;
+    venture: { id: string; name: string };
+    openCall: { title: string } | null;
+  }
+  const feed = async (viewer: TestUser, query = '') => {
+    const res = await h.json(`/api/v1/ventures/feed${query}`, { cookie: viewer.cookie });
+    expect(res.status).toBe(200);
+    return res.body as { data: Post[]; meta: { nextCursor: string | null } };
+  };
+
+  it('mixes new ventures and open calls, newest first, and pages without gaps', async () => {
+    const t = await createPerson(h, 'Timeline founder');
+    const ws2 = await createWorkspace(h, t, 'Timeline team');
+    const first = await createProject(h, t, ws2, { name: 'TL first', visibility: 'public' });
+    await createTask(h, t, first, { title: 'TL call one' });
+    await createProject(h, t, ws2, { name: 'TL hidden' });
+    const second = await createProject(h, t, ws2, { name: 'TL second', visibility: 'public' });
+    await createTask(h, t, second, { title: 'TL call two' });
+    await createTask(h, t, second, { title: 'TL closed', status: 'done' });
+
+    const label = (p: Post) => (p.kind === 'venture' ? p.venture.name : p.openCall!.title);
+    const top = (await feed(outsider, '?limit=4')).data.map(label);
+    expect(top).toEqual(['TL call two', 'TL second', 'TL call one', 'TL first']);
+
+    // Walking two at a time returns every post exactly once.
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const page = await feed(outsider, `?limit=2${cursor ? `&cursor=${cursor}` : ''}`);
+      seen.push(...page.data.map((p) => `${p.kind}:${p.id}`));
+      cursor = page.meta.nextCursor;
+    } while (cursor);
+    expect(new Set(seen).size).toBe(seen.length);
+    const all = (await feed(outsider, '?limit=50')).data;
+    expect(seen).toEqual(all.map((p) => `${p.kind}:${p.id}`));
+    expect(all.map(label)).not.toContain('TL hidden');
+    expect(all.map(label)).not.toContain('TL closed');
+  });
+
+  it('says which posts are from your own team', async () => {
+    const mine = (await feed(owner, '?limit=50')).data.find((p) => p.venture.id === publicId);
+    expect(mine).toMatchObject({ venture: { workspaceId: ws } });
+    const theirs = (await feed(outsider, '?limit=50')).data.find((p) => p.venture.id === publicId);
+    expect(theirs).toMatchObject({ venture: { workspaceId: null } });
+  });
+
+  it('rejects a cursor it did not issue and needs a session', async () => {
+    expect(
+      (await h.json('/api/v1/ventures/feed?cursor=bm9wZQ', { cookie: outsider.cookie })).status,
+    ).toBe(400);
+    expect((await h.json('/api/v1/ventures/feed')).status).toBe(401);
+  });
+});
