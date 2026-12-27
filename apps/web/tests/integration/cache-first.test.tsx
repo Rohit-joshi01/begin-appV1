@@ -7,6 +7,7 @@ import { clientLoader as messagesLoader } from '~/app/routes/app.messages';
 import { clientLoader as searchLoader } from '~/app/routes/app.search';
 import { clientLoader as todayLoader } from '~/app/routes/app.today';
 import { clientLoader as venturesLoader } from '~/app/routes/app.ventures';
+import { stayWithinApp } from '~/app/revalidate';
 import { ApiError } from '~/lib/api-error';
 import { qk } from '~/lib/query-keys';
 
@@ -108,5 +109,28 @@ describe('an ended session', () => {
     ).toBeNull();
     expect(loginRedirect(unauthorized, { pathname: '/login', search: '' })).toBeNull();
     expect(loginRedirect(new Error('boom'), { pathname: '/app', search: '' })).toBeNull();
+  });
+});
+
+describe('root and app-layout revalidation', () => {
+  const at = (path: string) => new URL(`https://getbegin.me${path}`);
+  const check = (from: string, to: string, formMethod?: 'POST') =>
+    stayWithinApp({
+      currentUrl: at(from),
+      nextUrl: at(to),
+      formMethod,
+      defaultShouldRevalidate: true,
+    } as Parameters<typeof stayWithinApp>[0]);
+
+  it('skips moves between app pages and their search params', () => {
+    expect(check('/app', '/app/messages')).toBe(false);
+    expect(check('/app/messages', '/app/messages?c=abc')).toBe(false);
+  });
+
+  it('still revalidates on log in, log out and form submissions', () => {
+    expect(check('/login', '/app')).toBe(true);
+    expect(check('/app/settings', '/')).toBe(true);
+    expect(check('/app/settings', '/app/settings', 'POST')).toBe(true);
+    expect(check('/application', '/app')).toBe(true);
   });
 });

@@ -34,6 +34,10 @@ browser ──/api/*──▶ web Worker proxy route (/api/auth, /api/v1 only) �
   page whose data isn't in memory yet calls its server loader. Those cached opens skip the
   server's session check, so a 401 from any query on an `/app` page sends the person to
   `/login?next=…` (`loginRedirect` in `QueryProvider.tsx`).
+- The root and app-layout loaders don't re-run when moving between `/app` pages or changing
+  their search params (`stayWithinApp` in `app/revalidate.ts`); they did, and cost every click
+  a server round trip. Log in, log out and form submissions still revalidate them.
+  `tests/e2e/navigation.spec.ts` fails if an in-app click starts a `.data` request again.
 
 ## Screens → endpoints
 
