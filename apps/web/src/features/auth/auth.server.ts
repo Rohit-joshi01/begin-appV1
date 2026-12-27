@@ -16,7 +16,7 @@ export interface AuthActionResult {
  */
 export async function authAction(
   request: Request,
-  apiUrl: string,
+  { apiUrl, fetchApi }: { apiUrl: string; fetchApi: typeof fetch },
   mode: 'signup' | 'login',
   next: string,
 ) {
@@ -37,7 +37,7 @@ export async function authAction(
       : { email: valid.email, password: raw.password };
   let res: Response;
   try {
-    res = await fetch(new URL(path, apiUrl), {
+    res = await fetchApi(new URL(path, apiUrl), {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: new URL(request.url).origin },
       body: JSON.stringify(body),

@@ -6,20 +6,26 @@ is stored where, and which APIs the design needs that the backend does not have 
 ## Request path
 
 ```
-browser ──/api/*──▶ web SSR server (proxy: /api/auth, /api/v1 only) ──▶ Begin API Worker ──▶ Turso
-        ◀─ HTML ─── web SSR server ── loaders call the API directly with the caller's cookie ──┘
+Production (https://getbegin.me, one origin):
+browser ──/api/*──────────────────────────────────▶ Begin API Worker ──▶ Turso
+browser ──/*──▶ web Worker (SSR) ── API service binding, caller's cookie only ──┘
+
+Local development (no service binding):
+browser ──/api/*──▶ web Worker proxy route (/api/auth, /api/v1 only) ──▶ API (localhost:8787)
 ```
 
 - The browser only ever talks to the web origin. It never calls Turso and never holds a database
-  credential. Server code reads `API_URL` (see `.env.example`).
+  credential. Server code gets `API_URL`, `REALTIME_URL` and the `API` service binding as Worker
+  bindings for each request (`src/lib/server/env.server.ts`); nothing reads `process.env`.
 - `app/routes/api-proxy.ts` → `lib/server/proxy.server.ts` forwards only `/api/auth/*` and
   `/api/v1/*`, only a short allow-list of request headers, and passes `Set-Cookie` back, so the
   Better Auth cookie is first-party. `BETTER_AUTH_URL` must therefore be the **web** origin and
   `CORS_ORIGINS` must include it.
-- **Production note:** the API's rate limiter keys on `cf-connecting-ip`. Requests relayed by
-  the proxy would all share the web server's address, so production deployments should route
-  `/api/*` on the web domain straight to the Worker (a Cloudflare route) and keep the proxy for
-  local development and previews.
+- **Production:** Cloudflare routes `getbegin.me/api/*` straight to the API Worker, so the
+  proxy route serves only local development. On a workers.dev preview (no routes), the web Worker
+  hands `/api/*`, including WebSockets, to the API Worker over the service binding before React
+  Router runs (`passToApi`). The API's rate limiter keys on `cf-connecting-ip`, and SSR calls
+  forward the visitor's address (`withClientIp`), so limits stay per visitor.
 - SSR loaders use `createServerApi` (forwards only that request's cookie). Each request gets its
   own API client, QueryClient and Zustand stores; nothing is shared between requests.
 

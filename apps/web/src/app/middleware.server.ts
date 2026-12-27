@@ -1,21 +1,28 @@
 import { redirect, type MiddlewareFunction } from 'react-router';
 import { createServerApi } from '~/lib/api';
-import { getWebConfig } from '~/lib/server/env.server';
+import { loadWebConfig, withClientIp } from '~/lib/server/env.server';
 import { lookupSession, type SessionLookup } from '~/lib/server/session.server';
-import { servicesContext, sessionContext } from './context';
+import { servicesContext, sessionContext, webEnvContext } from './context';
 
 /** Creates this request's API client and lazy session lookup; forwards refreshed cookies. */
 export const servicesMiddleware: MiddlewareFunction<Response> = async (
   { request, context },
   next,
 ) => {
-  const { apiUrl } = getWebConfig();
+  const config = loadWebConfig(context.get(webEnvContext));
+  const { apiUrl, realtimeUrl } = config;
+  const fetchApi = withClientIp(config.fetchApi, request);
   let lookup: Promise<SessionLookup> | undefined;
   context.set(servicesContext, {
-    api: createServerApi(apiUrl, request),
+    api: createServerApi(apiUrl, request, fetchApi),
     apiUrl,
+    fetchApi,
+    realtimeUrl,
     getSession: async () => {
-      lookup ??= lookupSession(request, apiUrl).catch(() => ({ session: null, setCookies: [] }));
+      lookup ??= lookupSession(request, apiUrl, fetchApi).catch(() => ({
+        session: null,
+        setCookies: [],
+      }));
       return (await lookup).session;
     },
   });

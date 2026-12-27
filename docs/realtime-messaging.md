@@ -250,8 +250,8 @@ ws.on('message', (data) => console.log(JSON.parse(String(data)))); // { type: 'p
 | -------------------------- | ---------------- | ----------------------------------------------------------------------------------- |
 | `REALTIME_HUB`             | `wrangler.jsonc` | Durable Object binding to `RealtimeHubObject` (migration tag `v1-realtime-hub`)     |
 | `CORS_ORIGINS`             | Worker var       | Also the allow-list for WebSocket `Origin`                                          |
-| `REALTIME_URL`             | web server env   | WebSocket URL the browser uses. Default: `API_URL` with ws/wss + `/api/v1/realtime` |
-| `API_URL`                  | web server env   | Unchanged; used to derive the default above                                         |
+| `REALTIME_URL`             | web Worker var   | WebSocket URL the browser uses. Default: `API_URL` with ws/wss + `/api/v1/realtime` |
+| `API_URL`                  | web Worker var   | Used to derive the default above                                                    |
 | `TURSO_*`, `BETTER_AUTH_*` | Worker secrets   | Unchanged; the Durable Object reads the same bindings                               |
 
 No new secrets are needed.
@@ -262,13 +262,15 @@ No new secrets are needed.
   is how the class is declared (`new_sqlite_classes`); this one uses no storage. Deploying
   applies the migration in `wrangler.jsonc`.
 - **The cookie must reach the socket.** The session cookie is first-party to the web origin.
-  In production, route `/api/*` on the web domain to the Worker, as
-  `frontend-integration.md` already recommends, and set
-  `REALTIME_URL=wss://<web-domain>/api/v1/realtime`. A Worker on a different site (for
-  example `*.workers.dev`) would not receive the cookie, and the handshake would get 401.
-- **The SSR proxy can't carry WebSockets.** The web server's `/api/*` proxy relays plain
-  HTTP only. In local development the browser connects to the API port directly. Cookies
-  are host-scoped, not port-scoped, so the `localhost` cookie is sent.
+  Production routes `getbegin.me/api/*` to the API Worker and sets
+  `REALTIME_URL=wss://getbegin.me/api/v1/realtime` (`apps/web/wrangler.jsonc`). A socket to a
+  different site (for example the API's own `*.workers.dev` address) would not carry the cookie,
+  and the handshake would get 401. On a workers.dev preview, the web Worker passes `/api/*`,
+  WebSocket upgrades included, to the API Worker over its service binding, so the socket uses the
+  web origin there too.
+- **The React Router proxy route can't carry WebSockets.** It relays plain HTTP only and serves
+  local development, where the browser connects to the API port directly. Cookies are
+  host-scoped, not port-scoped, so the `localhost` cookie is sent.
 - **Restarts.** Deploys and Durable Object restarts close sockets with 1001 or 1006. Clients
   reconnect with backoff and refetch, and messages are already in Turso.
 

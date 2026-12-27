@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { safeNext } from '~/app/middleware.server';
-import { getWebConfig, REALTIME_PATH, resetWebConfig } from '~/lib/server/env.server';
+import { loadWebConfig, passToApi, REALTIME_PATH, withClientIp } from '~/lib/server/env.server';
 import { proxyToApi } from '~/lib/server/proxy.server';
 import { lookupSession } from '~/lib/server/session.server';
 
@@ -119,25 +119,19 @@ describe('safeNext', () => {
   });
 });
 
-describe('getWebConfig', () => {
+describe('loadWebConfig', () => {
   afterEach(() => {
-    vi.unstubAllEnvs();
-    resetWebConfig();
+    vi.unstubAllGlobals();
   });
 
   it('defaults to the local API and keeps only the origin', () => {
-    vi.stubEnv('API_URL', '');
-    vi.stubEnv('REALTIME_URL', '');
-    expect(getWebConfig()).toEqual({
-      apiUrl: 'http://localhost:8787',
-      realtimeUrl: 'ws://localhost:8787/api/v1/realtime',
-    });
-    resetWebConfig();
-    vi.stubEnv('API_URL', 'https://api.begin.test/path');
-    expect(getWebConfig()).toEqual({
-      apiUrl: 'https://api.begin.test',
-      realtimeUrl: 'wss://api.begin.test/api/v1/realtime',
-    });
+    const local = loadWebConfig({ API_URL: '', REALTIME_URL: '' });
+    expect(local.apiUrl).toBe('http://localhost:8787');
+    expect(local.realtimeUrl).toBe('ws://localhost:8787/api/v1/realtime');
+    expect(loadWebConfig({}).apiUrl).toBe('http://localhost:8787');
+    const remote = loadWebConfig({ API_URL: 'https://api.begin.test/path' });
+    expect(remote.apiUrl).toBe('https://api.begin.test');
+    expect(remote.realtimeUrl).toBe('wss://api.begin.test/api/v1/realtime');
   });
 
   it('uses the same realtime path as the shared protocol', async () => {
@@ -146,21 +140,87 @@ describe('getWebConfig', () => {
   });
 
   it('takes an explicit realtime URL and validates it', () => {
-    vi.stubEnv('API_URL', 'http://localhost:8787');
-    vi.stubEnv('REALTIME_URL', 'wss://begin.test/api/v1/realtime');
-    expect(getWebConfig().realtimeUrl).toBe('wss://begin.test/api/v1/realtime');
-    resetWebConfig();
-    vi.stubEnv('REALTIME_URL', 'https://begin.test/api/v1/realtime');
-    expect(() => getWebConfig()).toThrow(/ws or wss/);
-    resetWebConfig();
-    vi.stubEnv('REALTIME_URL', 'nope');
-    expect(() => getWebConfig()).toThrow(/absolute URL/);
+    const env = { API_URL: 'http://localhost:8787' };
+    expect(
+      loadWebConfig({ ...env, REALTIME_URL: 'wss://begin.test/api/v1/realtime' }).realtimeUrl,
+    ).toBe('wss://begin.test/api/v1/realtime');
+    expect(() =>
+      loadWebConfig({ ...env, REALTIME_URL: 'https://begin.test/api/v1/realtime' }),
+    ).toThrow(/ws or wss/);
+    expect(() => loadWebConfig({ ...env, REALTIME_URL: 'nope' })).toThrow(/absolute URL/);
   });
 
   it('rejects invalid URLs', () => {
-    vi.stubEnv('API_URL', 'not a url');
-    expect(() => getWebConfig()).toThrow(/absolute URL/);
-    vi.stubEnv('API_URL', 'ftp://api.test');
-    expect(() => getWebConfig()).toThrow(/http or https/);
+    expect(() => loadWebConfig({ API_URL: 'not a url' })).toThrow(/absolute URL/);
+    expect(() => loadWebConfig({ API_URL: 'ftp://api.test' })).toThrow(/http or https/);
+  });
+
+  it('fetches over the network without a service binding', async () => {
+    const network = vi.fn<typeof fetch>().mockResolvedValue(new Response('net'));
+    vi.stubGlobal('fetch', network);
+    const res = await loadWebConfig({ API_URL: API }).fetchApi(`${API}/api/v1/health`);
+    expect(await res.text()).toBe('net');
+    expect(network).toHaveBeenCalledOnce();
+  });
+
+  it('sends every request through the service binding when there is one', async () => {
+    const network = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', network);
+    const bound = vi.fn((request: Request) => Promise.resolve(new Response(request.method)));
+    const { fetchApi } = loadWebConfig({ API_URL: 'https://getbegin.me', API: { fetch: bound } });
+    const res = await fetchApi('https://getbegin.me/api/auth/sign-out', {
+      method: 'POST',
+      body: '{}',
+    });
+    expect(await res.text()).toBe('POST');
+    expect(bound.mock.calls[0]?.[0].url).toBe('https://getbegin.me/api/auth/sign-out');
+    expect(network).not.toHaveBeenCalled();
+  });
+});
+
+describe('withClientIp', () => {
+  it("adds the visitor's address and leaves other headers alone", async () => {
+    const inner = vi.fn<typeof fetch>().mockResolvedValue(new Response());
+    const visitor = new Request('https://getbegin.me/app', {
+      headers: { 'cf-connecting-ip': '198.51.100.4' },
+    });
+    await withClientIp(inner, visitor)(`${API}/api/v1/me`, { headers: { cookie: 'a=b' } });
+    const sent = inner.mock.calls[0]?.[0] as Request;
+    expect(sent.headers.get('cf-connecting-ip')).toBe('198.51.100.4');
+    expect(sent.headers.get('cookie')).toBe('a=b');
+  });
+
+  it('changes nothing when the request has no visitor address (local development)', () => {
+    const inner = vi.fn<typeof fetch>();
+    expect(withClientIp(inner, new Request('http://localhost:5173/app'))).toBe(inner);
+  });
+});
+
+describe('passToApi', () => {
+  const upgrade = () =>
+    new Request('https://preview.test/api/v1/realtime', {
+      headers: { upgrade: 'websocket', cookie: 'better-auth.session_token=t' },
+    });
+
+  it('hands /api/ requests to the API Worker unchanged when bound', async () => {
+    const bound = vi.fn((request: Request) =>
+      Promise.resolve(new Response(request.headers.get('upgrade'))),
+    );
+    const request = upgrade();
+    const res = await passToApi(request, { API: { fetch: bound } });
+    expect(bound).toHaveBeenCalledWith(request);
+    expect(await res?.text()).toBe('websocket');
+  });
+
+  it('leaves pages, and every request without a binding, to the app', () => {
+    const bound = vi.fn<(request: Request) => Promise<Response>>();
+    expect(
+      passToApi(new Request('https://preview.test/app/api-docs'), { API: { fetch: bound } }),
+    ).toBeNull();
+    expect(
+      passToApi(new Request('https://preview.test/apix'), { API: { fetch: bound } }),
+    ).toBeNull();
+    expect(passToApi(upgrade(), {})).toBeNull();
+    expect(bound).not.toHaveBeenCalled();
   });
 });
