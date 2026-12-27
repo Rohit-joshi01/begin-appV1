@@ -8,7 +8,7 @@ import { Folk, FolkFace } from './folk';
 import { closestAsks, giveSentence } from './match';
 import { animate, motion } from './motion';
 import { RevealTitle } from './RevealTitle';
-import l from './landing.module.css';
+import l from './Landing.module.css';
 import s from './give.module.css';
 
 function Chips<T extends string | number>({

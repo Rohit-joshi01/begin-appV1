@@ -6,7 +6,7 @@ import { SAY, STAGES, VENTURES } from './content';
 import { Folk } from './folk';
 import { animate, motion, reducedMotion, stride } from './motion';
 import { RevealTitle } from './RevealTitle';
-import l from './landing.module.css';
+import l from './Landing.module.css';
 import s from './showcase.module.css';
 
 const TOP = 104; // first card's sticky offset; each next card sits 12 px lower

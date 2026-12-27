@@ -8,7 +8,7 @@ import { useCompanion } from './companion';
 import { startDotField } from './dotfield';
 import { Folk, FolkFace, labelOf } from './folk';
 import { animate, motion, reducedMotion, SCRUB, stride } from './motion';
-import s from './landing.module.css';
+import s from './Landing.module.css';
 
 const LINES = ['Find the people closest', 'to your next breakthrough.'];
 

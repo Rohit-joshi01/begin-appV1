@@ -18,7 +18,7 @@ import { useCompanion } from './companion';
 import { AFTER_ASK, ASK_TEXT, BEFORE_ASK, SAY, type ChatMessage } from './content';
 import { Folk } from './folk';
 import { animate, isWide, motion, SCRUB } from './motion';
-import l from './landing.module.css';
+import l from './Landing.module.css';
 import s from './lost.module.css';
 
 function Bubble({ m, arriving }: { m: ChatMessage; arriving?: boolean }) {
