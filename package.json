@@ -7,10 +7,12 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "dev": "turbo run dev --filter=@begin/server",
+    "dev": "turbo run dev --filter=@begin/server --filter=@begin/web",
+    "dev:api": "pnpm --filter @begin/server dev",
     "dev:web": "pnpm --filter @begin/web dev",
     "dev:api:local": "pnpm --filter @begin/web api:local -- --seed",
     "build": "turbo run build",
+    "build:prod": "turbo run build:prod",
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint:fix",
     "typecheck": "turbo run typecheck",
@@ -24,7 +26,10 @@
     "db:generate": "pnpm --filter @begin/db db:generate",
     "db:migrate": "pnpm --filter @begin/db db:migrate",
     "db:check": "pnpm --filter @begin/db db:check",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:integration && pnpm build"
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:integration && pnpm build",
+    "deploy:api": "pnpm --filter @begin/server deploy:prod",
+    "deploy:web": "pnpm --filter @begin/web deploy:prod",
+    "deploy:preview": "pnpm --filter @begin/server deploy:preview && pnpm --filter @begin/web deploy:preview"
   },
   "devDependencies": {
     "prettier": "^3.10.3",
