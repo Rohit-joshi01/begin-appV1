@@ -35,4 +35,38 @@
       "simple": { "limit": 60, "period": 60 },
     },
   ],
+  // Production: `pnpm --filter @begin/server deploy:prod` (wrangler deploy --env production).
+  // The browser only talks to https://getbegin.me. Cloudflare sends getbegin.me/api/* straight
+  // to this Worker (so rate limits see the caller's IP and the session cookie is first-party);
+  // every other path goes to the web server. BETTER_AUTH_URL is therefore the web origin, and
+  // Google's redirect URI is https://getbegin.me/api/auth/callback/google.
+  // Bindings below are not inherited from the top level, so they are repeated here.
+  // Secrets: `wrangler secret put <NAME> --env production` for each name listed above.
+  "env": {
+    "production": {
+      "vars": {
+        "BETTER_AUTH_URL": "https://getbegin.me",
+        "CORS_ORIGINS": "https://getbegin.me,https://www.getbegin.me",
+      },
+      "routes": [
+        { "pattern": "getbegin.me/api/*", "zone_name": "getbegin.me" },
+        { "pattern": "www.getbegin.me/api/*", "zone_name": "getbegin.me" },
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "REALTIME_HUB", "class_name": "RealtimeHubObject" }],
+      },
+      "ratelimits": [
+        {
+          "name": "AUTH_RATE_LIMITER",
+          "namespace_id": "1001",
+          "simple": { "limit": 10, "period": 60 },
+        },
+        {
+          "name": "DISCOVERY_RATE_LIMITER",
+          "namespace_id": "1002",
+          "simple": { "limit": 60, "period": 60 },
+        },
+      ],
+    },
+  },
 }
