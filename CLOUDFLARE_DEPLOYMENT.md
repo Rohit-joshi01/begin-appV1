@@ -72,26 +72,24 @@ dashboard.
 
 ## 3. Turso database
 
-Production uses the existing database (`begin-begin`, Mumbai). No new database is created.
+Production uses the existing database (`begin`, Mumbai). No new database is created.
 
 **Current state** (checked read-only on 2026-12-27 with `pnpm db:check` and the Drizzle
 journal):
 
-| Migration        | Tables it adds                                                                                        | State in `begin-begin` |
-| ---------------- | ----------------------------------------------------------------------------------------------------- | ---------------------- |
-| `0000_init`      | 22                                                                                                    | applied                |
-| `0001_messaging` | `conversation`, `conversation_member`, `message`                                                      | **not applied**        |
-| `0002_discovery` | `campus`, `connection`, `discovery_preference`, `place`, `user_block`, `user_location`, `user_report` | **not applied**        |
+| Migration        | Tables it adds                                                                                        | State in `begin` |
+| ---------------- | ----------------------------------------------------------------------------------------------------- | ---------------- |
+| `0000_init`      | 22                                                                                                    | applied          |
+| `0001_messaging` | `conversation`, `conversation_member`, `message`                                                      | applied          |
+| `0002_discovery` | `campus`, `connection`, `discovery_preference`, `place`, `user_block`, `user_location`, `user_report` | applied          |
 
-Both pending migrations only contain `CREATE TABLE` and `CREATE INDEX` statements. They don't
-drop, alter or rewrite existing data. Until they run, messaging and discovery fail in
-production.
+All 32 tables exist, so the first deployment needs no migration.
 
-**Safe migration procedure:**
+**Safe procedure for future migrations:**
 
 ```bash
 # 0. Optional but recommended: keep a copy to fall back on (Turso CLI).
-turso db create begin-begin-premigrate --from-db begin-begin
+turso db create begin-premigrate --from-db begin
 
 # 1. Point the root .env at the production database (TURSO_DATABASE_URL, TURSO_AUTH_TOKEN).
 # 2. See what is missing (read-only, apart from a rolled-back test write once all tables exist):
@@ -104,9 +102,9 @@ pnpm db:check
 
 Never run `drizzle-kit push` or `drop` against production. Once production data matters,
 develop against a local `turso dev --db-file local.db` server (`TURSO_DATABASE_URL=http://127.0.0.1:8080`)
-rather than `begin-begin`.
+rather than `begin`.
 
-Create a token for the Worker: `turso db tokens create begin-begin` (it goes into the
+Create a token for the Worker: `turso db tokens create begin` (it goes into the
 `TURSO_AUTH_TOKEN` secret below). The Worker uses `@libsql/client/web` (HTTPS), which runs in
 Workers. The Node client is only used by tests.
 
@@ -118,13 +116,24 @@ exist yet, Wrangler offers to create it.
 
 ```bash
 cd apps/server
-npx wrangler secret put TURSO_DATABASE_URL   --env production   # libsql://begin-begin-<org>.aws-ap-south-1.turso.io
+npx wrangler secret put TURSO_DATABASE_URL   --env production   # libsql://begin-<org>.aws-ap-south-1.turso.io
 npx wrangler secret put TURSO_AUTH_TOKEN     --env production
 npx wrangler secret put BETTER_AUTH_SECRET   --env production   # openssl rand -base64 32 (new value, not the dev one)
 npx wrangler secret put GOOGLE_CLIENT_ID     --env production
 npx wrangler secret put GOOGLE_CLIENT_SECRET --env production
 npx wrangler secret put GITHUB_CLIENT_ID     --env production   # optional: GitHub sign-in
 npx wrangler secret put GITHUB_CLIENT_SECRET --env production
+```
+
+To copy the values from the root `.env` instead, without displaying them, send only these seven
+names and skip empty ones. Never pass the whole `.env` to `secret bulk`: it also holds the
+localhost `BETTER_AUTH_URL` and `CORS_ORIGINS`, which must not reach production.
+
+```bash
+grep -E '^(TURSO_DATABASE_URL|TURSO_AUTH_TOKEN|BETTER_AUTH_SECRET|GOOGLE_CLIENT_ID|GOOGLE_CLIENT_SECRET|GITHUB_CLIENT_ID|GITHUB_CLIENT_SECRET)=' ../../.env \
+  | grep -vE "^[A-Z_]+=(\"\"|'')?$" \
+  | npx wrangler secret bulk --env production
+npx wrangler secret list --env production   # names only
 ```
 
 | Worker                    | Plain values (in `wrangler.jsonc`)                                                             | Secrets                                                                                   |
@@ -197,11 +206,24 @@ pnpm deploy:preview
 ```
 
 Use a separate Turso database or branch for preview data
-(`turso db create begin-preview --from-db begin-begin`).
+(`turso db create begin-preview --from-db begin`).
 
 ## 8. Production deployment
 
-The order matters on the first deploy:
+**First deployment only: create the API Worker off the live domain.** In
+`apps/server/wrangler.jsonc`, `env.production` temporarily has `"workers_dev": true` and no
+`routes`. Keep that edit uncommitted, because CI deploys whatever is on `main`.
+
+```bash
+pnpm deploy:api                                    # creates begin-server-production on workers.dev
+#   /api/* answers 500 until the secrets exist; nothing on getbegin.me is affected
+#   set the secrets (section 4); each change goes live without another deploy
+curl https://begin-server-production.<subdomain>.workers.dev/api/v1/health   # "database":"ok"
+git restore apps/server/wrangler.jsonc             # brings back the route, workers.dev off
+```
+
+Sign-in can't be tested in a browser at the workers.dev address, because `BETTER_AUTH_URL` and
+`CORS_ORIGINS` are already `https://getbegin.me`. Then continue with the normal order:
 
 1. DNS zone active and the records from section 2 in place.
 2. Database migrated (section 3).
