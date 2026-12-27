@@ -7,7 +7,7 @@ import { SAY } from './content';
 import { Folk } from './folk';
 import { skillFor } from './match';
 import { animate, EASE_POP, motion, SCRUB, stride } from './motion';
-import l from './landing.module.css';
+import l from './Landing.module.css';
 import s from './team.module.css';
 
 /** Where each person stands, as a share of the scene width: teammate 1, you, teammates 2 and 3. */

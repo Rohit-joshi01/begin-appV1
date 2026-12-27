@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { cx } from '~/lib/cx';
 import { useCompanion } from './companion';
 import { Folk } from './folk';
-import l from './landing.module.css';
+import l from './Landing.module.css';
 import s from './footer.module.css';
 
 const COLUMNS: { title: string; links: [string, string][] }[] = [

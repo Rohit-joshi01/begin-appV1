@@ -9,7 +9,7 @@ import { ROLES, SAY, type Role } from './content';
 import { Folk, rigFor } from './folk';
 import { animate, EASE_POP, motion, SCRUB, stride } from './motion';
 import { boxOf, layerScene } from './rig';
-import l from './landing.module.css';
+import l from './Landing.module.css';
 import s from './chair.module.css';
 
 const SCENE = layerScene(table, 'Round table');
