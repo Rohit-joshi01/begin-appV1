@@ -46,3 +46,16 @@ export function shortDate(iso: string): string {
     timeZone: 'UTC',
   }).format(new Date(iso));
 }
+
+/**
+ * "now", "5m", "3h", "2d", then "20 Dec": the timeline's short age. It depends on the clock, so
+ * render it with suppressHydrationWarning: the server and the browser can be a minute apart.
+ */
+export function timeAgo(iso: string, now: Date = new Date()): string {
+  const seconds = Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 1000));
+  if (seconds < 60) return 'now';
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
+  if (seconds < 86_400) return `${Math.floor(seconds / 3600)}h`;
+  if (seconds < 7 * 86_400) return `${Math.floor(seconds / 86_400)}d`;
+  return shortDate(iso);
+}

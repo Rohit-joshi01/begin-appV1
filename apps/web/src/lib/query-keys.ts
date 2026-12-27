@@ -9,6 +9,8 @@ export const qk = {
   publicVenturesAll: ['public-ventures'] as const,
   publicVentures: (q = '') => ['public-ventures', 'list', { q }] as const,
   publicVenture: (id: string) => ['public-ventures', 'one', id] as const,
+  /** Under the same prefix, so publishing or unpublishing a venture refreshes the timeline too. */
+  ventureFeed: ['public-ventures', 'feed'] as const,
   notifications: ['notifications'] as const,
   sentInvitations: ['invitations', 'sent'] as const,
   threads: ['threads'] as const,

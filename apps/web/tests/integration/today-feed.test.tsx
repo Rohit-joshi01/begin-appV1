@@ -1,0 +1,131 @@
+/** @vitest-environment jsdom */
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { EMPTY_DRAFT, saveProfile } from '~/features/profile/api';
+import { Today } from '~/features/today/Today';
+import { createAsk, createVenture, fetchVentures, setPublic } from '~/features/ventures/api';
+import { fetchVentureFeed } from '~/features/ventures/public-ventures';
+import type { ApiClient } from '~/lib/api';
+import { startBackend, type Backend } from './support/backend';
+import { renderScreen, type ScreenUser } from './support/render';
+
+interface Person {
+  user: ScreenUser;
+  api: ApiClient;
+}
+
+let backend: Backend;
+let meera: Person;
+let dev: Person;
+
+async function signUp(name: string): Promise<Person> {
+  const { user, api } = await backend.user(name);
+  const person = { user: { id: user.id, name: user.name, email: user.email }, api };
+  await saveProfile(api, { ...EMPTY_DRAFT, name }, { user: person.user, profile: null });
+  return person;
+}
+
+const draft = { problem: '', idea: '', topics: [], stageIndex: 0 };
+const ventureOf = async (who: Person, id: string) =>
+  (await fetchVentures(who.api)).find((v) => v.id === id)!;
+const ask = (title: string) => ({
+  title,
+  description: '',
+  skills: ['figma'],
+  hours: 3,
+  role: 'teammate',
+  gets: '',
+});
+async function today(who: Person) {
+  renderScreen(<Today greeting="Good morning" day="Monday 28 December" />, {
+    ...who,
+    path: '/app',
+  });
+  await screen.findByRole('tabpanel');
+}
+const feed = () => within(screen.getByRole('tabpanel'));
+
+beforeAll(async () => {
+  backend = await startBackend();
+  meera = await signUp('Meera Iyer');
+  dev = await signUp('Dev Patel');
+
+  // Dev's team keeps its venture to itself; it must never reach Meera's feed.
+  await createVenture(dev.api, { ...draft, name: 'Quiet Lab', oneLine: 'Not public' });
+
+  // Meera's team puts Washr on Explore, then posts 20 open calls: 21 posts, one more than
+  // the first page of the timeline.
+  const washrId = await createVenture(meera.api, {
+    ...draft,
+    name: 'Washr',
+    oneLine: 'Laundry slots for hostels',
+    stageIndex: 1,
+  });
+  await setPublic(meera.api, await ventureOf(meera, washrId), true);
+  const washr = await ventureOf(meera, washrId);
+  for (let i = 1; i <= 20; i++) await createAsk(meera.api, washr, ask(`Call number ${i}`));
+});
+
+afterAll(() => {
+  backend.cleanup();
+});
+
+describe('Today timeline', () => {
+  it("shows another team's public posts, newest first, with who posted them", async () => {
+    await today(dev);
+    const first = await feed().findAllByRole('article');
+    expect(within(first[0]!).getByText('Call number 20')).toBeInTheDocument();
+    expect(within(first[0]!).getByText('Meera Iyer')).toBeInTheDocument();
+    expect(within(first[0]!).getByRole('link', { name: 'Washr' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/app/ventures?tab=explore&v='),
+    );
+    expect(within(first[0]!).getByRole('link', { name: 'Message Meera' })).toHaveAttribute(
+      'href',
+      `/app/messages?with=${encodeURIComponent(meera.user.id)}`,
+    );
+    expect(feed().queryByText('Not public')).not.toBeInTheDocument();
+  });
+
+  it('loads older posts on demand and keeps your own team items in time order', async () => {
+    const user = userEvent.setup();
+    await today(dev);
+    await feed().findByText('Call number 20');
+    // Dev's own venture is older than every Washr post loaded so far, so it waits its turn.
+    expect(feed().queryByText('Quiet Lab started a page')).not.toBeInTheDocument();
+
+    await user.click(feed().getByRole('button', { name: 'Show more' }));
+    expect(await feed().findByText('Laundry slots for hostels')).toBeInTheDocument();
+    expect(feed().getByText('Quiet Lab started a page')).toBeInTheDocument();
+    expect(feed().getByText('You’re all caught up.')).toBeInTheDocument();
+    expect(feed().queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
+
+    const titles = feed()
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent);
+    expect(titles.indexOf('Call number 1')).toBeLessThan(titles.indexOf('Washr'));
+    expect(titles.indexOf('Washr')).toBeLessThan(titles.indexOf('Quiet Lab started a page'));
+  });
+
+  it('filters the timeline by tab', async () => {
+    const user = userEvent.setup();
+    await today(dev);
+    await feed().findByText('Call number 20');
+    await user.click(screen.getByRole('tab', { name: 'Updates' }));
+    await waitFor(() => {
+      expect(feed().queryByText('Call number 20')).not.toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('tab', { name: 'Asks' }));
+    expect(await feed().findByText('Call number 20')).toBeInTheDocument();
+  });
+
+  it("does not repeat your own team's posts", async () => {
+    await today(meera);
+    await feed().findAllByText(/Call number 20/);
+    // Once as Meera's own ask card, never again as a timeline post.
+    expect(feed().queryAllByRole('link', { name: /^Message / })).toHaveLength(0);
+    const page = await fetchVentureFeed(meera.api, null);
+    expect(page.items.every((p) => p.venture.workspaceId !== null)).toBe(true);
+  });
+});

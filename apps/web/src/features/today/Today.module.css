@@ -295,3 +295,14 @@
     align-items: flex-start;
   }
 }
+
+.more {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0;
+}
+
+.end {
+  padding: 20px 0;
+  text-align: center;
+}
