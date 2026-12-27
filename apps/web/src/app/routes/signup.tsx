@@ -1,8 +1,8 @@
 import { AuthForm } from '~/features/auth/AuthForm';
 import { AuthLayout } from '~/features/auth/AuthLayout';
 import { authAction } from '~/features/auth/auth.server';
-import { getWebConfig } from '~/lib/server/env.server';
 import { redirectIfSignedIn } from '../middleware.server';
+import { servicesContext } from '../context';
 import type { Route } from './+types/signup';
 
 export const middleware: Route.MiddlewareFunction[] = [redirectIfSignedIn];
@@ -15,8 +15,8 @@ export function loader({ request }: Route.LoaderArgs) {
   };
 }
 
-export function action({ request }: Route.ActionArgs) {
-  return authAction(request, getWebConfig().apiUrl, 'signup', '/onboarding');
+export function action({ request, context }: Route.ActionArgs) {
+  return authAction(request, context.get(servicesContext), 'signup', '/onboarding');
 }
 
 export function meta(): Route.MetaDescriptors {

@@ -67,6 +67,7 @@ List endpoints accept `page` (≥ 1, default 1) and `pageSize` (1–100, default
 | `GET /workspaces/{id}/projects` | `status`, `categoryId`, `q` (name/description) | `name`, `createdAt` (default), `updatedAt` |
 | `GET /projects/{id}/tasks` | `status`, `priority`, `assigneeId`, `q` (title) | `createdAt` (default), `updatedAt`, `dueDate`, `priority` |
 | `GET /people` | `q`, `skills`, `interests` (comma-separated, all must match) | name |
+| `GET /ventures` | `q` (name/description) | newest first |
 | `GET /notifications` | `unreadOnly=true` | newest first |
 
 Search (`q`) is a literal, case-insensitive substring match (`%` and `_` are not wildcards).
@@ -179,6 +180,21 @@ Search algorithm, ranking and privacy rules: [discovery.md](discovery.md).
 | GET    | `/workspaces/{workspaceId}/project-categories`              | List project categories in a workspace                                  |
 | POST   | `/workspaces/{workspaceId}/project-categories`              | Create a project category (owner or admin)                              |
 | DELETE | `/workspaces/{workspaceId}/project-categories/{categoryId}` | Delete a project category; its projects become uncategorised            |
+
+### Ventures
+
+| Method | Path                    | Description                              |
+| ------ | ----------------------- | ---------------------------------------- |
+| GET    | `/ventures`             | Browse and search public ventures        |
+| GET    | `/ventures/{projectId}` | Get a public venture with its open calls |
+
+A venture is public when its project's `visibility` is `public`, which only a workspace owner or
+admin can set (`PATCH /projects/{projectId}`; others get 403). Any signed-in user then sees the
+name, description, stage, open calls, and the owners and admins whose own profiles are public.
+Members, comments, assignees, activity and other milestones are never included, and the
+project, task and workspace endpoints still answer 404 to outsiders. Archived projects, and ventures
+led by someone the caller blocked or was blocked by, are left out. Both endpoints share the
+per-user discovery rate limit.
 
 ### Tasks
 

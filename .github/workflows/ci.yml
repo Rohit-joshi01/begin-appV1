@@ -5,9 +5,11 @@ on:
   push:
     branches: [main]
 
+# A new push replaces a pull request's running checks. On main nothing is cancelled: that could
+# stop a deploy between the API and web Workers. A newer push waits for the run to finish.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -68,8 +70,10 @@ jobs:
       - run: pnpm --filter @begin/web exec playwright install --with-deps chromium
 
       # Builds the web app, starts the real API on an isolated, freshly seeded libSQL file
-      # database and runs the browser tests against the production SSR server.
+      # database and runs the browser tests against the built web Worker in workerd.
       - run: pnpm test:e2e
+        env:
+          WRANGLER_SEND_METRICS: 'false'
 
       - name: Upload Playwright report
         if: failure()
@@ -82,14 +86,19 @@ jobs:
           if-no-files-found: ignore
 
   deploy:
-    name: Deploy Worker
+    name: Deploy Workers
     # Runs only after every check above passed, only for pushes to main, and only once the
     # repository variable DEPLOY_ENABLED is set to "true" (with the secrets below configured).
+    # Order matters: tables first, then the API Worker, then the web Worker that binds to it.
     needs: [quality, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -99,14 +108,17 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
+      # Applies only migrations that are not yet recorded; migrations only add tables/indexes.
       - name: Apply database migrations
         run: pnpm db:migrate
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
 
-      - name: Deploy
-        run: pnpm --filter @begin/server run deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # begin-server-production: getbegin.me/api/* (REST, Better Auth, realtime WebSockets).
+      - name: Deploy API Worker
+        run: pnpm deploy:api
+
+      # begin-web-production: getbegin.me/* (React Router SSR + static assets).
+      - name: Deploy web Worker
+        run: pnpm deploy:web

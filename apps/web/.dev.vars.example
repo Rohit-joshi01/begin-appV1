@@ -1,0 +1,10 @@
+# Optional local overrides for the web Worker (apps/web), read by `pnpm dev:web` and
+# `pnpm --filter @begin/web preview`. Copy to apps/web/.dev.vars (gitignored). The web Worker
+# holds no secrets: everything sensitive lives in the API Worker.
+
+# Where server-side code reaches the API. Default (wrangler.jsonc): http://localhost:8787,
+# the API started by `pnpm dev` / `pnpm dev:api`. For the seeded local API on another port:
+# API_URL=http://localhost:8787
+
+# WebSocket URL handed to the browser. Default: API_URL with ws:// + /api/v1/realtime.
+# REALTIME_URL=ws://localhost:8787/api/v1/realtime

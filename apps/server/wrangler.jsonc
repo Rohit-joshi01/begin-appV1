@@ -35,4 +35,63 @@
       "simple": { "limit": 60, "period": 60 },
     },
   ],
+  // Deployed environments. Wrangler does not inherit vars, durable_objects or ratelimits into
+  // an environment, so they are repeated in each; the Durable Object migrations above ARE
+  // inherited, so every environment keeps the same migration history (v1-realtime-hub).
+  // Secrets per environment: `wrangler secret put <NAME> --env <preview|production>` for each
+  // name listed above. See CLOUDFLARE_DEPLOYMENT.md.
+  "env": {
+    // workers.dev preview, reached only through the begin-web-preview Worker's service binding
+    // and /api proxy. BETTER_AUTH_URL and CORS_ORIGINS are the preview web origin, which
+    // depends on the account's workers.dev subdomain, so they are set as secrets
+    // (wrangler secret put BETTER_AUTH_URL --env preview) rather than written here.
+    "preview": {
+      "workers_dev": true,
+      "durable_objects": {
+        "bindings": [{ "name": "REALTIME_HUB", "class_name": "RealtimeHubObject" }],
+      },
+      // Separate namespaces so preview traffic never consumes production limits.
+      "ratelimits": [
+        {
+          "name": "AUTH_RATE_LIMITER",
+          "namespace_id": "2001",
+          "simple": { "limit": 10, "period": 60 },
+        },
+        {
+          "name": "DISCOVERY_RATE_LIMITER",
+          "namespace_id": "2002",
+          "simple": { "limit": 60, "period": 60 },
+        },
+      ],
+    },
+    // https://getbegin.me. The browser only talks to that origin: Cloudflare sends
+    // getbegin.me/api/* (REST, Better Auth and the realtime WebSocket) straight to this Worker,
+    // so rate limits see the caller's IP and the session cookie is first-party; every other
+    // path goes to the begin-web Worker, which calls this one over a service binding.
+    // BETTER_AUTH_URL is therefore the web origin, and Google's redirect URI is
+    // https://getbegin.me/api/auth/callback/google.
+    "production": {
+      "workers_dev": false,
+      "vars": {
+        "BETTER_AUTH_URL": "https://getbegin.me",
+        "CORS_ORIGINS": "https://getbegin.me",
+      },
+      "routes": [{ "pattern": "getbegin.me/api/*", "zone_name": "getbegin.me" }],
+      "durable_objects": {
+        "bindings": [{ "name": "REALTIME_HUB", "class_name": "RealtimeHubObject" }],
+      },
+      "ratelimits": [
+        {
+          "name": "AUTH_RATE_LIMITER",
+          "namespace_id": "1001",
+          "simple": { "limit": 10, "period": 60 },
+        },
+        {
+          "name": "DISCOVERY_RATE_LIMITER",
+          "namespace_id": "1002",
+          "simple": { "limit": 60, "period": 60 },
+        },
+      ],
+    },
+  },
 }

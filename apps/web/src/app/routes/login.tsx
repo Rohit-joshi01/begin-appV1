@@ -1,8 +1,8 @@
 import { AuthForm } from '~/features/auth/AuthForm';
 import { AuthLayout } from '~/features/auth/AuthLayout';
 import { authAction } from '~/features/auth/auth.server';
-import { getWebConfig } from '~/lib/server/env.server';
 import { redirectIfSignedIn, safeNext } from '../middleware.server';
+import { servicesContext } from '../context';
 import type { Route } from './+types/login';
 
 export const middleware: Route.MiddlewareFunction[] = [redirectIfSignedIn];
@@ -15,10 +15,10 @@ export function loader({ request }: Route.LoaderArgs) {
   };
 }
 
-export function action({ request }: Route.ActionArgs) {
+export function action({ request, context }: Route.ActionArgs) {
   return authAction(
     request,
-    getWebConfig().apiUrl,
+    context.get(servicesContext),
     'login',
     safeNext(new URL(request.url).searchParams.get('next')),
   );

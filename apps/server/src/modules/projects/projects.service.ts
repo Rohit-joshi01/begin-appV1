@@ -6,11 +6,18 @@ import type {
   ListProjectsQuery,
   ProjectRole,
   UpdateProjectInput,
+  WorkspaceRole,
 } from '@begin/validators';
 import { getWorkspaceRole, requireProjectAccess, requireWorkspaceAccess } from '../../lib/access';
-import { conflict, notFound, validationError, withUniqueConflict } from '../../lib/errors';
+import {
+  conflict,
+  forbidden,
+  notFound,
+  validationError,
+  withUniqueConflict,
+} from '../../lib/errors';
 import { buildPageMeta, type Page } from '../../lib/pagination';
-import { hasMinRole } from '../../lib/permissions';
+import { canPerformWorkspaceAction, hasMinRole } from '../../lib/permissions';
 import { notify } from '../notifications/notifications.service';
 import * as repo from './projects.repository';
 import type { CategoryRow, ProjectMemberView, ProjectRow } from './projects.types';
@@ -31,13 +38,21 @@ async function assertCategoryInWorkspace(
   }
 }
 
+/** Making a project public shows it to everyone on Begin, so a project manager is not enough. */
+function assertCanPublish(role: WorkspaceRole): void {
+  if (!canPerformWorkspaceAction(role, 'projects:publish')) {
+    throw forbidden('Only workspace owners and admins can make a project public');
+  }
+}
+
 export async function createProject(
   db: Database,
   userId: string,
   workspaceId: string,
   input: CreateProjectInput,
 ): Promise<ProjectRow> {
-  await requireWorkspaceAccess(db, workspaceId, userId, 'projects:create');
+  const role = await requireWorkspaceAccess(db, workspaceId, userId, 'projects:create');
+  if (input.visibility === 'public') assertCanPublish(role);
   await assertCategoryInWorkspace(db, workspaceId, input.categoryId);
   return withUniqueConflict(NAME_TAKEN, () =>
     db.transaction((tx) =>
@@ -76,7 +91,10 @@ export async function updateProject(
   projectId: string,
   input: UpdateProjectInput,
 ): Promise<ProjectRow> {
-  const { project } = await requireProjectAccess(db, projectId, userId, 'manage');
+  const { project, access } = await requireProjectAccess(db, projectId, userId, 'manage');
+  if (input.visibility === 'public' && project.visibility !== 'public') {
+    assertCanPublish(access.workspaceRole);
+  }
   await assertCategoryInWorkspace(db, project.workspaceId, input.categoryId);
   const row = await withUniqueConflict(NAME_TAKEN, () => repo.update(db, projectId, input));
   if (!row) throw notFound('Project');

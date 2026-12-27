@@ -6,10 +6,15 @@
   "scripts": {
     "dev": "react-router dev",
     "build": "react-router build",
-    "start": "react-router-serve ./build/server/index.js",
+    "build:preview": "CLOUDFLARE_ENV=preview react-router build",
+    "build:prod": "CLOUDFLARE_ENV=production react-router build",
+    "preview": "vite preview",
+    "deploy:preview": "pnpm build:preview && wrangler deploy",
+    "deploy:prod": "pnpm build:prod && wrangler deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareBindings",
     "typegen": "react-router typegen",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "lint": "react-router typegen && eslint .",
+    "lint:fix": "react-router typegen && eslint . --fix",
     "typecheck": "react-router typegen && tsc --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
@@ -24,8 +29,6 @@
     "@begin/validators": "workspace:*",
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@fontsource-variable/inter": "^5.3.2",
-    "@react-router/node": "^8.5.5",
-    "@react-router/serve": "^8.5.5",
     "@tanstack/react-query": "^5.108.9",
     "better-auth": "^1.7.31",
     "gsap": "^3.15.1",
@@ -43,6 +46,7 @@
     "@begin/eslint-config": "workspace:*",
     "@begin/server": "workspace:*",
     "@begin/typescript-config": "workspace:*",
+    "@cloudflare/vite-plugin": "^1.72.4",
     "@hono/node-server": "^2.1.13",
     "@libsql/client": "^0.18.0",
     "@playwright/test": "^1.66.1",
@@ -61,6 +65,7 @@
     "tsx": "^4.23.16",
     "typescript": "~6.0.3",
     "vite": "^8.4.5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

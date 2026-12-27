@@ -4,7 +4,7 @@ import { cx } from '~/lib/cx';
 import { FAQ, FAQ_TABS, SAY } from './content';
 import { Folk } from './folk';
 import { RevealTitle } from './RevealTitle';
-import l from './landing.module.css';
+import l from './Landing.module.css';
 import s from './faq.module.css';
 
 /** FAQ: tabs plus an accordion, one answer open at a time (DESIGN.md §5.8). */

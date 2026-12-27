@@ -11,7 +11,7 @@ import { BOARD_SLOTS, BOARD_START, SAY, TRAY, type BoardAsk, type PinnedNote } f
 import { Folk } from './folk';
 import { animate, EASE_POP, isWide, motion, stride } from './motion';
 import { RevealTitle } from './RevealTitle';
-import l from './landing.module.css';
+import l from './Landing.module.css';
 import s from './board.module.css';
 
 interface Drag {

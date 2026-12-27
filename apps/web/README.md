@@ -1,6 +1,8 @@
 # @begin/web
 
-The Begin web app: React 19 server-rendered with React Router 8 (framework mode) on Vite.
+The Begin web app: React 19 server-rendered with React Router 8 (framework mode) on Vite,
+running as a Cloudflare Worker (`workers/app.ts`, `wrangler.jsonc`, `@cloudflare/vite-plugin`).
+SSR runs in workerd in development, preview and production alike.
 Visual source of truth: `assest/Screen Recording 2026-12-23 at 9.20.50 PM.mov`, documented in
 [`docs/design-reference.md`](../../docs/design-reference.md). API mapping and missing APIs:
 [`docs/frontend-integration.md`](../../docs/frontend-integration.md).
@@ -18,12 +20,19 @@ pnpm dev:api:local
 pnpm dev:web
 ```
 
-To use a real API instead (`wrangler dev` or a deployed Worker), set `API_URL` for the web server
-and set the API's `BETTER_AUTH_URL` to the web origin and `CORS_ORIGINS` to include it (see
-`.env.example`). Google and GitHub sign-in work once the API has the provider credentials;
-without them the buttons say the option is not set up.
+To use a different API (another port, or a deployed Worker), set `API_URL` in
+`apps/web/.dev.vars` (see `.dev.vars.example`), and set the API's `BETTER_AUTH_URL` to the web
+origin and `CORS_ORIGINS` to include it (see the root `.env.example`). Google and GitHub sign-in
+work once the API has the provider credentials; without them the buttons say the option is not
+set up.
 
-Production: `pnpm --filter @begin/web build`, then `API_URL=… pnpm --filter @begin/web start`.
+Configuration arrives per request as Worker bindings (`WebEnv` in `src/lib/server/env.server.ts`,
+handed to the app through `webEnvContext`); nothing reads `process.env`. In production, SSR reaches
+the API over the `API` service binding.
+
+Built Worker locally: `pnpm --filter @begin/web build && pnpm --filter @begin/web preview`.
+Deploy: `pnpm deploy:web` (production) or `pnpm deploy:preview`; see
+[`CLOUDFLARE_DEPLOYMENT.md`](../../CLOUDFLARE_DEPLOYMENT.md).
 
 ## Layout
 

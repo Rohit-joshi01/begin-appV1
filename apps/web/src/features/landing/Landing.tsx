@@ -7,7 +7,7 @@ import { Faq } from './Faq';
 import { FolkFace } from './folk';
 import { GlassNav } from './GlassNav';
 import { HeroPick } from './HeroPick';
-import s from './landing.module.css';
+import s from './Landing.module.css';
 import { LostAsk } from './LostAsk';
 import { Matchmaker } from './Matchmaker';
 import { animate, followEyes, motion, reducedMotion } from './motion';

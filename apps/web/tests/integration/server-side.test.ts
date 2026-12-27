@@ -1,19 +1,22 @@
 /** Server-only code paths: the no-JavaScript auth form action and the route middleware. */
 import { RouterContextProvider } from 'react-router';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { servicesContext, sessionContext } from '~/app/context';
+import { servicesContext, sessionContext, webEnvContext } from '~/app/context';
 import { redirectIfSignedIn, requireSession, servicesMiddleware } from '~/app/middleware.server';
 import { authAction } from '~/features/auth/auth.server';
-import { resetWebConfig } from '~/lib/server/env.server';
+import type { WebEnv } from '~/lib/server/env.server';
 import { startBackend, type Backend } from './support/backend';
 
 const API = 'http://api.test';
+/** What the routes pass to authAction: the API origin and how to reach it. */
+const viaNetwork = {
+  apiUrl: API,
+  fetchApi: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
+};
 let backend: Backend;
 
 beforeAll(async () => {
   backend = await startBackend();
-  vi.stubEnv('API_URL', API);
-  resetWebConfig();
   vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
     const req = new Request(input, init);
     const url = new URL(req.url);
@@ -30,8 +33,6 @@ beforeAll(async () => {
 
 afterAll(() => {
   vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-  resetWebConfig();
   backend.cleanup();
 });
 
@@ -51,7 +52,12 @@ function asResponse(result: unknown): Response {
 describe('authAction (form posts before JavaScript loads)', () => {
   it('returns field errors without calling the API', async () => {
     const res = asResponse(
-      await authAction(post({ name: '', email: 'bad', password: 'x' }), API, 'signup', '/app'),
+      await authAction(
+        post({ name: '', email: 'bad', password: 'x' }),
+        viaNetwork,
+        'signup',
+        '/app',
+      ),
     );
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({
@@ -64,7 +70,7 @@ describe('authAction (form posts before JavaScript loads)', () => {
     const res = asResponse(
       await authAction(
         post({ name: 'Form Person', email: 'form@campus.test', password: 'long-password' }),
-        API,
+        viaNetwork,
         'signup',
         '/app',
       ),
@@ -78,7 +84,7 @@ describe('authAction (form posts before JavaScript loads)', () => {
     const ok = asResponse(
       await authAction(
         post({ email: 'form@campus.test', password: 'long-password' }),
-        API,
+        viaNetwork,
         'login',
         '/app/people',
       ),
@@ -87,7 +93,7 @@ describe('authAction (form posts before JavaScript loads)', () => {
     const bad = asResponse(
       await authAction(
         post({ email: 'form@campus.test', password: 'wrong-password' }),
-        API,
+        viaNetwork,
         'login',
         '/app',
       ),
@@ -100,7 +106,7 @@ describe('authAction (form posts before JavaScript loads)', () => {
     const res = asResponse(
       await authAction(
         post({ email: 'a@b.co', password: 'x' }),
-        'http://down.test',
+        { ...viaNetwork, apiUrl: 'http://down.test' },
         'login',
         '/app',
       ),
@@ -111,9 +117,16 @@ describe('authAction (form posts before JavaScript loads)', () => {
 });
 
 describe('middleware', () => {
-  async function run(url: string, cookie: string | undefined, guard?: typeof requireSession) {
+  async function run(
+    url: string,
+    cookie: string | undefined,
+    guard?: typeof requireSession,
+    env: WebEnv = { API_URL: API },
+    headers: Record<string, string> = {},
+  ) {
     const context = new RouterContextProvider();
-    const request = new Request(url, cookie ? { headers: { cookie } } : {});
+    context.set(webEnvContext, env);
+    const request = new Request(url, { headers: { ...headers, ...(cookie ? { cookie } : {}) } });
     const args = {
       request,
       context,
@@ -157,5 +170,40 @@ describe('middleware', () => {
   it('lets visitors see the login page', async () => {
     const { thrown } = await run('http://web.test/login', undefined, redirectIfSignedIn);
     expect(thrown).toBeNull();
+  });
+
+  it('reaches the API through the service binding when the Worker has one', async () => {
+    const { user } = await backend.user('Bound Worker');
+    const seen: Request[] = [];
+    const binding = {
+      fetch: (request: Request) => {
+        seen.push(request);
+        return fetch(request);
+      },
+    };
+    const ok = await run(
+      'http://web.test/app',
+      user.cookie,
+      requireSession,
+      { API: binding, API_URL: API },
+      { 'cf-connecting-ip': '203.0.113.7' },
+    );
+    expect(ok.thrown).toBeNull();
+    expect(ok.context.get(sessionContext).user.id).toBe(user.id);
+    expect(seen.map((r) => new URL(r.url).pathname)).toEqual(['/api/auth/get-session']);
+    // The API rate-limits by visitor address, so SSR calls carry the visitor's, not the Worker's.
+    expect(seen[0]?.headers.get('cf-connecting-ip')).toBe('203.0.113.7');
+  });
+
+  it('keeps each request on its own bindings', async () => {
+    const a = await run('http://web.test/login', undefined, undefined, {
+      API_URL: 'https://a.test',
+    });
+    const b = await run('http://web.test/login', undefined, undefined, {
+      API_URL: 'https://b.test',
+    });
+    expect(a.context.get(servicesContext).apiUrl).toBe('https://a.test');
+    expect(b.context.get(servicesContext).apiUrl).toBe('https://b.test');
+    expect(b.context.get(servicesContext).realtimeUrl).toBe('wss://b.test/api/v1/realtime');
   });
 });

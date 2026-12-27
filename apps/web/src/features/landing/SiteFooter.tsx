@@ -5,7 +5,7 @@ import type { Who } from './cast';
 import { useCompanion } from './companion';
 import { Folk, rigFor } from './folk';
 import { EASE_POP, legPose, motion, reducedMotion, stride } from './motion';
-import l from './landing.module.css';
+import l from './Landing.module.css';
 import s from './footer.module.css';
 
 const COLUMNS: { title: string; links: [string, string][] }[] = [

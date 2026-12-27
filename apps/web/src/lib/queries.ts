@@ -1,8 +1,9 @@
-import { queryOptions } from '@tanstack/react-query';
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import { fetchMe, fetchMyProfile } from '~/features/profile/api';
 import { fetchPeople, fetchPerson } from '~/features/people/api';
 import { fetchNotifications } from '~/features/requests/api';
 import { fetchVentures } from '~/features/ventures/api';
+import { fetchPublicVenture, fetchPublicVentures } from '~/features/ventures/public-ventures';
 import type { ApiClient } from './api';
 import { qk } from './query-keys';
 
@@ -20,6 +21,15 @@ export const queries = {
     queryOptions({ queryKey: qk.person(userId), queryFn: () => fetchPerson(api, userId) }),
   ventures: (api: ApiClient) =>
     queryOptions({ queryKey: qk.ventures, queryFn: () => fetchVentures(api) }),
+  publicVentures: (api: ApiClient, q = '') =>
+    infiniteQueryOptions({
+      queryKey: qk.publicVentures(q),
+      queryFn: ({ pageParam }) => fetchPublicVentures(api, q, pageParam),
+      initialPageParam: 1,
+      getNextPageParam: ({ meta }) => (meta.page < meta.totalPages ? meta.page + 1 : undefined),
+    }),
+  publicVenture: (api: ApiClient, id: string) =>
+    queryOptions({ queryKey: qk.publicVenture(id), queryFn: () => fetchPublicVenture(api, id) }),
   notifications: (api: ApiClient) =>
     queryOptions({
       queryKey: qk.notifications,

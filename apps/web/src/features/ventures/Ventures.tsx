@@ -13,6 +13,7 @@ import { TextField } from '~/components/ui/Field';
 import { ReadMore } from '~/components/ui/ReadMore';
 import { Segmented } from '~/components/ui/Segmented';
 import { StageProgress } from '~/components/ui/StageProgress';
+import { Toggle } from '~/components/ui/Toggle';
 import { useSessionUser } from '~/hooks/useSessionUser';
 import { describeError } from '~/lib/api-error';
 import { cx } from '~/lib/cx';
@@ -20,7 +21,9 @@ import { queries } from '~/lib/queries';
 import { qk } from '~/lib/query-keys';
 import { STAGES } from '~/lib/venture-format';
 import { useUi } from '~/stores/StoresProvider';
-import { addToPage, inviteToVenture, isOpen, setStage, type Venture } from './api';
+import { addToPage, inviteToVenture, isOpen, setPublic, setStage, type Venture } from './api';
+import { Explore } from './Explore';
+import { EXPLORE_SHARES } from './public-ventures';
 import story from './story.module.css';
 import styles from './Ventures.module.css';
 
@@ -30,6 +33,42 @@ function openCount(v: Venture) {
 }
 
 export function Ventures() {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'explore' ? 'explore' : 'yours';
+  return (
+    <div className={md.page}>
+      <PageHeader
+        title="Ventures"
+        subtitle={
+          tab === 'explore'
+            ? 'What other teams on Begin are building.'
+            : 'What you and your teams are working on.'
+        }
+        action={
+          <ButtonLink to="/app/ventures/new" icon={<Plus size={18} />}>
+            Start a venture
+          </ButtonLink>
+        }
+      />
+      <Segmented
+        label="Which ventures"
+        hideLabel
+        className={styles.tabs}
+        value={tab}
+        onChange={(next) => {
+          setParams(next === 'explore' ? { tab: next } : {}, { preventScrollReset: true });
+        }}
+        options={[
+          { value: 'yours', label: 'Your ventures' },
+          { value: 'explore', label: 'Explore' },
+        ]}
+      />
+      {tab === 'explore' ? <Explore /> : <YourVentures />}
+    </div>
+  );
+}
+
+function YourVentures() {
   const api = useApi();
   const [params, setParams] = useSearchParams();
   const ventures = useQuery(queries.ventures(api));
@@ -46,16 +85,7 @@ export function Ventures() {
   }
 
   return (
-    <div className={cx(md.page, selected ? md.hasSelection : md.noSelection)}>
-      <PageHeader
-        title="Ventures"
-        subtitle="What you and your teams are working on."
-        action={
-          <ButtonLink to="/app/ventures/new" icon={<Plus size={18} />}>
-            Start a venture
-          </ButtonLink>
-        }
-      />
+    <div className={selected ? md.hasSelection : md.noSelection}>
       {ventures.isPending ? (
         <LoadingRows rows={3} label="Loading ventures" />
       ) : ventures.isError ? (
@@ -63,7 +93,13 @@ export function Ventures() {
       ) : list.length === 0 ? (
         <EmptyState
           title="No ventures yet"
-          body="Start one and it gets a page with its stage, the problem, your idea and open calls. Ventures you are invited to show up here once you accept."
+          body={
+            <>
+              Start one and it gets a page with its stage, the problem, your idea and open calls.
+              Ventures you are invited to show up here once you accept. Or{' '}
+              <Link to="/app/ventures?tab=explore">see what others are building</Link>.
+            </>
+          }
           action={<ButtonLink to="/app/ventures/new">Start a venture</ButtonLink>}
           illustration={<Character hair="ponytail" prop="clipboard" width={120} height={160} />}
         />
@@ -84,7 +120,10 @@ export function Ventures() {
                   <span className={md.itemText}>
                     <span className={md.itemTitle}>{v.name}</span>
                     <span className={md.itemMeta}>{STAGES[v.stageIndex]}</span>
-                    <span className={md.itemMeta}>{openCount(v)}</span>
+                    <span className={md.itemMeta}>
+                      {openCount(v)}
+                      {v.isPublic && ' · On Explore'}
+                    </span>
                   </span>
                 </button>
               </li>
@@ -127,7 +166,26 @@ function VentureDetail({ venture, onBack }: { venture: Venture; onBack: () => vo
     mutationFn: (index: number) => setStage(api, venture, index),
     onSuccess: async (_, index) => {
       toast(`${venture.name} is now at ${STAGES[index]}.`);
-      await qc.invalidateQueries({ queryKey: qk.ventures });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: qk.ventures }),
+        qc.invalidateQueries({ queryKey: qk.publicVenturesAll }),
+      ]);
+    },
+    onError: (error) => toast(describeError(error), 'error'),
+  });
+
+  const visibility = useMutation({
+    mutationFn: (isPublic: boolean) => setPublic(api, venture, isPublic),
+    onSuccess: async (_, isPublic) => {
+      toast(
+        isPublic
+          ? `${venture.name} is on Explore now.`
+          : `${venture.name} is off Explore. Only your team can see it.`,
+      );
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: qk.ventures }),
+        qc.invalidateQueries({ queryKey: qk.publicVenturesAll }),
+      ]);
     },
     onError: (error) => toast(describeError(error), 'error'),
   });
@@ -255,6 +313,29 @@ function VentureDetail({ venture, onBack }: { venture: Venture; onBack: () => vo
           })}
         </ul>
         {canManage && <InviteForm venture={venture} />}
+      </section>
+
+      <section className={styles.block} aria-labelledby="who-sees">
+        <h3 id="who-sees" className={md.factLabel}>
+          Who can see it
+        </h3>
+        {canManage ? (
+          <Toggle
+            label="Show on Explore"
+            description={EXPLORE_SHARES}
+            checked={venture.isPublic}
+            disabled={visibility.isPending}
+            onChange={(on) => {
+              visibility.mutate(on);
+            }}
+          />
+        ) : (
+          <p className={styles.muted}>
+            {venture.isPublic
+              ? 'It is on Explore, so everyone on Begin can see its page.'
+              : 'Only your team. An owner or admin can put it on Explore.'}
+          </p>
+        )}
       </section>
     </article>
   );

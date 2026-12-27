@@ -11,7 +11,7 @@ import { RINGS, SAY, STOPS, type Stop } from './content';
 import { Folk } from './folk';
 import { animate, motion, SCRUB, stride } from './motion';
 import { RevealTitle } from './RevealTitle';
-import l from './landing.module.css';
+import l from './Landing.module.css';
 import s from './walk.module.css';
 
 const DRAWINGS: Record<Exclude<Stop['drawing'], 'city'>, string> = {

@@ -109,7 +109,7 @@ export function OpenCalls() {
           title="No open calls yet"
           body={
             list.length === 0
-              ? 'Open calls are asks posted on ventures. Start a venture, then post what you need help with. Asks from other teams will show here once Begin can list them across campus.'
+              ? 'Open calls are asks posted on ventures. Start a venture, then post what you need help with. To help another team, look at the ventures on Explore.'
               : 'Your ventures have no open asks. Post one and it shows up here for your team.'
           }
           action={

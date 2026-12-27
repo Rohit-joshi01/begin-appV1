@@ -10,8 +10,9 @@ if (typeof window !== 'undefined') {
   await import('@testing-library/jest-dom/vitest');
   const { cleanup, configure } = await import('@testing-library/react');
   // Screens talk to the real in-process API (password hashing, SQL). The default 1 s wait is
-  // too tight when the server and web suites share the CPU in `pnpm check`; assertions are
-  // unchanged, the tests just wait longer before giving up.
+  // too tight on a busy machine; assertions are unchanged, the tests just wait longer before
+  // giving up. The root test scripts also run the server and web suites one after the other
+  // (--concurrency=1): each already uses every core, and together they time out.
   configure({ asyncUtilTimeout: 5000 });
   afterEach(() => {
     cleanup();
