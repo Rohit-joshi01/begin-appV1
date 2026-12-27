@@ -9,8 +9,11 @@ import { requireSession } from '../middleware.server';
 import { ignore } from '../prefetch.server';
 import { createQueryClient } from '../providers/QueryProvider';
 import type { Route } from './+types/app-layout';
+import { stayWithinApp } from '../revalidate';
 
 export const middleware: Route.MiddlewareFunction[] = [requireSession];
+
+export const shouldRevalidate = stayWithinApp;
 
 export async function loader({ context }: Route.LoaderArgs) {
   const session = context.get(sessionContext);

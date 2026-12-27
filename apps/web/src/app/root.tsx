@@ -16,6 +16,7 @@ import { servicesMiddleware } from './middleware.server';
 import { ApiProvider } from './providers/ApiProvider';
 import { QueryProvider } from './providers/QueryProvider';
 import { ErrorScreen } from './layouts/ErrorScreen';
+import { stayWithinApp } from './revalidate';
 
 export const middleware: Route.MiddlewareFunction[] = [servicesMiddleware];
 
@@ -28,6 +29,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       : null,
   };
 }
+
+export const shouldRevalidate = stayWithinApp;
 
 export const links: Route.LinksFunction = () => [
   { rel: 'icon', href: '/brand/favicon.svg', type: 'image/svg+xml' },
