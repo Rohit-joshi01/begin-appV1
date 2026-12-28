@@ -9,6 +9,7 @@ export * from './milestones';
 export * from './notifications';
 export * from './people';
 export * from './profiles';
+export * from './saved';
 export * from './projects';
 export * from './tasks';
 export * from './users';

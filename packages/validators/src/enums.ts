@@ -110,3 +110,7 @@ export type ReportReason = (typeof REPORT_REASONS)[number];
 
 export const CONNECTION_STATUSES = ['pending', 'accepted', 'declined'] as const;
 export type ConnectionStatus = (typeof CONNECTION_STATUSES)[number];
+
+/** What a person can save: a venture (its project) or an ask (open call, a task). */
+export const SAVED_KINDS = ['venture', 'ask'] as const;
+export type SavedKind = (typeof SAVED_KINDS)[number];
