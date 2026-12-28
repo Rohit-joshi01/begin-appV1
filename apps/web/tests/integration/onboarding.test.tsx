@@ -2,7 +2,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Onboarding } from '~/features/onboarding/Onboarding';
+import { afterOnboarding, Onboarding, parseStart } from '~/features/onboarding/Onboarding';
 import { fetchMyProfile } from '~/features/profile/api';
 import { startBackend, type Backend } from './support/backend';
 import { renderScreen } from './support/render';
@@ -32,6 +32,45 @@ async function openPageStep(name: string) {
 }
 
 const college = () => screen.getByRole('combobox', { name: 'College' });
+
+describe('How are you starting?', () => {
+  it('sends only "I have an idea" on to Start a venture', () => {
+    expect(afterOnboarding('idea')).toBe('/app/ventures/new');
+    expect(afterOnboarding('join')).toBe('/app');
+    expect(afterOnboarding('both')).toBe('/app');
+    expect(parseStart('join')).toBe('join');
+    expect(parseStart('venture')).toBeNull();
+    expect(parseStart(null)).toBeNull();
+  });
+
+  it('opens on the second step with the choice the first step sent before the app loaded', async () => {
+    const { user, api } = await backend.user('Url Starter');
+    const me = { id: user.id, name: user.name, email: user.email };
+    renderScreen(
+      <Onboarding user={{ id: me.id, name: me.name }} profile={null} initialStart="join" />,
+      { api, user: me, path: '/app/onboarding' },
+    );
+    expect(await screen.findByRole('heading', { name: 'Make your page' })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('radio', { name: /I want to join a team/ })).toBeChecked();
+  });
+
+  it('picks with the keyboard like any radio group', async () => {
+    const { user, api } = await backend.user('Key Picker');
+    const me = { id: user.id, name: user.name, email: user.email };
+    renderScreen(<Onboarding user={{ id: me.id, name: me.name }} profile={null} />, {
+      api,
+      user: me,
+      path: '/app/onboarding',
+    });
+    const ui = userEvent.setup();
+    const idea = await screen.findByRole('radio', { name: /I have an idea/ });
+    expect(idea).toBeChecked();
+    await ui.click(idea);
+    await ui.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: /I want to join a team/ })).toBeChecked();
+  });
+});
 
 describe('Make your page', () => {
   it('will not finish until every required field is filled in', async () => {
