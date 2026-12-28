@@ -26,6 +26,10 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
+  /** Turns on email verification. Without it nobody is asked for a code. */
+  RESEND_API_KEY?: string;
+  /** Sender of Begin's emails, e.g. `Begin <noreply@getbegin.me>`, on a domain verified in Resend. */
+  EMAIL_FROM?: string;
   AUTH_RATE_LIMITER?: RateLimiter;
   /** Per-user limit for discovery searches and social actions (wrangler.jsonc). */
   DISCOVERY_RATE_LIMITER?: RateLimiter;
@@ -55,11 +59,21 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: optionalSecret,
   GITHUB_CLIENT_ID: optionalSecret,
   GITHUB_CLIENT_SECRET: optionalSecret,
+  RESEND_API_KEY: optionalSecret,
+  EMAIL_FROM: optionalSecret,
 });
+
+/** Resend's shared test sender. It only delivers to the Resend account's own address. */
+const TEST_SENDER = 'Begin <onboarding@resend.dev>';
 
 export interface OAuthConfig {
   clientId: string;
   clientSecret: string;
+}
+
+export interface EmailConfig {
+  apiKey: string;
+  from: string;
 }
 
 export interface AppConfig {
@@ -71,6 +85,7 @@ export interface AppConfig {
     github: OAuthConfig | undefined;
   };
   corsOrigins: string[];
+  email: EmailConfig | undefined;
 }
 
 export class EnvValidationError extends Error {
@@ -109,5 +124,8 @@ export function loadConfig(env: Env): AppConfig {
       github: oauth(e.GITHUB_CLIENT_ID, e.GITHUB_CLIENT_SECRET),
     },
     corsOrigins: parseCorsOrigins(e.CORS_ORIGINS),
+    email: e.RESEND_API_KEY
+      ? { apiKey: e.RESEND_API_KEY, from: e.EMAIL_FROM ?? TEST_SENDER }
+      : undefined,
   };
 }

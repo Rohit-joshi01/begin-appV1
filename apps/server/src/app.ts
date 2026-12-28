@@ -5,11 +5,12 @@ import { defineMiddleware } from 'hono/handler';
 import { requestId } from 'hono/request-id';
 import { secureHeaders } from 'hono/secure-headers';
 import type { AppEnv } from './lib/context';
-import { contextMiddleware, type DatabaseFactory } from './middleware/context';
+import { contextMiddleware, type DatabaseFactory, type EmailFactory } from './middleware/context';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { apiRateLimit, userRateLimit } from './middleware/rate-limit';
 import { sameOrigin } from './middleware/same-origin';
 import { requireAuth, sessionMiddleware } from './middleware/session';
+import { requireVerifiedEmail } from './middleware/verified-email';
 import { authRouter } from './routes/auth';
 import { membershipsRouter } from './modules/memberships';
 import { milestonesRouter } from './modules/milestones';
@@ -21,6 +22,7 @@ import { tasksRouter } from './modules/tasks';
 import { usersRouter } from './modules/users';
 import { connectionsRouter } from './modules/connections';
 import { discoveryRouter } from './modules/discovery';
+import { emailVerificationRouter } from './modules/email-verification';
 import { messagingRouter } from './modules/messaging';
 import { placesRouter } from './modules/places';
 import { safetyRouter } from './modules/safety';
@@ -35,6 +37,13 @@ import { realtimeUpgrade } from './routes/realtime';
 
 export const API_PREFIX = '/api/v1';
 const PUBLIC_API_PATHS = [`${API_PREFIX}/health`, `${API_PREFIX}/openapi.json`];
+/** What an account may use before its email address is confirmed. */
+const UNVERIFIED_API_PATHS = [
+  ...PUBLIC_API_PATHS,
+  `${API_PREFIX}/users/me`,
+  `${API_PREFIX}/users/me/email-verification`,
+  `${API_PREFIX}/users/me/email-verification/confirm`,
+];
 
 export interface CreateAppOptions {
   /** Overrides how the database client is created (used by tests for an isolated database). */
@@ -44,6 +53,8 @@ export interface CreateAppOptions {
    * the in-process hub locally and in tests. Without one, /api/v1/realtime answers 503.
    */
   createRealtime?: RealtimeFactory;
+  /** Overrides how emails are sent (used by tests). By default Resend, when it is set up. */
+  createEmail?: EmailFactory;
 }
 
 export function createApp(options: CreateAppOptions = {}) {
@@ -51,7 +62,10 @@ export function createApp(options: CreateAppOptions = {}) {
 
   app.use('*', requestId());
   app.use('*', secureHeaders());
-  app.use('/api/*', contextMiddleware(options.createDatabase, options.createRealtime));
+  app.use(
+    '/api/*',
+    contextMiddleware(options.createDatabase, options.createRealtime, options.createEmail),
+  );
   // CORS origins come from env bindings, so the middleware is built per request.
   app.use(
     '/api/*',
@@ -76,6 +90,8 @@ export function createApp(options: CreateAppOptions = {}) {
   // Per-user limits on every request, and tighter ones on writes (no-ops without the bindings).
   app.use(`${API_PREFIX}/*`, apiRateLimit);
 
+  app.use(`${API_PREFIX}/*`, requireVerifiedEmail(UNVERIFIED_API_PATHS));
+
   // Per-user limits on discovery searches and social actions (no-op without the binding).
   for (const group of [
     'discover',
@@ -98,6 +114,7 @@ export function createApp(options: CreateAppOptions = {}) {
   const routes = app
     .route(API_PREFIX, healthRouter)
     .route(API_PREFIX, usersRouter)
+    .route(API_PREFIX, emailVerificationRouter)
     .route(API_PREFIX, profilesRouter)
     .route(API_PREFIX, peopleRouter)
     .route(API_PREFIX, workspacesRouter)

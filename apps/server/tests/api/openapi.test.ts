@@ -19,6 +19,8 @@ describe('OpenAPI document', () => {
     for (const path of [
       '/api/v1/health',
       '/api/v1/users/me',
+      '/api/v1/users/me/email-verification',
+      '/api/v1/users/me/email-verification/confirm',
       '/api/v1/profiles/me',
       '/api/v1/people',
       '/api/v1/search/terms',

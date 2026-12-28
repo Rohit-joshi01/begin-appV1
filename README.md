@@ -71,15 +71,17 @@ in preview and production, plain values live in `apps/server/wrangler.jsonc` (`e
 Worker holds no secrets; its settings (`API_URL`, `REALTIME_URL`, the `API` service binding) are
 in `apps/web/wrangler.jsonc`, with local overrides in `apps/web/.dev.vars`.
 
-| Name                                        | Required | Notes                                                                                                    |
-| ------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------- |
-| `TURSO_DATABASE_URL`                        | yes      | `libsql://…`, `https://…` or `http://127.0.0.1:8080` locally                                             |
-| `TURSO_AUTH_TOKEN`                          | Turso    | Not needed for a local `turso dev` server                                                                |
-| `BETTER_AUTH_SECRET`                        | yes      | ≥ 32 random characters (`openssl rand -base64 32`)                                                       |
-| `BETTER_AUTH_URL`                           | yes      | Origin the browser uses (the web origin, which serves `/api/auth`); `https://` turns on `Secure` cookies |
-| `CORS_ORIGINS`                              | yes      | Comma-separated frontend origins                                                                         |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | optional | Google sign-in is enabled only when both are set                                                         |
-| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | optional | GitHub sign-in is enabled only when both are set                                                         |
+| Name                                        | Required | Notes                                                                                                                             |
+| ------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `TURSO_DATABASE_URL`                        | yes      | `libsql://…`, `https://…` or `http://127.0.0.1:8080` locally                                                                      |
+| `TURSO_AUTH_TOKEN`                          | Turso    | Not needed for a local `turso dev` server                                                                                         |
+| `BETTER_AUTH_SECRET`                        | yes      | ≥ 32 random characters (`openssl rand -base64 32`)                                                                                |
+| `BETTER_AUTH_URL`                           | yes      | Origin the browser uses (the web origin, which serves `/api/auth`); `https://` turns on `Secure` cookies                          |
+| `CORS_ORIGINS`                              | yes      | Comma-separated frontend origins                                                                                                  |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | optional | Google sign-in is enabled only when both are set                                                                                  |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | optional | GitHub sign-in is enabled only when both are set                                                                                  |
+| `RESEND_API_KEY`                            | optional | Turns on email verification: people confirm their address with a code sent through [Resend](https://resend.com)                   |
+| `EMAIL_FROM`                                | optional | Sender of those emails, on a domain verified in Resend. Default: Resend's test sender, which only reaches your own Resend address |
 
 OAuth callback URLs to register with the providers:
 `{BETTER_AUTH_URL}/api/auth/callback/google` and `{BETTER_AUTH_URL}/api/auth/callback/github`.

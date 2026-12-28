@@ -10,6 +10,7 @@ import {
   type TestHarness,
   type TestUser,
 } from '../../../../server/tests/helpers/app';
+import type { EmailSender } from '../../../../server/src/lib/email';
 import type { ApiClient } from '~/lib/api';
 
 export interface Backend {
@@ -20,8 +21,8 @@ export interface Backend {
   cleanup: () => void;
 }
 
-export async function startBackend(): Promise<Backend> {
-  const harness = await createTestHarness();
+export async function startBackend(sendEmail?: EmailSender): Promise<Backend> {
+  const harness = await createTestHarness(undefined, sendEmail);
   const clientFor = (cookie?: string): ApiClient => {
     const headers: Record<string, string> = { origin: TEST_ORIGIN };
     if (cookie) headers.cookie = cookie;

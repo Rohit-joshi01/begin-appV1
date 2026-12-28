@@ -34,6 +34,18 @@ describe('loadConfig', () => {
     ).toEqual({ clientId: 'id', clientSecret: 's' });
   });
 
+  it('sends email only with a Resend key, from the test sender unless told otherwise', () => {
+    expect(
+      loadConfig({ ...valid, RESEND_API_KEY: '', EMAIL_FROM: 'a@b.co' }).email,
+    ).toBeUndefined();
+    expect(loadConfig({ ...valid, RESEND_API_KEY: 'k', EMAIL_FROM: '' }).email).toEqual({
+      apiKey: 'k',
+      from: 'Begin <onboarding@resend.dev>',
+    });
+    const from = 'Begin <noreply@getbegin.me>';
+    expect(loadConfig({ ...valid, RESEND_API_KEY: 'k', EMAIL_FROM: from }).email?.from).toBe(from);
+  });
+
   it('treats an empty auth token as absent', () => {
     expect(loadConfig({ ...valid, TURSO_AUTH_TOKEN: '' }).database.authToken).toBeUndefined();
   });

@@ -3,6 +3,8 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 export const ERROR_CODES = [
   'UNAUTHORIZED',
   'FORBIDDEN',
+  'EMAIL_NOT_VERIFIED',
+  'EMAIL_NOT_SENT',
   'VALIDATION_ERROR',
   'RESOURCE_NOT_FOUND',
   'CONFLICT',

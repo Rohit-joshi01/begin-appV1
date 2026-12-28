@@ -5,7 +5,7 @@ import { fetchMyProfile } from '~/features/profile/api';
 import { queries } from '~/lib/queries';
 import { qk } from '~/lib/query-keys';
 import { servicesContext, sessionContext } from '../context';
-import { requireSession } from '../middleware.server';
+import { requireSession, verifyEmailFirst } from '../middleware.server';
 import { ignore } from '../prefetch.server';
 import { createQueryClient } from '../providers/QueryProvider';
 import type { Route } from './+types/app-layout';
@@ -15,13 +15,13 @@ export const middleware: Route.MiddlewareFunction[] = [requireSession];
 
 export const shouldRevalidate = stayWithinApp;
 
-export async function loader({ context }: Route.LoaderArgs) {
+export async function loader({ url, context }: Route.LoaderArgs) {
   const session = context.get(sessionContext);
   const { api, realtimeUrl } = context.get(servicesContext);
   // The two reads are independent, so they run together: one API round trip of waiting, not two.
   const qc = createQueryClient();
   const [profile] = await Promise.all([
-    fetchMyProfile(api),
+    fetchMyProfile(api).catch(verifyEmailFirst(url)),
     qc.query(queries.notifications(api)).catch(ignore),
   ]);
   if (!profile) throw redirect('/onboarding');

@@ -23,6 +23,11 @@ Every `/api/v1` route except `/health` and `/openapi.json` requires a session an
 `401 UNAUTHORIZED` without one. Browsers must send credentials (`credentials: 'include'`)
 from an origin listed in `CORS_ORIGINS`.
 
+When email is set up (`RESEND_API_KEY`), accounts whose address isn't confirmed get
+`403 EMAIL_NOT_VERIFIED` from everything except `/users/me` and `/users/me/email-verification`.
+A code has six digits, works for 10 minutes and allows 5 wrong tries. One can be sent per minute
+and 5 per hour; asking sooner answers `sent: false` with the seconds left in `resendIn`.
+
 ## Response format
 
 ```json
@@ -54,6 +59,8 @@ Errors:
 | `VALIDATION_ERROR`      | 415    | The body isn't `application/json`                                  |
 | `UNAUTHORIZED`          | 401    | No valid session                                                   |
 | `FORBIDDEN`             | 403    | Lacks permission, or a change sent from another website            |
+| `EMAIL_NOT_VERIFIED`    | 403    | The account's email address has to be confirmed first              |
+| `EMAIL_NOT_SENT`        | 502    | The email provider didn't accept the email; try again              |
 | `RESOURCE_NOT_FOUND`    | 404    | Missing, or not visible to the caller (no existence leak)          |
 | `CONFLICT`              | 409    | Duplicate, or the change would break an invariant (last owner)     |
 | `RATE_LIMITED`          | 429    | Too many sensitive requests from one IP, or requests from one user |
@@ -95,6 +102,13 @@ Paths below are relative to `/api/v1`. The table is generated from the OpenAPI d
 | GET    | `/users/me`       | Get the authenticated user          |
 | PATCH  | `/users/me`       | Update the authenticated user       |
 | GET    | `/users/{userId}` | Get public information about a user |
+
+### Email verification
+
+| Method | Path                                   | Description                                                     |
+| ------ | -------------------------------------- | --------------------------------------------------------------- |
+| POST   | `/users/me/email-verification`         | Email a code to the caller's own address (at most one a minute) |
+| POST   | `/users/me/email-verification/confirm` | Confirm the caller's address with the code from the email       |
 
 ### Profiles
 

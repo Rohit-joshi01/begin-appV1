@@ -97,6 +97,7 @@ const errorDescriptions = {
   404: 'Resource not found',
   409: 'Conflict',
   429: 'Rate limited',
+  502: 'The email could not be sent',
 } as const;
 type ErrorStatus = keyof typeof errorDescriptions;
 
