@@ -8,4 +8,5 @@ export * from './notifications';
 export * from './messaging';
 export * from './discovery';
 export * from './saved';
+export * from './likes';
 export * from './relations';

@@ -60,6 +60,7 @@ export const NOTIFICATION_TYPES = [
   'task_commented',
   'connection_request',
   'connection_accepted',
+  'post_liked',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
