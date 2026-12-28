@@ -85,7 +85,8 @@ test('find someone nearby with GPS, connect, accept and message', async ({ brows
   await ravi.page.goto('/app/people');
   await ravi.page.getByRole('radio', { name: 'Nearby' }).click();
   await ravi.page.getByRole('button', { name: 'Message' }).first().click();
-  await expect(ravi.page).toHaveURL(/\/app\/messages\?with=/);
+  // ?with=<person> is replaced by ?c=<conversation> as soon as the chat is open.
+  await expect(ravi.page).toHaveURL(/\/app\/messages\?(with|c)=/);
   await expect(ravi.page.getByRole('heading', { name: 'Asha Discover' })).toBeVisible();
 
   await asha.context.close();

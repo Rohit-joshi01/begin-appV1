@@ -35,7 +35,7 @@ import {
   updateDiscoveryPreferences,
   type SetupNeeded,
 } from './discovery';
-import { LocationDialog, type LocationTab } from './LocationDialog';
+import { LocationDialog } from './LocationDialog';
 import { PersonCard } from './PersonCard';
 import styles from './People.module.css';
 
@@ -123,7 +123,7 @@ export function People() {
   const toast = useUi((s) => s.toast);
   const saved = useLocal((s) => s.saved);
   const toggleSaved = useLocal((s) => s.toggleSaved);
-  const [dialog, setDialog] = useState<LocationTab | null>(null);
+  const [locating, setLocating] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
   const ventureOptions = [
@@ -163,7 +163,15 @@ export function People() {
   const more = rest.filter((m) => m.person.head.availability !== 'Open to join');
   const setup = setupNeeded(discovery.error);
   const where = locationSummary(location.data);
-  const hasLocation = Boolean(where);
+  // Campus, locality and city only work once one is saved, and people can no longer pick one here.
+  const area: Partial<Record<DiscoveryScope | 'auto', unknown>> = {
+    campus: location.data?.campus,
+    locality: location.data?.locality,
+    city: location.data?.city,
+  };
+  const scopeOptions = SCOPE_OPTIONS.filter(
+    (o) => !(o.value in area) || Boolean(area[o.value]) || o.value === state.scope,
+  );
   const radius = state.radiusKm ?? preferences.data?.radiusKm ?? 10;
   const showsRadius = state.scope === 'nearby' || meta?.scope === 'nearby';
 
@@ -326,27 +334,19 @@ export function People() {
                 )}
               </>
             ) : (
-              'Add your area to see who is around you.'
+              'Share your location to see who is around you.'
             )}
           </p>
           <div className={styles.whereActions}>
             <Button
               size="sm"
               variant="secondary"
+              icon={<LocateFixed size={16} aria-hidden="true" />}
               onClick={() => {
-                setDialog('gps');
+                setLocating(true);
               }}
             >
-              <LocateFixed size={16} aria-hidden="true" /> Use my location
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setDialog('manual');
-              }}
-            >
-              {hasLocation ? 'Change area' : 'Choose on a list'}
+              Use my location
             </Button>
           </div>
         </div>
@@ -359,7 +359,7 @@ export function People() {
             onChange={(scope) => {
               state.setDiscovery({ scope });
             }}
-            options={SCOPE_OPTIONS}
+            options={scopeOptions}
             className={styles.scopes}
           />
           {showsRadius && (
@@ -447,10 +447,7 @@ export function People() {
           need={setup.need}
           message={setup.message}
           onLocate={() => {
-            setDialog('gps');
-          }}
-          onChoose={() => {
-            setDialog('manual');
+            setLocating(true);
           }}
           onShareDistance={() => void shareDistance()}
           onEverywhere={() => {
@@ -614,13 +611,11 @@ export function People() {
           </aside>
         </section>
       )}
-      {dialog && (
+      {locating && (
         <LocationDialog
-          key={dialog}
           open
-          initialTab={dialog}
           onClose={() => {
-            setDialog(null);
+            setLocating(false);
           }}
         />
       )}
@@ -631,9 +626,9 @@ export function People() {
 const SETUP_TITLE: Record<SetupNeeded, string> = {
   location: 'Share where you are to see people nearby',
   visibility: 'Share your distance to see how far people are',
-  campus: 'Choose your campus',
-  locality: 'Choose your locality',
-  city: 'Choose your city',
+  campus: 'You have no campus saved',
+  locality: 'You have no locality saved',
+  city: 'You have no city saved',
 };
 
 /** Shown instead of results when the chosen scope needs something set up first. */
@@ -641,14 +636,12 @@ function SetupPrompt({
   need,
   message,
   onLocate,
-  onChoose,
   onShareDistance,
   onEverywhere,
 }: {
   need: SetupNeeded;
   message: string;
   onLocate: () => void;
-  onChoose: () => void;
   onShareDistance: () => void;
   onEverywhere: () => void;
 }) {
@@ -657,22 +650,18 @@ function SetupPrompt({
       <h2 id="setup-title" className={styles.sectionTitle}>
         {SETUP_TITLE[need]}
       </h2>
-      <p className={styles.muted}>{message}.</p>
+      {(need === 'location' || need === 'visibility') && <p className={styles.muted}>{message}.</p>}
       <p className={styles.muted}>
-        Others only ever see a rough distance like “about 3 km” or your campus name, never your
-        exact location.
+        Others only ever see a rough distance like “about 3 km”, never your exact location.
       </p>
       <div className={styles.whereActions}>
         {need === 'visibility' ? (
           <Button onClick={onShareDistance}>Share my approximate distance</Button>
         ) : need === 'location' ? (
-          <Button onClick={onLocate}>
-            <LocateFixed size={16} aria-hidden="true" /> Use my location
+          <Button icon={<LocateFixed size={16} aria-hidden="true" />} onClick={onLocate}>
+            Use my location
           </Button>
         ) : null}
-        <Button variant="secondary" onClick={onChoose}>
-          Choose on a list
-        </Button>
         <Button variant="ghost" onClick={onEverywhere}>
           Look everywhere instead
         </Button>

@@ -193,7 +193,6 @@ export function DiscoverySettings() {
       {editing && (
         <LocationDialog
           open
-          initialTab="manual"
           onClose={() => {
             setEditing(false);
           }}

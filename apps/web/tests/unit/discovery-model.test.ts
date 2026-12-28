@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import { countryOptions } from '~/features/people/LocationDialog';
 import {
   discoverQuery,
   distanceLabel,
@@ -173,16 +172,6 @@ describe('locationSummary', () => {
     expect(locationSummary(location({ coordinates: { latitude: 12.9, longitude: 77.6 } }))).toBe(
       'Your current area',
     );
-  });
-});
-
-describe('countryOptions', () => {
-  it('lists every country by name, sorted', () => {
-    const options = countryOptions();
-    expect(options.length).toBeGreaterThan(240);
-    expect(options).toContainEqual({ value: 'IN', label: 'India' });
-    const labels = options.map((o) => o.label);
-    expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b, 'en')));
   });
 });
 

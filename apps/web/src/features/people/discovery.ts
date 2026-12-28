@@ -1,10 +1,5 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
-import type {
-  DiscoveryScope,
-  DiscoverySort,
-  LocationVisibility,
-  PlaceKind,
-} from '@begin/validators';
+import type { DiscoveryScope, DiscoverySort, LocationVisibility } from '@begin/validators';
 import type { ApiClient } from '~/lib/api';
 import { ApiError, unwrap, unwrapCursorPage, unwrapWithMeta } from '~/lib/api-error';
 import { firstName } from '~/lib/character';
@@ -12,7 +7,6 @@ import { parseHeadline } from '~/lib/profile-format';
 import { qk } from '~/lib/query-keys';
 import type {
   BlockedPerson,
-  Campus,
   Connection,
   DiscoveredPerson,
   DiscoveryPreferences,
@@ -209,21 +203,6 @@ export function locationSummary(location: MyLocation | undefined): string | null
 // Places and campuses
 // ---------------------------------------------------------------------------------------
 
-export function searchPlaces(
-  api: ApiClient,
-  params: { kind: PlaceKind; countryCode?: string; parentId?: string; q?: string },
-): Promise<Place[]> {
-  const query: Record<string, string> = { kind: params.kind, limit: '20' };
-  if (params.countryCode) query.countryCode = params.countryCode;
-  if (params.parentId) query.parentId = params.parentId;
-  if (params.q?.trim()) query.q = params.q.trim();
-  return unwrap(
-    api.api.v1.places.$get({
-      query: query as Parameters<typeof api.api.v1.places.$get>[0]['query'],
-    }),
-  );
-}
-
 export function createPlace(
   api: ApiClient,
   body:
@@ -232,18 +211,6 @@ export function createPlace(
 ): Promise<Place> {
   const json = body as Parameters<typeof api.api.v1.places.$post>[0]['json'];
   return unwrap(api.api.v1.places.$post({ json }));
-}
-
-export function searchCampuses(
-  api: ApiClient,
-  params: { q?: string; cityId?: string; countryCode?: string; near?: boolean },
-): Promise<Campus[]> {
-  const query: Record<string, string> = { limit: '20' };
-  if (params.q?.trim()) query.q = params.q.trim();
-  if (params.cityId) query.cityId = params.cityId;
-  if (params.countryCode) query.countryCode = params.countryCode;
-  if (params.near) query.near = 'true';
-  return unwrap(api.api.v1.campuses.$get({ query }));
 }
 
 export function createCampus(api: ApiClient, body: { name: string; cityId: string }) {

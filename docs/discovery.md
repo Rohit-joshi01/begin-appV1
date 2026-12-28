@@ -8,19 +8,19 @@ without it, and nobody ever sees anyone else's exact position.
 This document covers the architecture, schema, search and ranking algorithms, API, privacy
 model, local development and scaling. Code lives in:
 
-| Area                   | Where                                                                                                                  |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Schemas and constants  | `packages/validators/src/discovery.ts`, `countries.ts`, `headline.ts`                                                  |
-| Tables                 | `packages/db/src/schema/discovery.ts`, migration `0002_discovery.sql`                                                  |
-| Geometry               | `apps/server/src/modules/discovery/geo.ts`                                                                             |
-| Ranking                | `apps/server/src/modules/discovery/ranking.ts`                                                                         |
-| Search and location    | `apps/server/src/modules/discovery/discovery.{repository,service,routes,controller}.ts`                                |
-| Places and campuses    | `apps/server/src/modules/places/`                                                                                      |
-| Blocks and reports     | `apps/server/src/modules/safety/`                                                                                      |
-| Connection requests    | `apps/server/src/modules/connections/`                                                                                 |
-| People page and dialog | `apps/web/src/features/people/{People,LocationDialog,PlacePicker,SafetyActions}.tsx`, `discovery.ts`, `geolocation.ts` |
-| Settings               | `apps/web/src/features/settings/DiscoverySettings.tsx`                                                                 |
-| Requests               | `apps/web/src/features/requests/ConnectionRequests.tsx`                                                                |
+| Area                   | Where                                                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Schemas and constants  | `packages/validators/src/discovery.ts`, `countries.ts`, `headline.ts`                                      |
+| Tables                 | `packages/db/src/schema/discovery.ts`, migration `0002_discovery.sql`                                      |
+| Geometry               | `apps/server/src/modules/discovery/geo.ts`                                                                 |
+| Ranking                | `apps/server/src/modules/discovery/ranking.ts`                                                             |
+| Search and location    | `apps/server/src/modules/discovery/discovery.{repository,service,routes,controller}.ts`                    |
+| Places and campuses    | `apps/server/src/modules/places/`                                                                          |
+| Blocks and reports     | `apps/server/src/modules/safety/`                                                                          |
+| Connection requests    | `apps/server/src/modules/connections/`                                                                     |
+| People page and dialog | `apps/web/src/features/people/{People,LocationDialog,SafetyActions}.tsx`, `discovery.ts`, `geolocation.ts` |
+| Settings               | `apps/web/src/features/settings/DiscoverySettings.tsx`                                                     |
+| Requests               | `apps/web/src/features/requests/ConnectionRequests.tsx`                                                    |
 
 ## Architecture
 
@@ -183,7 +183,8 @@ Public profiles stay at `GET /people/{userId}` and `GET /profiles/{username}`. B
     (coarse accuracy, 15 s timeout, a cached reading up to 5 minutes old is fine), with no
     `watchPosition`, no background tracking and no periodic refresh.
   - Denied, unavailable, timeout and unsupported each get their own message and can be
-    retried. The manual list is always offered.
+    retried. There is no list to choose an area from in the app; `PATCH /users/me/location`
+    still accepts one.
 - **Exact coordinates never leave the server**, except to their owner (`GET /users/me/location`).
   Others get `areaLabel` (campus, locality or city name) and a bucketed `approxDistanceKm`,
   and only if that person chose `distance` visibility.
@@ -235,7 +236,7 @@ fresh database starts empty: type a name and choose "Add “…”".
 | `apps/server/tests/api/discovery.test.ts`               | Auth, own location, manual places, rate limit, radius, campus/locality/city, ranking, pagination, opted-out, blocked, privacy, stale, missing coordinates, empty results |
 | `apps/server/tests/api/connections-places.test.ts`      | Places and campuses, connections lifecycle, blocks in profiles and messages                                                                                              |
 | `apps/web/tests/unit/discovery-model.test.ts`           | Query building, labels, reasons, 409 handling, geolocation permission states                                                                                             |
-| `apps/web/tests/integration/discovery-screens.test.tsx` | People, location dialog (manual and GPS), connections, Settings, against the real API                                                                                    |
+| `apps/web/tests/integration/discovery-screens.test.tsx` | People, location dialog (GPS), connections, Settings, against the real API                                                                                               |
 | `apps/web/tests/e2e/discovery.spec.ts`                  | Two browsers: GPS permission, Nearby, request, accept, message                                                                                                           |
 
 All of them use isolated, freshly migrated libSQL databases.
