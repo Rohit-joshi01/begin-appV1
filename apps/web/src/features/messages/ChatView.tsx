@@ -1,5 +1,5 @@
 import { MESSAGE_MAX_LENGTH } from '@begin/validators';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Send } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type SubmitEvent } from 'react';
 import { Link } from 'react-router';
@@ -7,10 +7,13 @@ import { useApi } from '~/app/providers/ApiProvider';
 import md from '~/components/shared/MasterDetail.module.css';
 import { PersonAvatar } from '~/components/shared/PersonAvatar';
 import { Button } from '~/components/ui/Button';
-import { LoadingRows, QueryError } from '~/components/ui/Feedback';
+import { LoadingRows, Notice, QueryError } from '~/components/ui/Feedback';
+import { describeError } from '~/lib/api-error';
+import { firstName } from '~/lib/character';
 import { cx } from '~/lib/cx';
 import { qk } from '~/lib/query-keys';
 import {
+  answerRequest,
   bubbleTime,
   conversationTitle,
   counterpart,
@@ -32,10 +35,13 @@ export function ChatView({
   conversation,
   meId,
   onBack,
+  onAnswered,
 }: {
   conversation: ConversationView;
   meId: string;
   onBack: () => void;
+  /** After the viewer accepts or declines this message request. */
+  onAnswered?: (conversation: ConversationView) => void;
 }) {
   const api = useApi();
   const rt = useRealtime();
@@ -214,8 +220,108 @@ export function ChatView({
         )}
       </div>
 
-      <Composer conversationId={id} disabled={status === 'unauthorized'} />
+      {(() => {
+        const step = requestStep(conversation, meId, stored, waiting.length > 0);
+        const name = firstName(other?.name ?? 'They');
+        if (step === 'loading') return null;
+        if (step === 'answer') {
+          return <RequestAnswer conversation={conversation} name={name} onAnswered={onAnswered} />;
+        }
+        if (step === 'waiting') {
+          return (
+            <p className={styles.requestNote} role="status">
+              Message request sent. You can send more once {name} accepts.
+            </p>
+          );
+        }
+        return (
+          <>
+            {step === 'first' && (
+              <p className={styles.requestHint}>
+                You and {name} aren&rsquo;t connected yet, so your first message goes as a request.
+                You can send more once {name} accepts.
+              </p>
+            )}
+            <Composer conversationId={id} disabled={status === 'unauthorized'} />
+          </>
+        );
+      })()}
     </section>
+  );
+}
+
+/**
+ * What the bottom of a chat offers. In a message request the first message is the request:
+ * its sender then waits, and the person it was sent to answers it before replying. Read from
+ * the messages themselves, so it changes the moment the first message is sent.
+ */
+function requestStep(
+  conversation: ConversationView,
+  meId: string,
+  stored: readonly MessageView[],
+  sending: boolean,
+): 'compose' | 'first' | 'waiting' | 'answer' | 'loading' {
+  if (conversation.type !== 'direct' || conversation.request.status === 'accepted') {
+    return 'compose';
+  }
+  if (sending || stored.some((m) => m.senderId === meId)) return 'waiting';
+  if (stored.some((m) => m.senderId && m.senderId !== meId)) return 'answer';
+  // No messages loaded yet could still mean "not loaded": only an empty, known chat is new.
+  return conversation.lastMessageAt ? 'loading' : 'first';
+}
+
+function RequestAnswer({
+  conversation,
+  name,
+  onAnswered,
+}: {
+  conversation: ConversationView;
+  name: string;
+  onAnswered?: (conversation: ConversationView) => void;
+}) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const answer = useMutation({
+    mutationFn: (verb: 'accept' | 'decline') => answerRequest(api, conversation.id, verb),
+    onSuccess: async (answered) => {
+      qc.setQueryData(qk.conversation(answered.id), answered);
+      await qc.invalidateQueries({ queryKey: qk.conversations });
+      onAnswered?.(answered);
+    },
+  });
+  return (
+    <div className={styles.requestBar} role="group" aria-label="Message request">
+      {answer.isError && (
+        <Notice tone="error" title="Couldn't answer the request">
+          {describeError(answer.error)}
+        </Notice>
+      )}
+      <p className={styles.requestText}>
+        {name} wants to message you. Accept to reply; the chat moves to Direct messages. If you
+        decline, {name} isn&rsquo;t told.
+      </p>
+      <div className={styles.requestActions}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            answer.mutate('decline');
+          }}
+          disabled={answer.isPending}
+        >
+          Decline
+        </Button>
+        <Button
+          onClick={() => {
+            answer.mutate('accept');
+          }}
+          loading={answer.isPending && answer.variables === 'accept'}
+          loadingLabel="Accepting"
+          disabled={answer.isPending}
+        >
+          Accept
+        </Button>
+      </div>
+    </div>
   );
 }
 

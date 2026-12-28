@@ -15,7 +15,9 @@ export const qk = {
   sentInvitations: ['invitations', 'sent'] as const,
   threads: ['threads'] as const,
   comments: (taskId: string) => ['comments', taskId] as const,
+  /** Accepted conversations (Direct). Its prefix also covers message requests below. */
   conversations: ['conversations'] as const,
+  conversationRequests: ['conversations', 'requests'] as const,
   conversation: (id: string) => ['conversation', id] as const,
   messages: (conversationId: string) => ['messages', conversationId] as const,
   myLocation: ['location', 'me'] as const,

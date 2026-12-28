@@ -192,7 +192,10 @@ export function applyServerEvent(qc: QueryClient, event: ServerEvent, ctx: Apply
         );
         qc.removeQueries({ queryKey: qk.messages(event.data.conversationId) });
       } else {
+        // Covers both lists (Direct and requests); a conversation opened on its own (one
+        // linked directly, or a request just accepted) refreshes too.
         void qc.invalidateQueries({ queryKey: qk.conversations });
+        void qc.invalidateQueries({ queryKey: qk.conversation(event.data.conversationId) });
       }
       return true;
     default:

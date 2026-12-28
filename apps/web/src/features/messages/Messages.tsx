@@ -1,48 +1,64 @@
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
+import { useApi } from '~/app/providers/ApiProvider';
 import md from '~/components/shared/MasterDetail.module.css';
 import { PageHeader } from '~/components/shared/PageHeader';
 import { Segmented } from '~/components/ui/Segmented';
+import { useSessionUser } from '~/hooks/useSessionUser';
+import { conversationsQuery, incomingRequestCount } from './conversations';
 import { DirectMessages } from './DirectMessages';
 import styles from './Messages.module.css';
 import { OpenCallThreads } from './OpenCallThreads';
 
-type Tab = 'direct' | 'threads';
+type Tab = 'direct' | 'requests' | 'threads';
 
-const TABS = [
-  { value: 'direct', label: 'Direct messages' },
-  { value: 'threads', label: 'Open call threads' },
-] as const;
+const SUBTITLES: Record<Tab, string> = {
+  direct: 'Talk one-to-one or in groups, live.',
+  requests:
+    "Messages from people you aren't connected with yet. Accept one to move it to Direct messages.",
+  threads: 'Talk with your teams about each open call.',
+};
 
-/** Messages: live direct and group conversations, and the comment threads on open calls. */
+/**
+ * Messages: live direct and group conversations, message requests from people you aren't
+ * connected with, and the comment threads on open calls.
+ */
 export function Messages() {
+  const api = useApi();
+  const me = useSessionUser();
   const [params, setParams] = useSearchParams();
   // `?thread=` links (from notifications) predate the tabs and still open the threads tab.
-  const tab: Tab = params.get('tab') === 'threads' || params.has('thread') ? 'threads' : 'direct';
+  const tab: Tab =
+    params.get('tab') === 'threads' || params.has('thread')
+      ? 'threads'
+      : params.get('tab') === 'requests'
+        ? 'requests'
+        : 'direct';
+  const requests = useInfiniteQuery(conversationsQuery(api, 'requests'));
+  const waiting = incomingRequestCount(requests.data?.pages, me.id);
+  const tabs = [
+    { value: 'direct', label: 'Direct messages' },
+    { value: 'requests', label: waiting > 0 ? `Requests (${String(waiting)})` : 'Requests' },
+    { value: 'threads', label: 'Open call threads' },
+  ] as const;
 
   return (
     <div className={md.page}>
-      <PageHeader
-        title="Messages"
-        subtitle={
-          tab === 'direct'
-            ? 'Talk one-to-one or in groups, live.'
-            : 'Talk with your teams about each open call.'
-        }
-      />
+      <PageHeader title="Messages" subtitle={SUBTITLES[tab]} />
       <Segmented
         label="Show"
         hideLabel
         className={styles.tabs}
-        options={TABS}
+        options={tabs}
         value={tab}
         onChange={(next) => {
-          setParams(next === 'threads' ? { tab: 'threads' } : {}, {
+          setParams(next === 'direct' ? {} : { tab: next }, {
             replace: true,
             preventScrollReset: true,
           });
         }}
       />
-      {tab === 'direct' ? <DirectMessages /> : <OpenCallThreads />}
+      {tab === 'threads' ? <OpenCallThreads /> : <DirectMessages key={tab} box={tab} />}
     </div>
   );
 }
