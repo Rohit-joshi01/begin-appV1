@@ -18,18 +18,15 @@
   min-width: 0;
 }
 
+/* The end of the form: it scrolls with the page, below the last card. */
 .bar {
-  position: sticky;
-  bottom: calc(var(--nav-clearance) - 16px);
-  z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 12px 12px 12px 24px;
+  padding: 16px 16px 16px 24px;
   border: 1px solid var(--color-line-strong);
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--color-paper);
-  box-shadow: 0 0 0 10px rgb(255 255 255 / 0.9);
 }
 
 .bar > span {
@@ -140,7 +137,7 @@
 
   .bar {
     flex-wrap: wrap;
-    padding: 12px;
+    padding: 16px;
   }
 
   .bar > span {

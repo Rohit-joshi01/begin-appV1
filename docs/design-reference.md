@@ -302,7 +302,7 @@ the page").
   Cards: About you (Name, College, Short bio up to 280 characters with 13/280, Year, Branch,
   Hours each week), What you bring (Skills, Interests), What you want (Looking for, Status),
   Links (LinkedIn, GitHub, Portfolio, Twitter), Past work ("A poster, a script or a half-built
-  page all count."; Title, Link, Add past work; "0 added"). A sticky save bar "Everything is
+  page all count."; Title, Link, Add past work; "0 added"). A save bar after the last card "Everything is
   saved." / "Save changes". Right: a completeness ring "90% · Your page is taking shape · Add one
   piece of past work", the preview card, and "Next steps" (Add one piece of past work, Add a
   link to your work).
