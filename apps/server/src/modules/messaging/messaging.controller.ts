@@ -1,12 +1,13 @@
 import type { RouteHandler } from '@hono/zod-openapi';
-import type { ServerEvent } from '@begin/validators';
-import { currentUser, type AppContext, type AppEnv } from '../../lib/context';
-import { describeForLog } from '../../lib/errors';
+import { announceAcceptedRequests, broadcast } from '../../lib/broadcast';
+import { currentUser, type AppEnv } from '../../lib/context';
 import { cursorPaged, ok } from '../../lib/openapi';
 import type {
+  acceptRequestRoute,
   addMembersRoute,
   createDirectRoute,
   createGroupRoute,
+  declineRequestRoute,
   getConversationRoute,
   listConversationsRoute,
   listMessagesRoute,
@@ -16,27 +17,6 @@ import type {
 } from './messaging.routes';
 import * as service from './messaging.service';
 
-/**
- * Pushes a change to connected clients after it was committed. A failed push does not undo
- * the write (clients resynchronise over REST when they reconnect), but it is always logged.
- */
-async function broadcast(c: AppContext, userIds: readonly string[], event: ServerEvent) {
-  if (userIds.length === 0) return;
-  try {
-    await c.var.realtime.publish(userIds, event);
-  } catch (error) {
-    console.error(
-      JSON.stringify({
-        level: 'error',
-        event: 'realtime.publish_failed',
-        type: event.type,
-        requestId: c.get('requestId'),
-        ...describeForLog(error),
-      }),
-    );
-  }
-}
-
 export const listConversations: RouteHandler<typeof listConversationsRoute, AppEnv> = async (c) => {
   const page = await service.listConversations(c.var.db, currentUser(c).id, c.req.valid('query'));
   return c.json(cursorPaged(page), 200);
@@ -44,20 +24,17 @@ export const listConversations: RouteHandler<typeof listConversationsRoute, AppE
 
 export const createDirect: RouteHandler<typeof createDirectRoute, AppEnv> = async (c) => {
   const { userId } = c.req.valid('json');
-  const { conversation, created } = await service.getOrCreateDirect(
-    c.var.db,
-    currentUser(c).id,
-    userId,
-  );
+  const me = currentUser(c).id;
+  const { conversation, created, accepted } = await service.getOrCreateDirect(c.var.db, me, userId);
+  const memberIds = conversation.members.map((m) => m.userId);
+  if (accepted) await announceAcceptedRequests(c, [{ id: conversation.id, memberIds }]);
   if (created) {
-    await broadcast(
-      c,
-      conversation.members.map((m) => m.userId),
-      {
-        type: 'conversation:updated',
-        data: { conversationId: conversation.id, reason: 'created' },
-      },
-    );
+    // A new message request stays with its sender until the first message is sent.
+    const told = conversation.request.status === 'accepted' ? memberIds : [me];
+    await broadcast(c, told, {
+      type: 'conversation:updated',
+      data: { conversationId: conversation.id, reason: 'created' },
+    });
     return c.json(ok(conversation), 201);
   }
   return c.json(ok(conversation), 200);
@@ -144,4 +121,27 @@ export const removeMember: RouteHandler<typeof removeMemberRoute, AppEnv> = asyn
 export const searchMessages: RouteHandler<typeof searchMessagesRoute, AppEnv> = async (c) => {
   const page = await service.searchMessages(c.var.db, currentUser(c).id, c.req.valid('query'));
   return c.json(cursorPaged(page), 200);
+};
+
+export const acceptRequest: RouteHandler<typeof acceptRequestRoute, AppEnv> = async (c) => {
+  const { conversationId } = c.req.valid('param');
+  const result = await service.answerRequest(c.var.db, currentUser(c).id, conversationId, 'accept');
+  if (result.changed) {
+    await announceAcceptedRequests(c, [{ id: conversationId, memberIds: result.memberIds }]);
+  }
+  return c.json(ok(result.conversation), 200);
+};
+
+export const declineRequest: RouteHandler<typeof declineRequestRoute, AppEnv> = async (c) => {
+  const me = currentUser(c).id;
+  const { conversationId } = c.req.valid('param');
+  const result = await service.answerRequest(c.var.db, me, conversationId, 'decline');
+  // Only the recipient's other tabs hear about it: the sender is not told.
+  if (result.changed) {
+    await broadcast(c, [me], {
+      type: 'conversation:updated',
+      data: { conversationId, reason: 'request_declined' },
+    });
+  }
+  return c.json(ok(result.conversation), 200);
 };

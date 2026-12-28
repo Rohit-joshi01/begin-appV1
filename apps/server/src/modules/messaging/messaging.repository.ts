@@ -1,12 +1,30 @@
 import {
+  connection,
   conversation,
   conversationMember,
   message,
   user,
   userProfile,
+  workspaceMember,
   type Executor,
 } from '@begin/db';
-import { and, asc, count, desc, eq, gt, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import type { ConversationBox, ConversationRequestStatus } from '@begin/validators';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
+import { alias } from 'drizzle-orm/sqlite-core';
 import type { Cursor } from '../../lib/cursor';
 import { containsText } from '../../lib/sql';
 import type {
@@ -96,7 +114,7 @@ export async function listMembers(
 export async function listConversationsForUser(
   db: Executor,
   userId: string,
-  opts: { cursor: Cursor | null; limit: number },
+  opts: { box: ConversationBox; cursor: Cursor | null; limit: number },
 ): Promise<ConversationListRow[]> {
   return db
     .select({
@@ -109,6 +127,7 @@ export async function listConversationsForUser(
     .where(
       and(
         eq(conversationMember.userId, userId),
+        opts.box === 'direct' ? eq(conversation.requestStatus, 'accepted') : inRequests(userId),
         opts.cursor
           ? or(
               lt(activityAt, opts.cursor.at),
@@ -119,6 +138,83 @@ export async function listConversationsForUser(
     )
     .orderBy(desc(activityAt), desc(conversation.id))
     .limit(opts.limit + 1);
+}
+
+/**
+ * Message requests the caller should see: ones they sent (pending, or declined without being
+ * told), and pending ones sent to them. A request appears only once its first message is sent,
+ * so opening a chat and leaving without writing sends nothing.
+ */
+function inRequests(userId: string) {
+  return and(
+    ne(conversation.requestStatus, 'accepted'),
+    isNotNull(conversation.lastMessageAt),
+    or(eq(conversation.requestedById, userId), eq(conversation.requestStatus, 'pending')),
+  );
+}
+
+export async function setRequest(
+  db: Executor,
+  conversationId: string,
+  values: { requestStatus: ConversationRequestStatus; requestedById: string | null },
+): Promise<void> {
+  await db
+    .update(conversation)
+    .set({ ...values, updatedAt: new Date() })
+    .where(eq(conversation.id, conversationId));
+}
+
+/**
+ * Accepts every message request among `directKeys` (people who just connected or joined the
+ * same venture). Returns the conversations that changed, with their members, for broadcast.
+ */
+export async function acceptRequestsByKey(
+  db: Executor,
+  directKeys: readonly string[],
+): Promise<{ id: string; memberIds: string[] }[]> {
+  if (directKeys.length === 0) return [];
+  const changed = await db
+    .update(conversation)
+    .set({ requestStatus: 'accepted', requestedById: null, updatedAt: new Date() })
+    .where(
+      and(
+        inArray(conversation.directKey, [...directKeys]),
+        ne(conversation.requestStatus, 'accepted'),
+      ),
+    )
+    .returning({ id: conversation.id, directKey: conversation.directKey });
+  return changed.map((c) => ({ id: c.id, memberIds: (c.directKey ?? '').split(':') }));
+}
+
+/** Whether two people have an accepted connection (`pairKey` as safety's `pairKeyFor`). */
+export async function areConnected(db: Executor, pairKey: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: connection.id })
+    .from(connection)
+    .where(and(eq(connection.pairKey, pairKey), eq(connection.status, 'accepted')))
+    .limit(1);
+  return Boolean(row);
+}
+
+/** Whether two people are on the same venture team (workspace). */
+export async function shareWorkspace(db: Executor, a: string, b: string): Promise<boolean> {
+  const other = alias(workspaceMember, 'other_member');
+  const [row] = await db
+    .select({ id: workspaceMember.id })
+    .from(workspaceMember)
+    .innerJoin(other, eq(other.workspaceId, workspaceMember.workspaceId))
+    .where(and(eq(workspaceMember.userId, a), eq(other.userId, b)))
+    .limit(1);
+  return Boolean(row);
+}
+
+/** Everyone else on a workspace, to accept message requests when someone joins it. */
+export async function workspaceMemberIds(db: Executor, workspaceId: string): Promise<string[]> {
+  const rows = await db
+    .select({ userId: workspaceMember.userId })
+    .from(workspaceMember)
+    .where(eq(workspaceMember.workspaceId, workspaceId));
+  return rows.map((r) => r.userId);
 }
 
 /** The newest message of each conversation, deleted ones included (shown as removed). */

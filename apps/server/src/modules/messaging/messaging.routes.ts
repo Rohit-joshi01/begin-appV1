@@ -99,6 +99,30 @@ export const markReadRoute = createRoute({
   },
 });
 
+export const acceptRequestRoute = createRoute({
+  method: 'post',
+  path: '/conversations/{conversationId}/accept',
+  tags,
+  summary: 'Accept a message request sent to you; it moves to Direct for both people',
+  request: { params: ConversationIdParamsSchema },
+  responses: {
+    200: jsonResponse(envelope(ConversationSchema), 'The accepted conversation'),
+    ...errorResponses(403, 404, 409),
+  },
+});
+
+export const declineRequestRoute = createRoute({
+  method: 'post',
+  path: '/conversations/{conversationId}/decline',
+  tags,
+  summary: 'Decline a message request sent to you; its sender is not told',
+  request: { params: ConversationIdParamsSchema },
+  responses: {
+    200: jsonResponse(envelope(ConversationSchema), 'The declined request'),
+    ...errorResponses(403, 404, 409),
+  },
+});
+
 export const addMembersRoute = createRoute({
   method: 'post',
   path: '/conversations/{conversationId}/members',
@@ -142,6 +166,8 @@ export const messagingRouter = createRouter()
   .openapi(getConversationRoute, controller.getConversation)
   .openapi(listMessagesRoute, controller.listMessages)
   .openapi(markReadRoute, controller.markRead)
+  .openapi(acceptRequestRoute, controller.acceptRequest)
+  .openapi(declineRequestRoute, controller.declineRequest)
   .openapi(addMembersRoute, controller.addMembers)
   .openapi(removeMemberRoute, controller.removeMember)
   .openapi(searchMessagesRoute, controller.searchMessages);

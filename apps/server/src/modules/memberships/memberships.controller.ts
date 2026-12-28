@@ -1,5 +1,6 @@
 import type { RouteHandler } from '@hono/zod-openapi';
-import { currentUser, type AppEnv } from '../../lib/context';
+import { announceAcceptedRequests } from '../../lib/broadcast';
+import { currentUser, type AppContext, type AppEnv } from '../../lib/context';
 import { deleted, ok } from '../../lib/openapi';
 import type {
   acceptInvitationRoute,
@@ -11,12 +12,23 @@ import type {
   revokeInvitationRoute,
   updateMemberRoleRoute,
 } from './memberships.routes';
+import { acceptRequestsBetween } from '../messaging/messaging.service';
+import { workspaceMemberIds } from '../messaging/messaging.repository';
 import * as service from './memberships.service';
 
 export const listMembers: RouteHandler<typeof listMembersRoute, AppEnv> = async (c) => {
   const { workspaceId } = c.req.valid('param');
   return c.json(ok(await service.listMembers(c.var.db, currentUser(c).id, workspaceId)), 200);
 };
+
+/**
+ * Teammates message each other directly: when someone joins a team, pending message requests
+ * between them and its members move to Direct.
+ */
+async function acceptTeamRequests(c: AppContext, userId: string, workspaceId: string) {
+  const team = await workspaceMemberIds(c.var.db, workspaceId);
+  await announceAcceptedRequests(c, await acceptRequestsBetween(c.var.db, userId, team));
+}
 
 export const addMember: RouteHandler<typeof addMemberRoute, AppEnv> = async (c) => {
   const { workspaceId } = c.req.valid('param');
@@ -26,6 +38,7 @@ export const addMember: RouteHandler<typeof addMemberRoute, AppEnv> = async (c) 
     workspaceId,
     c.req.valid('json'),
   );
+  await acceptTeamRequests(c, c.req.valid('json').userId, workspaceId);
   return c.json(ok(member), 201);
 };
 
@@ -72,5 +85,6 @@ export const revokeInvitation: RouteHandler<typeof revokeInvitationRoute, AppEnv
 export const acceptInvitation: RouteHandler<typeof acceptInvitationRoute, AppEnv> = async (c) => {
   const user = currentUser(c);
   const result = await service.acceptInvitation(c.var.db, user, c.req.valid('json').token);
+  await acceptTeamRequests(c, user.id, result.workspaceId);
   return c.json(ok(result), 200);
 };
