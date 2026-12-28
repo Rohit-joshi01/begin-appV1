@@ -8,7 +8,7 @@
 import { createTestHarness, extractCookie, type TestHarness, type TestUser } from '../helpers/app';
 import { REALTIME_CLOSE_CODES, REALTIME_MAX_FRAME_BYTES } from '@begin/validators';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { createPerson, openDirect } from '../helpers/fixtures';
+import { connect as connectPeople, createPerson, openDirect } from '../helpers/fixtures';
 import { startRealtimeServer, type RealtimeServer } from '../helpers/realtime-node';
 import { connect, UpgradeRejected, type TestSocket } from '../helpers/ws-client';
 
@@ -433,6 +433,9 @@ describe('delivery semantics', () => {
 
   it('pushes REST changes (new conversations, read receipts) to connected clients', async () => {
     const dave = await createPerson(h, 'Dave');
+    // Connected, so this is an ordinary conversation, announced to both at once (a message
+    // request is announced to its recipient only with its first message).
+    await connectPeople(h, carol, dave);
     const d = await client(dave);
     const c = await client(carol);
     const created = await api('/api/v1/conversations/direct', carol, { userId: dave.id });
