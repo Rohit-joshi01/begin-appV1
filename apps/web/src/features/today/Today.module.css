@@ -225,6 +225,12 @@
   cursor: pointer;
 }
 
+/* A venture row (Ventures to join) is a link: no underline but on the name, on hover. */
+a.meetPerson {
+  color: inherit;
+  text-decoration: none;
+}
+
 .meetText {
   display: flex;
   flex-direction: column;
