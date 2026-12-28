@@ -204,6 +204,23 @@ task was created), newest first. It is cursor-paginated (`cursor`, `limit` 1–5
 the venture summary, plus `openCall` for open-call posts. `venture.workspaceId` is set only on
 posts from the caller's own teams, which the client already shows as its own asks and updates.
 
+### Saved
+
+| Method | Path                       | Description                                 |
+| ------ | -------------------------- | ------------------------------------------- |
+| GET    | `/saved`                   | Posts the caller saved, newest save first   |
+| PUT    | `/saved`                   | Save a venture or an ask (`kind, targetId`) |
+| DELETE | `/saved/{kind}/{targetId}` | Remove a save                               |
+
+Saves belong to the account, so they follow a person across devices. `kind` is `venture`
+(`targetId` is the project id) or `ask` (the task id). Anything the caller can see may be saved:
+posts from their own teams, and public ventures and their open calls. Saving something they
+cannot see is a 404, and saving it twice keeps one save. The list (up to 200) re-checks every
+save and leaves out anything since deleted or hidden, and other teams' asks once they close.
+Each item carries the title, description, venture name and `open` for asks; `workspaceId` is set
+only on the caller's own teams' posts, so the client knows to open the team's own pages instead
+of Explore. Removing a save that does not exist succeeds.
+
 ### Tasks
 
 | Method | Path                                   | Description                                                 |
