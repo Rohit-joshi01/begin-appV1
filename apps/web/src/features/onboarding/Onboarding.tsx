@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { Logo } from '~/components/navigation/Logo';
 import { Character } from '~/components/illustrations/Character';
 import { Button } from '~/components/ui/Button';
@@ -18,6 +18,18 @@ import styles from './Onboarding.module.css';
 const STEPS = ['Your start', 'Your page', 'Your campus'] as const;
 
 type Start = NonNullable<ProfileExtras['start']>;
+
+const START_VALUES: readonly Start[] = ['idea', 'join', 'both'];
+
+/** A start choice from the URL (`?start=join`), or null for anything else. */
+export function parseStart(value: string | null): Start | null {
+  return START_VALUES.find((s) => s === value) ?? null;
+}
+
+/** Only "I have an idea" goes on to Start a venture; joining (or both) lands on Today. */
+export function afterOnboarding(start: Start): string {
+  return start === 'idea' ? '/app/ventures/new' : '/app';
+}
 
 const STARTS: { value: Start; title: string; body: string }[] = [
   {
@@ -56,14 +68,20 @@ function listOf(items: readonly string[]): string {
 export function Onboarding({
   user,
   profile,
+  initialStart = null,
 }: {
   user: { id: string; name: string };
   profile: Profile | null;
+  /** Chosen on the first step before the app loaded (the form sent `?start=`): skip to step 2. */
+  initialStart?: Start | null;
 }) {
   const extras = useExtras(user.id);
   const setExtras = useLocal((s) => s.setExtras);
-  const [step, setStep] = useState(0);
-  const [start, setStart] = useState<Start>(extras.start ?? 'idea');
+  const [step, setStep] = useState(initialStart ? 1 : 0);
+  const [start, setStart] = useState<Start>(initialStart ?? extras.start ?? 'idea');
+  // Once the person picks (here or before the app loaded), a choice saved on an earlier visit
+  // must not replace it when the device store loads.
+  const [picked, setPicked] = useState(initialStart !== null);
   const [draft, setDraft] = useState<ProfileDraft>(() => draftFromProfile(user, profile, extras));
   // Errors show once "Finish my page" was pressed, then update as fields are filled in.
   const [attempts, setAttempts] = useState(0);
@@ -90,7 +108,29 @@ export function Onboarding({
       hideYear: extras.hideYear,
       hideBranch: extras.hideBranch,
     }));
-    if (extras.start) setStart(extras.start);
+    if (extras.start && !picked) setStart(extras.start);
+  }
+
+  function pick(value: Start) {
+    setStart(value);
+    setPicked(true);
+  }
+
+  // A choice tapped before the app loaded lives only in the page; take it from there.
+  const choices = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const tapped = choices.current?.querySelector<HTMLInputElement>('input[name="start"]:checked');
+    const value = parseStart(tapped?.value ?? null);
+    if (value && value !== start) pick(value);
+    // Once, right after the app takes over the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function goOn(e: SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setExtras(user.id, { start });
+    setStep(1);
+    window.scrollTo({ top: 0 });
   }
 
   // After a blocked attempt, take the person to the first field that needs them.
@@ -104,12 +144,13 @@ export function Onboarding({
   function finish() {
     setAttempts((n) => n + 1);
     if (Object.keys(validateDraft(draft, { required: true })).length) return;
+    setExtras(user.id, { start });
     save.mutate(
       { draft, user, profile },
       {
         onSuccess: () => {
           setStep(2);
-          window.location.assign(start === 'idea' ? '/app/ventures/new' : '/app');
+          window.location.assign(afterOnboarding(start));
         },
       },
     );
@@ -137,38 +178,35 @@ export function Onboarding({
         <main className={styles.start}>
           <h1 className={styles.startTitle}>How are you starting?</h1>
           <p className={styles.muted}>This sets up your first page. You can change it later.</p>
-          <div role="radiogroup" aria-label="How are you starting?" className={styles.choices}>
-            {STARTS.map((s) => (
-              <button
-                key={s.value}
-                type="button"
-                role="radio"
-                aria-checked={start === s.value}
-                className={cx(styles.choice, start === s.value && styles.chosen)}
-                onClick={() => {
-                  setStart(s.value);
-                }}
-              >
-                <span className={styles.choiceArt}>
-                  <StartArt value={s.value} />
-                </span>
-                <span className={styles.choiceTitle}>{s.title}</span>
-                <span className={styles.choiceBody}>{s.body}</span>
-              </button>
-            ))}
-          </div>
-          <Button
-            block
-            size="lg"
-            className={styles.continue}
-            onClick={() => {
-              setExtras(user.id, { start });
-              setStep(1);
-              window.scrollTo({ top: 0 });
-            }}
-          >
-            Continue
-          </Button>
+          {/* A real form with real radios, so a tap (and Continue) made before the app loads on a
+              slow connection still counts: without the app, Continue sends ?start=… to the server. */}
+          <form ref={choices} method="get" onSubmit={goOn} className={styles.startForm}>
+            <fieldset className={styles.choices}>
+              <legend className="visually-hidden">How are you starting?</legend>
+              {STARTS.map((s) => (
+                <label key={s.value} className={styles.choice}>
+                  <input
+                    type="radio"
+                    name="start"
+                    value={s.value}
+                    className={styles.radio}
+                    checked={start === s.value}
+                    onChange={() => {
+                      pick(s.value);
+                    }}
+                  />
+                  <span className={styles.choiceArt}>
+                    <StartArt value={s.value} />
+                  </span>
+                  <span className={styles.choiceTitle}>{s.title}</span>
+                  <span className={styles.choiceBody}>{s.body}</span>
+                </label>
+              ))}
+            </fieldset>
+            <Button type="submit" block size="lg" className={styles.continue}>
+              Continue
+            </Button>
+          </form>
         </main>
       )}
 
