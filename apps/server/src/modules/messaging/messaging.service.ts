@@ -17,6 +17,7 @@ import {
 } from '@begin/validators';
 import { and, eq } from 'drizzle-orm';
 import { decodeCursor, toCursorPage, type CursorPage } from '../../lib/cursor';
+import { duplicateSince } from '../../lib/duplicates';
 import {
   AppError,
   conflict,
@@ -335,16 +336,20 @@ export async function createGroup(
 
   const id = crypto.randomUUID();
   const now = new Date();
-  await db.batch([
-    db.insert(conversation).values({
+  // Write transactions run one after the other, so the same request sent twice makes one.
+  await db.transaction(async (tx) => {
+    if (await repo.groupCreatedSince(tx, userId, input.name, duplicateSince())) {
+      throw conflict('You already made a group with this name a moment ago.');
+    }
+    await tx.insert(conversation).values({
       id,
       type: 'group',
       name: input.name,
       createdById: userId,
       createdAt: now,
       updatedAt: now,
-    }),
-    db.insert(conversationMember).values([
+    });
+    await tx.insert(conversationMember).values([
       { conversationId: id, userId, role: 'owner', joinedAt: now },
       ...others.map((other) => ({
         conversationId: id,
@@ -352,8 +357,8 @@ export async function createGroup(
         role: 'member' as const,
         joinedAt: now,
       })),
-    ]),
-  ]);
+    ]);
+  });
   return getConversation(db, userId, id);
 }
 

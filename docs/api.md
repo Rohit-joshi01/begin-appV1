@@ -51,8 +51,9 @@ Errors:
 | Code                    | Status | When                                                               |
 | ----------------------- | ------ | ------------------------------------------------------------------ |
 | `VALIDATION_ERROR`      | 400    | Invalid body, query, path parameter, or malformed JSON             |
+| `VALIDATION_ERROR`      | 415    | The body isn't `application/json`                                  |
 | `UNAUTHORIZED`          | 401    | No valid session                                                   |
-| `FORBIDDEN`             | 403    | Caller can see the resource but lacks permission                   |
+| `FORBIDDEN`             | 403    | Lacks permission, or a change sent from another website            |
 | `RESOURCE_NOT_FOUND`    | 404    | Missing, or not visible to the caller (no existence leak)          |
 | `CONFLICT`              | 409    | Duplicate, or the change would break an invariant (last owner)     |
 | `RATE_LIMITED`          | 429    | Too many sensitive requests from one IP, or requests from one user |

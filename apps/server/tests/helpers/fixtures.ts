@@ -52,7 +52,7 @@ export async function createTask(
   const res = await h.json(`/api/v1/projects/${projectId}/tasks`, {
     method: 'POST',
     cookie: actor.cookie,
-    body: { title: 'A task', ...body },
+    body: { title: `Task ${crypto.randomUUID().slice(0, 6)}`, ...body },
   });
   expect(res.status).toBe(201);
   return res.body.data.id as string;

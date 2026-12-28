@@ -9,7 +9,7 @@ import {
   type Executor,
 } from '@begin/db';
 import type { ListTasksQuery, TaskActivityType, TaskPriority, TaskStatus } from '@begin/validators';
-import { and, asc, count, desc, eq, exists, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, exists, gt, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { pageOffset } from '../../lib/pagination';
 import { containsText, insertionOrder } from '../../lib/sql';
 import type { TaskActivityRow, TaskAssigneeView, TaskCommentView, TaskRow } from './tasks.types';
@@ -29,6 +29,30 @@ export async function insert(db: Executor, values: TaskInsert): Promise<TaskRow>
   const [row] = await db.insert(task).values(values).returning();
   if (!row) throw new Error('Task insert returned no row');
   return row;
+}
+
+/** Whether this person already created the same task in the project after `since`. */
+export async function createdSince(
+  db: Executor,
+  values: Pick<TaskInsert, 'projectId' | 'title' | 'description' | 'createdById'>,
+  since: Date,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: task.id })
+    .from(task)
+    .where(
+      and(
+        eq(task.projectId, values.projectId),
+        eq(task.createdById, values.createdById),
+        eq(task.title, values.title),
+        values.description === null
+          ? isNull(task.description)
+          : eq(task.description, values.description),
+        gt(task.createdAt, since),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
 }
 
 const PRIORITY_RANK = sql`case ${task.priority} when 'urgent' then 4 when 'high' then 3 when 'medium' then 2 else 1 end`;

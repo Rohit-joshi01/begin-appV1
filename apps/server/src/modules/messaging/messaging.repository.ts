@@ -92,6 +92,30 @@ export async function findPerson(db: Executor, userId: string) {
   return row;
 }
 
+/** Whether this person already made a group with this name after `since`. */
+export async function groupCreatedSince(
+  db: Executor,
+  ownerId: string,
+  name: string,
+  since: Date,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: conversation.id })
+    .from(conversationMember)
+    .innerJoin(conversation, eq(conversation.id, conversationMember.conversationId))
+    .where(
+      and(
+        eq(conversationMember.userId, ownerId),
+        eq(conversation.type, 'group'),
+        eq(conversation.createdById, ownerId),
+        eq(conversation.name, name),
+        gt(conversation.createdAt, since),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
 export async function listMemberIds(db: Executor, conversationId: string): Promise<string[]> {
   const rows = await db
     .select({ userId: conversationMember.userId })

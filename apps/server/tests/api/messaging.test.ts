@@ -331,6 +331,24 @@ describe('groups and members', () => {
     expect(roles).toEqual({ [alice.id]: 'owner', [bob.id]: 'member', [carol.id]: 'member' });
   });
 
+  it('creates one group when the same request arrives several times', async () => {
+    const make = (who: TestUser, name: string) =>
+      h.json('/api/v1/conversations/groups', {
+        method: 'POST',
+        cookie: who.cookie,
+        body: { name, memberIds: [who.id === alice.id ? bob.id : alice.id] },
+      });
+    const atOnce = await Promise.all(Array.from({ length: 5 }, () => make(alice, 'Only once')));
+    expect(atOnce.map((r) => r.status).sort()).toEqual([201, 409, 409, 409, 409]);
+    expect((await make(alice, 'Another name')).status).toBe(201);
+    expect((await make(bob, 'Only once')).status).toBe(201);
+    await h.db
+      .update(conversation)
+      .set({ createdAt: new Date(Date.now() - 61_000) })
+      .where(eq(conversation.name, 'Only once'));
+    expect((await make(alice, 'Only once')).status).toBe(201);
+  });
+
   it('validates group input', async () => {
     const empty = await h.json('/api/v1/conversations/groups', {
       method: 'POST',

@@ -107,8 +107,12 @@ request re-reads roles from the database, role changes and removals apply immedi
   their own limits (see [realtime-messaging.md](realtime-messaging.md)).
 - The session token exists only in the `HttpOnly` cookie: `withoutSessionTokens` removes it from
   every JSON body Better Auth answers with.
-- Creating the same workspace (same person and name) or milestone (same project and title) twice
-  within a minute answers 409, so a double click or a retry makes one.
+- Creating the same thing twice within a minute answers 409, so a double click or a retry makes
+  one: a workspace or group chat (same person and name), a milestone (same project and title), or
+  a task (same person, project, title and description).
+- Changes (`POST`, `PUT`, `PATCH`, `DELETE`) to `/api/v1` from an origin that isn't in
+  `CORS_ORIGINS` get 403 (`middleware/same-origin.ts`), on top of the `SameSite=Lax` cookie. A
+  request without an `Origin` comes from a program, not a web page, and passes.
 - Validation messages are written for people (`lib/validation-messages.ts`); they never repeat
   types, patterns or accepted internal values.
 - Errors never include stack traces, SQL or constraint names.

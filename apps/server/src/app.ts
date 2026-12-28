@@ -8,6 +8,7 @@ import type { AppEnv } from './lib/context';
 import { contextMiddleware, type DatabaseFactory } from './middleware/context';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { apiRateLimit, userRateLimit } from './middleware/rate-limit';
+import { sameOrigin } from './middleware/same-origin';
 import { requireAuth, sessionMiddleware } from './middleware/session';
 import { authRouter } from './routes/auth';
 import { membershipsRouter } from './modules/memberships';
@@ -67,6 +68,8 @@ export function createApp(options: CreateAppOptions = {}) {
 
   app.route('/api/auth', authRouter);
 
+  // Better Auth checks origins itself; this covers the rest of the API.
+  app.use(`${API_PREFIX}/*`, sameOrigin);
   app.use(`${API_PREFIX}/*`, sessionMiddleware);
   app.use(`${API_PREFIX}/*`, requireAuth(PUBLIC_API_PATHS));
 

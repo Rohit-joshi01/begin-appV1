@@ -30,6 +30,9 @@ export const errorHandler: ErrorHandler<AppEnv> = (err, c) => {
     if (err.status === 401) return c.json(body('UNAUTHORIZED', 'Authentication required'), 401);
     if (err.status === 403) return c.json(body('FORBIDDEN', 'Forbidden'), 403);
     if (err.status === 404) return c.json(body('RESOURCE_NOT_FOUND', 'Not found'), 404);
+    if (err.status === 415) {
+      return c.json(body('VALIDATION_ERROR', 'Send the request body as application/json'), 415);
+    }
   }
   const constraint = getConstraintViolation(err);
   if (constraint === 'unique') {
