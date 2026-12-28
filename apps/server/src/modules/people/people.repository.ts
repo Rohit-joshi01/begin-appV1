@@ -1,33 +1,22 @@
 import { user, userInterest, userProfile, userSkill, type Executor } from '@begin/db';
-import { and, asc, count, eq, exists, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, exists, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { pageOffset } from '../../lib/pagination';
 import { containsText } from '../../lib/sql';
 import { notBlockedWith } from '../safety/safety.repository';
 import type { PeopleFilters, PersonSummary } from './people.types';
 
+type TagFilters = Pick<PeopleFilters, 'skills' | 'interests'>;
+
 /**
- * Searches public profiles. Each requested skill/interest must be present (AND semantics),
- * so adding filters narrows the result.
+ * Public profiles `viewerId` may see. Each requested skill/interest must be present (AND
+ * semantics), so adding filters narrows the result.
  */
-export async function searchPublicProfiles(
-  db: Executor,
-  viewerId: string,
-  filters: PeopleFilters,
-): Promise<{ items: PersonSummary[]; total: number }> {
+function visibleTo(db: Executor, viewerId: string, filters: TagFilters): SQL | undefined {
   const conditions: (SQL | undefined)[] = [
     eq(userProfile.isPublic, true),
     // Blocked people (either way) do not appear to each other.
     notBlockedWith(viewerId, userProfile.userId),
   ];
-  if (filters.q) {
-    conditions.push(
-      or(
-        containsText(user.name, filters.q),
-        containsText(userProfile.username, filters.q),
-        containsText(userProfile.headline, filters.q),
-      ),
-    );
-  }
   for (const name of filters.skills) {
     conditions.push(
       exists(
@@ -48,18 +37,28 @@ export async function searchPublicProfiles(
       ),
     );
   }
-  const where = and(...conditions);
+  return and(...conditions);
+}
 
+const personColumns = {
+  userId: userProfile.userId,
+  username: userProfile.username,
+  name: user.name,
+  image: user.image,
+  headline: userProfile.headline,
+  location: userProfile.location,
+};
+type PersonRow = Omit<PersonSummary, 'skills' | 'interests'>;
+
+export async function listPublicProfiles(
+  db: Executor,
+  viewerId: string,
+  filters: PeopleFilters,
+): Promise<{ items: PersonSummary[]; total: number }> {
+  const where = visibleTo(db, viewerId, filters);
   const [rows, [totalRow]] = await Promise.all([
     db
-      .select({
-        userId: userProfile.userId,
-        username: userProfile.username,
-        name: user.name,
-        image: user.image,
-        headline: userProfile.headline,
-        location: userProfile.location,
-      })
+      .select(personColumns)
       .from(userProfile)
       .innerJoin(user, eq(user.id, userProfile.userId))
       .where(where)
@@ -73,6 +72,60 @@ export async function searchPublicProfiles(
       .where(where),
   ]);
 
+  return { items: await withTags(db, rows), total: totalRow?.total ?? 0 };
+}
+
+/**
+ * What a search compares, for everyone `viewerId` may see, by name. Past `limit` people, those
+ * who contain `q` as typed come first, so they are never the ones left out.
+ */
+export function searchCandidates(
+  db: Executor,
+  viewerId: string,
+  q: string,
+  filters: TagFilters,
+  limit: number,
+) {
+  const asTyped = or(
+    containsText(user.name, q),
+    containsText(userProfile.username, q),
+    containsText(userProfile.headline, q),
+  );
+  const tags = (table: typeof userSkill | typeof userInterest) =>
+    sql<
+      string | null
+    >`(select group_concat(${table.name}, ', ') from ${table} where ${table.userId} = ${userProfile.userId})`;
+  return db
+    .select({
+      userId: userProfile.userId,
+      name: user.name,
+      username: userProfile.username,
+      headline: userProfile.headline,
+      bio: userProfile.bio,
+      location: userProfile.location,
+      skills: tags(userSkill),
+      interests: tags(userInterest),
+    })
+    .from(userProfile)
+    .innerJoin(user, eq(user.id, userProfile.userId))
+    .where(visibleTo(db, viewerId, filters))
+    .orderBy(desc(sql`coalesce(${asTyped}, 0)`), asc(user.name), asc(userProfile.userId))
+    .limit(limit);
+}
+
+/** These people, in the order of `ids`. */
+export async function findSummaries(db: Executor, ids: string[]): Promise<PersonSummary[]> {
+  if (ids.length === 0) return [];
+  const rows = await db
+    .select(personColumns)
+    .from(userProfile)
+    .innerJoin(user, eq(user.id, userProfile.userId))
+    .where(inArray(userProfile.userId, ids));
+  const people = new Map((await withTags(db, rows)).map((p) => [p.userId, p]));
+  return ids.flatMap((id) => people.get(id) ?? []);
+}
+
+async function withTags(db: Executor, rows: PersonRow[]): Promise<PersonSummary[]> {
   const ids = rows.map((r) => r.userId);
   const [skills, interests] =
     ids.length === 0
@@ -93,12 +146,9 @@ export async function searchPublicProfiles(
   const group = (list: { userId: string; name: string }[], id: string) =>
     list.filter((t) => t.userId === id).map((t) => t.name);
 
-  return {
-    items: rows.map((r) => ({
-      ...r,
-      skills: group(skills, r.userId),
-      interests: group(interests, r.userId),
-    })),
-    total: totalRow?.total ?? 0,
-  };
+  return rows.map((r) => ({
+    ...r,
+    skills: group(skills, r.userId),
+    interests: group(interests, r.userId),
+  }));
 }

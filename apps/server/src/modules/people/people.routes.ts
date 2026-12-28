@@ -18,7 +18,8 @@ export const searchPeopleRoute = createRoute({
   tags,
   summary: 'Browse and search public profiles',
   description:
-    '`q` matches name, username and headline. `skills` and `interests` are comma-separated; ' +
+    '`q` searches name, username, skills, interests, headline, bio and location, forgives typos ' +
+    'and puts the best match first. `skills` and `interests` are comma-separated; ' +
     'every listed value must be present on a profile.',
   request: { query: SearchPeopleQuery },
   responses: {

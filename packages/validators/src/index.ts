@@ -12,6 +12,7 @@ export * from './profiles';
 export * from './saved';
 export * from './projects';
 export * from './tasks';
+export * from './text-search';
 export * from './users';
 export * from './ventures';
 export * from './workspaces';

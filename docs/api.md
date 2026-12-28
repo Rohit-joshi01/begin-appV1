@@ -66,11 +66,16 @@ List endpoints accept `page` (≥ 1, default 1) and `pageSize` (1–100, default
 | -------------------------------------- | ------------------------------------------- | ------------------------------------------------- |
 | `GET /workspaces/{id}/projects` | `status`, `categoryId`, `q` (name/description) | `name`, `createdAt` (default), `updatedAt` |
 | `GET /projects/{id}/tasks` | `status`, `priority`, `assigneeId`, `q` (title) | `createdAt` (default), `updatedAt`, `dueDate`, `priority` |
-| `GET /people` | `q`, `skills`, `interests` (comma-separated, all must match) | name |
-| `GET /ventures` | `q` (name/description) | newest first |
+| `GET /people` | `q`, `skills`, `interests` (comma-separated, all must match) | name; best match first with `q` |
+| `GET /ventures` | `q` (name/description) | newest first; best match first with `q` |
 | `GET /notifications` | `unreadOnly=true` | newest first |
 
-Search (`q`) is a literal, case-insensitive substring match (`%` and `_` are not wildcards).
+Search (`q`) on `/people` and `/ventures` forgives typos, accents, unfinished words, other forms of a
+word and word order. The API reads what the caller may see (at most 2000 rows, those that contain
+`q` as typed first) and compares it with `searchByText` (`packages/validators/src/text-search.ts`),
+which has no word list: it counts the letters that differ. The web app uses the same function for
+your own ventures and asks. Everywhere else `q` is a literal, case-insensitive substring match (`%`
+and `_` are not wildcards).
 
 ## Endpoints
 

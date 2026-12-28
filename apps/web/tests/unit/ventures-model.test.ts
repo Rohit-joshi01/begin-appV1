@@ -101,6 +101,12 @@ describe('search', () => {
     expect(searchVentures([washr, bench], '  ')).toEqual([]);
   });
 
+  it('forgives typos and takes words in any order', () => {
+    expect(searchVentures([washr, bench], 'hostle').map((v) => v.id)).toEqual(['v1']);
+    expect(searchVentures([washr, bench], 'slots landry').map((v) => v.id)).toEqual(['v1']);
+    expect(searchAsks([washr, bench], 'sodler').map((a) => a.id)).toEqual(['b1']);
+  });
+
   it('matches only open asks', () => {
     expect(searchAsks([washr, bench], 'design').map((a) => a.id)).toEqual(['a1']);
     expect(searchAsks([washr, bench], 'figma').map((a) => a.id)).toEqual(['a1']);

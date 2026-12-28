@@ -10,7 +10,6 @@ export interface PersonSummary {
 }
 
 export interface PeopleFilters {
-  q?: string | undefined;
   skills: string[];
   interests: string[];
   page: number;

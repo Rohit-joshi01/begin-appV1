@@ -25,8 +25,8 @@ export const listVenturesRoute = createRoute({
   tags,
   summary: 'Browse and search public ventures',
   description:
-    'Projects whose visibility is `public`, newest first, for any signed-in user. `q` matches ' +
-    'name and description. `workspaceId` is set only when the caller is on the team.',
+    'Projects whose visibility is `public`, newest first, for any signed-in user. `q` ' +
+    'searches name and description, forgives typos and puts the best match first. `workspaceId` is set only when the caller is on the team.',
   request: { query: ListVenturesQuery },
   responses: {
     200: jsonResponse(pagedEnvelope(VentureSummarySchema), 'Public ventures'),

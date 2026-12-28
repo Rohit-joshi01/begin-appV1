@@ -55,7 +55,7 @@ browser ──/api/*──▶ web Worker proxy route (/api/auth, /api/v1 only) �
 | Requests               | `GET /notifications` (`workspace_invitation`), `GET /workspaces/:id/invitations`                                                                 | `POST /invitations/accept` (needs the code), `POST /notifications/:id/read` (Decline), `DELETE /workspaces/:id/invitations/:id` (Withdraw)                                                                |
 | Messages               | `GET /conversations?box=direct\|requests`, `GET /tasks/:id/comments`, `GET /notifications` (`task_commented`)                                    | `POST /conversations/direct`, `POST /conversations/:id/accept\|decline`, `POST /tasks/:id/comments`, `POST /notifications/:id/read`                                                                       |
 | Updates                | ventures + `GET /notifications`                                                                                                                  | `POST /notifications/:id/read`, `POST /notifications/read-all`                                                                                                                                            |
-| Search                 | `GET /people?q`; `GET /ventures?q`; the caller's own ventures and asks are filtered on the client                                                | —                                                                                                                                                                                                         |
+| Search                 | `GET /people?q`; `GET /ventures?q`; the caller's own ventures and asks are searched on the client                                                | —                                                                                                                                                                                                         |
 
 All `/…` paths above are under `/api/v1` unless they start with `/api/auth`.
 
@@ -135,9 +135,7 @@ The UI says plainly when one of these is reached; nothing pretends to succeed.
    `{workspaceId, invitationId}`; there is no venture name, inviter, or accept-by-id endpoint, so
    the invitee needs the code.
 6. **Profile fields**: branch, year, weekly hours, availability, looking for, privacy flags.
-7. **People search by skill text** — `q` matches name, username and headline; skills are an
-   exact-match filter.
-8. **Ask creators are not notified of comments** (only assignees are).
+7. **Ask creators are not notified of comments** (only assignees are).
 
 ## Tests that cover this
 
