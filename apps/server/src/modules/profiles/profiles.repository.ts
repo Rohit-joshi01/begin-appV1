@@ -1,5 +1,5 @@
 import { socialLink, user, userInterest, userProfile, userSkill, type Executor } from '@begin/db';
-import type { SocialPlatform } from '@begin/validators';
+import type { ProfileBanner, SocialPlatform } from '@begin/validators';
 import { and, asc, eq, getTableColumns, type SQL } from 'drizzle-orm';
 import { allowsIntros } from '../discovery/discovery.repository';
 import type { ProfileTag, ProfileView } from './profiles.types';
@@ -63,6 +63,7 @@ export async function insertProfile(
     bio: string | null;
     location: string | null;
     isPublic: boolean;
+    banner: ProfileBanner;
   },
 ): Promise<void> {
   await db.insert(userProfile).values(values);
@@ -77,6 +78,7 @@ export async function updateProfile(
     bio: string | null;
     location: string | null;
     isPublic: boolean;
+    banner: ProfileBanner;
   }>,
 ): Promise<boolean> {
   const rows = await db

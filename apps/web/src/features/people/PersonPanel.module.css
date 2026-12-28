@@ -1,8 +1,24 @@
 .header {
+  position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 18px;
   padding: 26px 64px 0 34px;
+}
+
+/* The person's chosen banner: a band behind the character; the name sits below it on white. */
+.banner {
+  position: absolute;
+  inset: 0 0 78px;
+  background: var(--color-surface);
+}
+
+.header > :not(.banner) {
+  position: relative;
+}
+
+.header > div:last-child {
+  padding-bottom: 14px;
 }
 
 .character {

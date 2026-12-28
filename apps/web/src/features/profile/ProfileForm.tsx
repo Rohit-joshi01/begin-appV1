@@ -6,6 +6,7 @@ import { cx } from '~/lib/cx';
 import { AVAILABILITY, type Availability } from '~/lib/profile-format';
 import { AllowIntrosToggle } from '../settings/AllowIntrosToggle';
 import type { ProfileDraft } from './api';
+import { BannerPicker } from './BannerPicker';
 import { CollegeField } from './CollegeField';
 import styles from './ProfileForm.module.css';
 
@@ -36,6 +37,24 @@ export function ProfileForm({
   const group = cx(styles.group, layout === 'cards' && styles.card);
   return (
     <div className={cx(styles.form, layout === 'cards' && styles.cards)}>
+      {/* Banner choice lives on My page only; onboarding keeps the default. */}
+      {layout === 'cards' && (
+        <section className={cx(group, styles.wide)} aria-labelledby="pf-banner">
+          <div className={styles.groupHead}>
+            <h2 id="pf-banner" className={styles.groupTitle}>
+              Banner
+            </h2>
+            <span className={styles.aside}>The colour behind you on your page</span>
+          </div>
+          <BannerPicker
+            value={draft.banner}
+            onChange={(banner) => {
+              set('banner', banner);
+            }}
+            labelledBy="pf-banner"
+          />
+        </section>
+      )}
       <section className={cx(group, styles.wide)} aria-labelledby="pf-about">
         <div className={styles.groupHead}>
           <h2 id="pf-about" className={styles.groupTitle}>

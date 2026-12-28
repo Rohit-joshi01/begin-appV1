@@ -486,6 +486,7 @@ export function People() {
                     key={m.person.userId}
                     match={m}
                     oneLiner={parseBio(fiveProfiles[i]?.data?.bio).about.split('\n')[0] || null}
+                    banner={fiveProfiles[i]?.data?.banner}
                     place={found ? placeLine(found) : null}
                     {...(found ? { why: reasonsLine(found) } : {})}
                     {...(primaryFor(m.person) ? { primary: primaryFor(m.person) } : {})}

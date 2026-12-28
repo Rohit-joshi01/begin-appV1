@@ -18,6 +18,23 @@ export const SOCIAL_PLATFORMS = [
 ] as const;
 export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
 
+/**
+ * Profile banners are picked from this fixed set of gradients; there is no upload. The first is
+ * the default for every profile. Colours live in the web app's tokens.css (`--<name>-start`, `-main`, `-end`).
+ */
+export const PROFILE_BANNERS = [
+  'coral',
+  'marigold',
+  'fern',
+  'lagoon',
+  'sky',
+  'iris',
+  'rose',
+  'slate',
+] as const;
+export type ProfileBanner = (typeof PROFILE_BANNERS)[number];
+export const DEFAULT_PROFILE_BANNER: ProfileBanner = 'coral';
+
 export const PROJECT_STATUSES = ['active', 'on_hold', 'completed', 'archived'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 

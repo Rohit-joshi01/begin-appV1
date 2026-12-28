@@ -1,5 +1,10 @@
 import type { Database } from '@begin/db';
-import type { CreateProfileInput, SocialLinkInput, UpdateProfileInput } from '@begin/validators';
+import {
+  DEFAULT_PROFILE_BANNER,
+  type CreateProfileInput,
+  type SocialLinkInput,
+  type UpdateProfileInput,
+} from '@begin/validators';
 import { conflict, notFound, withUniqueConflict } from '../../lib/errors';
 import { isBlockedEitherWay } from '../safety/safety.repository';
 import * as repo from './profiles.repository';
@@ -27,6 +32,7 @@ export async function createProfile(
       bio: input.bio ?? null,
       location: input.location ?? null,
       isPublic: input.isPublic ?? true,
+      banner: input.banner ?? DEFAULT_PROFILE_BANNER,
     }),
   );
   return getMyProfile(db, userId);
