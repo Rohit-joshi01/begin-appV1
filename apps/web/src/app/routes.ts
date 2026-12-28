@@ -5,6 +5,7 @@ export default [
   route('login', 'routes/login.tsx'),
   route('signup', 'routes/signup.tsx'),
   route('logout', 'routes/logout.ts'),
+  route('verify', 'routes/verify.tsx'),
   route('onboarding', 'routes/onboarding.tsx'),
   route('api/*', 'routes/api-proxy.ts'),
   ...prefix('app', [

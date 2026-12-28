@@ -1,5 +1,6 @@
 import { redirect, type MiddlewareFunction } from 'react-router';
 import { createServerApi } from '~/lib/api';
+import { ApiError } from '~/lib/api-error';
 import { loadWebConfig, withClientIp } from '~/lib/server/env.server';
 import { lookupSession, type SessionLookup } from '~/lib/server/session.server';
 import { servicesContext, sessionContext, webEnvContext } from './context';
@@ -52,6 +53,19 @@ export const requireSession: MiddlewareFunction<Response> = async ({ url, contex
   }
   context.set(sessionContext, session);
 };
+
+/**
+ * For a page's first API call: `.catch(verifyEmailFirst(url))` sends people whose email address
+ * isn't confirmed yet to enter their code, and back to this page afterwards.
+ */
+export const verifyEmailFirst =
+  (url: URL) =>
+  (error: unknown): never => {
+    if (error instanceof ApiError && error.isUnverified) {
+      throw redirect(`/verify?next=${encodeURIComponent(safeNext(url.pathname + url.search))}`);
+    }
+    throw error;
+  };
 
 /** Login and sign-up are for visitors; signed-in users go straight to the app. */
 export const redirectIfSignedIn: MiddlewareFunction<Response> = async ({ request, context }) => {

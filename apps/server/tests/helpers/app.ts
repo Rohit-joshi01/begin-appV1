@@ -1,4 +1,5 @@
 import type { Env } from '../../src/config/env';
+import type { EmailSender } from '../../src/lib/email';
 import { createApp } from '../../src/app';
 import { createInProcessRealtime } from '../../src/realtime/in-process';
 import { createTestDatabase, type TestDatabase } from './db';
@@ -28,8 +29,11 @@ export interface TestUser {
 
 export type TestHarness = Awaited<ReturnType<typeof createTestHarness>>;
 
-/** Full application wired to an isolated database, plus request/auth helpers. */
-export async function createTestHarness(env: Env = testEnv) {
+/**
+ * Full application wired to an isolated database, plus request/auth helpers. Email is off
+ * unless a test passes `sendEmail`; nothing is ever really sent.
+ */
+export async function createTestHarness(env: Env = testEnv, sendEmail: EmailSender | null = null) {
   const database: TestDatabase = await createTestDatabase();
   // Realtime runs in-process so REST changes are published to a real hub (no sockets here;
   // tests/api/realtime-ws.test.ts covers the WebSocket side).
@@ -37,6 +41,7 @@ export async function createTestHarness(env: Env = testEnv) {
   const app = createApp({
     createDatabase: () => database.db,
     createRealtime: () => realtime.backend,
+    createEmail: () => sendEmail,
   });
   let counter = 0;
 

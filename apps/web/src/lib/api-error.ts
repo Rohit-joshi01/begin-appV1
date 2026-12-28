@@ -5,6 +5,8 @@ export type ApiErrorCode =
   | 'VALIDATION_ERROR'
   | 'UNAUTHORIZED'
   | 'FORBIDDEN'
+  | 'EMAIL_NOT_VERIFIED'
+  | 'EMAIL_NOT_SENT'
   | 'RESOURCE_NOT_FOUND'
   | 'CONFLICT'
   | 'RATE_LIMITED'
@@ -39,6 +41,11 @@ export class ApiError extends Error {
   get isUnauthorized() {
     return this.code === 'UNAUTHORIZED';
   }
+
+  /** The account's email address has to be confirmed first (at /verify). */
+  get isUnverified() {
+    return this.code === 'EMAIL_NOT_VERIFIED';
+  }
 }
 
 /**
@@ -65,6 +72,8 @@ const KNOWN_CODES = new Set<string>([
   'VALIDATION_ERROR',
   'UNAUTHORIZED',
   'FORBIDDEN',
+  'EMAIL_NOT_VERIFIED',
+  'EMAIL_NOT_SENT',
   'RESOURCE_NOT_FOUND',
   'CONFLICT',
   'RATE_LIMITED',
@@ -177,6 +186,8 @@ export function describeError(error: unknown): string {
       case 'RESOURCE_NOT_FOUND':
         return "We couldn't find that. It may have been removed.";
       case 'CONFLICT':
+      case 'EMAIL_NOT_VERIFIED':
+      case 'EMAIL_NOT_SENT':
         return error.message;
       case 'RATE_LIMITED':
         return 'Too many tries. Wait a minute and try again.';

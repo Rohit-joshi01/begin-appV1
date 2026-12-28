@@ -4,29 +4,36 @@ import { Logo } from '~/components/navigation/Logo';
 import { RoundTableScene } from '~/components/illustrations/Scenes';
 import styles from './AuthLayout.module.css';
 
+export const authSwitchClass = styles.switchLink;
+
+export function AuthSwitchLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link to={to} className={authSwitchClass}>
+      {children}
+    </Link>
+  );
+}
+
 /** Split screen: the form on white, the coral "Your seat is waiting." panel on the right. */
 export function AuthLayout({
   children,
   switchPrompt,
-  switchLabel,
-  switchTo,
+  switchControl,
 }: {
   children: ReactNode;
   switchPrompt: string;
-  switchLabel: string;
-  switchTo: string;
+  /** The way out beside the prompt: an `AuthSwitchLink`, or a form with `authSwitchClass`. */
+  switchControl: ReactNode;
 }) {
   return (
     <div className={styles.page}>
       <div className={styles.formSide}>
         <header className={styles.header}>
           <Logo />
-          <p className={styles.switch}>
+          <div className={styles.switch}>
             <span>{switchPrompt}</span>
-            <Link to={switchTo} className={styles.switchLink}>
-              {switchLabel}
-            </Link>
-          </p>
+            {switchControl}
+          </div>
         </header>
         <main className={styles.main}>{children}</main>
       </div>

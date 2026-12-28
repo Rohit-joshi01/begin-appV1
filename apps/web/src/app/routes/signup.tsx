@@ -1,5 +1,5 @@
 import { AuthForm } from '~/features/auth/AuthForm';
-import { AuthLayout } from '~/features/auth/AuthLayout';
+import { AuthLayout, AuthSwitchLink } from '~/features/auth/AuthLayout';
 import { authAction } from '~/features/auth/auth.server';
 import { redirectIfSignedIn } from '../middleware.server';
 import { servicesContext } from '../context';
@@ -25,7 +25,10 @@ export function meta(): Route.MetaDescriptors {
 
 export default function SignUp({ loaderData, actionData }: Route.ComponentProps) {
   return (
-    <AuthLayout switchPrompt="Already on begin?" switchLabel="Log in" switchTo="/login">
+    <AuthLayout
+      switchPrompt="Already on begin?"
+      switchControl={<AuthSwitchLink to="/login">Log in</AuthSwitchLink>}
+    >
       <AuthForm
         mode="signup"
         next="/onboarding"

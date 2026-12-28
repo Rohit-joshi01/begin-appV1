@@ -1,6 +1,7 @@
 export * from './common';
 export * from './countries';
 export * from './discovery';
+export * from './email-verification';
 export * from './enums';
 export * from './headline';
 export * from './memberships';

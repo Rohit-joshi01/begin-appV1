@@ -13,7 +13,8 @@
   // Secrets are NOT stored here. Set them with `wrangler secret put <NAME>` in production,
   // and in the repository root .env for local development:
   //   TURSO_DATABASE_URL, TURSO_AUTH_TOKEN, BETTER_AUTH_SECRET,
-  //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET
+  //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET,
+  //   RESEND_API_KEY (turns on email verification)
   // Realtime messaging: one Durable Object holds every WebSocket so broadcasts reach all
   // connections (Worker isolates share no memory). See docs/realtime-messaging.md.
   "durable_objects": {
@@ -104,6 +105,8 @@
       "vars": {
         "BETTER_AUTH_URL": "https://getbegin.me",
         "CORS_ORIGINS": "https://getbegin.me",
+        // Sender of verification codes. getbegin.me must be a verified domain in Resend.
+        "EMAIL_FROM": "Begin <noreply@getbegin.me>",
       },
       "routes": [{ "pattern": "getbegin.me/api/*", "zone_name": "getbegin.me" }],
       "durable_objects": {

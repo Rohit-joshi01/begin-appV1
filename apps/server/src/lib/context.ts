@@ -3,6 +3,7 @@ import type { Database } from '@begin/db';
 import type { Context } from 'hono';
 import type { AppConfig, Env } from '../config/env';
 import type { RealtimeBackend } from '../realtime/types';
+import type { EmailSender } from './email';
 import { unauthorized } from './errors';
 
 export type CurrentUser = AuthSession['user'];
@@ -12,6 +13,8 @@ export interface AppVariables {
   db: Database;
   auth: Auth;
   realtime: RealtimeBackend;
+  /** Null when email isn't set up (no RESEND_API_KEY): then nobody is asked to verify. */
+  email: EmailSender | null;
   user: CurrentUser | null;
   session: AuthSession['session'] | null;
 }

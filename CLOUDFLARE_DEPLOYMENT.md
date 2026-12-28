@@ -130,25 +130,26 @@ npx wrangler secret put GOOGLE_CLIENT_ID     --env production
 npx wrangler secret put GOOGLE_CLIENT_SECRET --env production
 npx wrangler secret put GITHUB_CLIENT_ID     --env production   # optional: GitHub sign-in
 npx wrangler secret put GITHUB_CLIENT_SECRET --env production
+npx wrangler secret put RESEND_API_KEY       --env production   # last, once the domain is verified (section 5)
 ```
 
-To copy the values from the root `.env` instead, without displaying them, send only these seven
+To copy the values from the root `.env` instead, without displaying them, send only these eight
 names and skip empty ones. Never pass the whole `.env` to `secret bulk`: it also holds the
 localhost `BETTER_AUTH_URL` and `CORS_ORIGINS`, which must not reach production.
 
 ```bash
-grep -E '^(TURSO_DATABASE_URL|TURSO_AUTH_TOKEN|BETTER_AUTH_SECRET|GOOGLE_CLIENT_ID|GOOGLE_CLIENT_SECRET|GITHUB_CLIENT_ID|GITHUB_CLIENT_SECRET)=' ../../.env \
+grep -E '^(TURSO_DATABASE_URL|TURSO_AUTH_TOKEN|BETTER_AUTH_SECRET|GOOGLE_CLIENT_ID|GOOGLE_CLIENT_SECRET|GITHUB_CLIENT_ID|GITHUB_CLIENT_SECRET|RESEND_API_KEY)=' ../../.env \
   | grep -vE "^[A-Z_]+=(\"\"|'')?$" \
   | npx wrangler secret bulk --env production
 npx wrangler secret list --env production   # names only
 ```
 
-| Worker                    | Plain values (in `wrangler.jsonc`)                                                             | Secrets                                                                                   |
-| ------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `begin-server-production` | `BETTER_AUTH_URL=https://getbegin.me`, `CORS_ORIGINS=https://getbegin.me`                      | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BETTER_AUTH_SECRET`, `GOOGLE_*`, `GITHUB_*`    |
-| `begin-web-production`    | `API_URL=https://getbegin.me`, `REALTIME_URL=wss://getbegin.me/api/v1/realtime`, `API` binding | none                                                                                      |
-| `begin-server-preview`    | none                                                                                           | the production list, plus `BETTER_AUTH_URL` and `CORS_ORIGINS` (= the web preview origin) |
-| `begin-web-preview`       | `API` binding                                                                                  | `API_URL` (= its own workers.dev origin)                                                  |
+| Worker                    | Plain values (in `wrangler.jsonc`)                                                             | Secrets                                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `begin-server-production` | `BETTER_AUTH_URL=https://getbegin.me`, `CORS_ORIGINS=https://getbegin.me`, `EMAIL_FROM`        | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `BETTER_AUTH_SECRET`, `GOOGLE_*`, `GITHUB_*`, `RESEND_API_KEY` |
+| `begin-web-production`    | `API_URL=https://getbegin.me`, `REALTIME_URL=wss://getbegin.me/api/v1/realtime`, `API` binding | none                                                                                                     |
+| `begin-server-preview`    | none                                                                                           | the production list, plus `BETTER_AUTH_URL` and `CORS_ORIGINS` (= the web preview origin)                |
+| `begin-web-preview`       | `API` binding                                                                                  | `API_URL` (= its own workers.dev origin)                                                                 |
 
 Rules: never commit `.env` or `.dev.vars`, never paste secrets into `wrangler.jsonc`, and use
 different secrets in each environment. If a secret was ever shared in chat or a ticket, rotate
@@ -173,6 +174,18 @@ trusted origin for sign-in, CORS and the WebSocket `Origin` check.
 
 A provider is enabled only when both its client ID and secret are set on the API Worker.
 Otherwise its button says the option is not set up.
+
+**Email verification** ([Resend](https://resend.com)): with `RESEND_API_KEY` set, people who signed up
+with an email and password must enter a code we email them before they can use Begin, including
+those who already have an account. Google and GitHub accounts arrive confirmed.
+
+1. In Resend, add the domain `getbegin.me` (Domains → Add domain) and create the DNS records it
+   shows in Cloudflare. Wait until it says "Verified".
+2. Check `EMAIL_FROM` in `apps/server/wrangler.jsonc`: any address on that domain works.
+3. Create an API key with "Sending access" only, and set it as `RESEND_API_KEY`. Do this last: from
+   then on nobody unconfirmed gets in without an email, so sending has to work.
+
+To turn verification off again, delete the secret: `npx wrangler secret delete RESEND_API_KEY --env production`.
 
 ## 6. Local development and testing
 

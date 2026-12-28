@@ -34,15 +34,17 @@ let leaving = false;
 /**
  * Where to send someone whose session ended while on `location`, or null to stay. Pages opened
  * from the cache skip the server's session check, so an ended session shows up as a 401 from
- * a query instead: go to log in, as the server would have, and come back afterwards.
+ * a query instead: go to log in, as the server would have, and come back afterwards. The same
+ * goes for someone who still has to confirm their email address.
  */
 export function loginRedirect(
   error: Error,
   location: { pathname: string; search: string },
 ): string | null {
-  if (!(error instanceof ApiError) || !error.isUnauthorized) return null;
+  if (!(error instanceof ApiError) || !(error.isUnauthorized || error.isUnverified)) return null;
   if (!location.pathname.startsWith('/app')) return null;
-  return `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
+  const page = error.isUnverified ? '/verify' : '/login';
+  return `${page}?next=${encodeURIComponent(location.pathname + location.search)}`;
 }
 
 function onSessionEnded(error: Error) {
