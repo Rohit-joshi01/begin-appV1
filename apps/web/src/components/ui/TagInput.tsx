@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useId, useState, type KeyboardEvent } from 'react';
 import { cx } from '~/lib/cx';
+import { RequiredMark } from './Field';
 import fieldStyles from './Field.module.css';
 import styles from './TagInput.module.css';
 
@@ -14,6 +15,8 @@ export interface TagInputProps {
   className?: string;
   hint?: string;
   error?: string | undefined;
+  /** At least one tag is needed: marks the label and tells screen readers. */
+  required?: boolean;
 }
 
 /** Chips inside an input: Enter or comma adds, Backspace on an empty field removes the last. */
@@ -27,6 +30,7 @@ export function TagInput({
   className,
   hint,
   error,
+  required,
 }: TagInputProps) {
   const id = useId();
   const [draft, setDraft] = useState('');
@@ -52,6 +56,7 @@ export function TagInput({
     <div className={cx(fieldStyles.field, className)}>
       <label className={fieldStyles.label} htmlFor={id}>
         {label}
+        {required && <RequiredMark />}
       </label>
       <div className={cx(fieldStyles.control, styles.box)} aria-invalid={error ? true : undefined}>
         <ul className={styles.list} aria-label={`${label} added`}>
@@ -84,6 +89,8 @@ export function TagInput({
             add(draft);
           }}
           maxLength={maxLength}
+          aria-invalid={error ? true : undefined}
+          aria-required={required || undefined}
           aria-describedby={hint || error ? `${id}-hint` : undefined}
         />
       </div>

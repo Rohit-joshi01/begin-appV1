@@ -24,12 +24,15 @@ export const DEFAULT_EXTRAS: ProfileExtras = {
 };
 
 export interface LocalState {
-  /** Saved people, asks and feed items, keyed like `person:<id>` or `ask:<id>`. */
+  /**
+   * Saved people, keyed `person:<id>`. Posts used to be saved here too (`ask:`, `venture:`,
+   * `post:` keys); they now live on the account and old ones are moved there once.
+   */
   saved: Record<string, true>;
-  related: Record<string, true>;
   extras: Record<string, ProfileExtras>;
   toggleSaved: (key: string) => boolean;
-  toggleRelated: (key: string) => boolean;
+  /** Drops saves once they have moved to the account (see features/saved). */
+  forgetSaved: (keys: readonly string[]) => void;
   setExtras: (userId: string, patch: Partial<ProfileExtras>) => void;
 }
 
@@ -41,8 +44,9 @@ function toggle(map: Record<string, true>, key: string): [Record<string, true>, 
 }
 
 /**
- * Per-browser state: saves, "relate" marks and profile extras. The API has no endpoints for
- * these yet (docs/frontend-integration.md), so they are labelled "saved on this device".
+ * Per-browser state: saved people and profile extras. The API has no endpoints for these yet
+ * (docs/frontend-integration.md), so they are labelled "saved on this device". Post saves and
+ * likes are on the account (features/saved, features/likes).
  * `skipHydration` keeps the first client render identical to the server render; the provider
  * rehydrates from localStorage after mount.
  */
@@ -51,18 +55,16 @@ export function createLocalStore() {
     persist(
       (set, get) => ({
         saved: {},
-        related: {},
         extras: {},
         toggleSaved: (key) => {
           const [saved, on] = toggle(get().saved, key);
           set({ saved });
           return on;
         },
-        toggleRelated: (key) => {
-          const [related, on] = toggle(get().related, key);
-          set({ related });
-          return on;
-        },
+        forgetSaved: (keys) =>
+          set((s) => ({
+            saved: Object.fromEntries(Object.entries(s.saved).filter(([k]) => !keys.includes(k))),
+          })),
         setExtras: (userId, patch) =>
           set((s) => ({
             extras: { ...s.extras, [userId]: { ...DEFAULT_EXTRAS, ...s.extras[userId], ...patch } },
@@ -73,7 +75,7 @@ export function createLocalStore() {
         version: 1,
         storage: createJSONStorage(() => localStorage),
         skipHydration: true,
-        partialize: (s) => ({ saved: s.saved, related: s.related, extras: s.extras }),
+        partialize: (s) => ({ saved: s.saved, extras: s.extras }),
       },
     ),
   );

@@ -18,6 +18,7 @@ import { and, eq } from 'drizzle-orm';
 import { decodeCursor, toCursorPage, type CursorPage } from '../../lib/cursor';
 import {
   AppError,
+  conflict,
   forbidden,
   getConstraintViolation,
   notFound,
@@ -51,6 +52,34 @@ export function directKeyFor(a: string, b: string): string {
 }
 
 const BLOCKED_MESSAGE = "You can't message this person";
+export const REQUEST_WAITING_MESSAGE =
+  'Your message request is waiting. You can send more once they accept it.';
+export const REQUEST_REPLY_MESSAGE = 'Accept the message request to reply.';
+
+/**
+ * Whether two people may message each other without a request: they have an accepted
+ * connection, or they are on the same venture team.
+ */
+export async function isTrusted(db: Database, a: string, b: string): Promise<boolean> {
+  const [connected, teammates] = await Promise.all([
+    repo.areConnected(db, directKeyFor(a, b)),
+    repo.shareWorkspace(db, a, b),
+  ]);
+  return connected || teammates;
+}
+
+/** A request's state as `userId` sees it: its sender is never told it was declined. */
+function requestView(
+  c: ConversationListRow['conversation'],
+  userId: string,
+): ConversationView['request'] {
+  if (c.requestStatus === 'accepted') return { status: 'accepted', requestedById: null };
+  const declinedToSender = c.requestStatus === 'declined' && c.requestedById === userId;
+  return {
+    status: declinedToSender ? 'pending' : c.requestStatus,
+    requestedById: c.requestedById,
+  };
+}
 
 /** The other person in a direct conversation, from its `user:user` key. */
 function directPartner(directKey: string | null, userId: string): string | null {
@@ -103,6 +132,7 @@ async function buildViews(
       unreadCount: unread.get(c.id) ?? 0,
       lastReadAt: iso(lastReadAt),
       mutedAt: iso(mutedAt),
+      request: requestView(c, userId),
     };
   });
 }
@@ -126,7 +156,11 @@ export async function listConversations(
   query: ListConversationsQuery,
 ): Promise<CursorPage<ConversationView>> {
   const cursor = query.cursor ? decodeCursor(query.cursor) : null;
-  const rows = await repo.listConversationsForUser(db, userId, { cursor, limit: query.limit });
+  const rows = await repo.listConversationsForUser(db, userId, {
+    box: query.box,
+    cursor,
+    limit: query.limit,
+  });
   const page = toCursorPage(rows, query.limit, (r) => ({
     at: (r.conversation.lastMessageAt ?? r.conversation.createdAt).getTime(),
     id: r.conversation.id,
@@ -134,12 +168,16 @@ export async function listConversations(
   return { items: await buildViews(db, userId, page.items), nextCursor: page.nextCursor };
 }
 
-/** Returns the direct conversation between the caller and `otherUserId`, creating it once. */
+/**
+ * Returns the direct conversation between the caller and `otherUserId`, creating it once.
+ * Between people with no connection and no shared venture it starts as a message request;
+ * one that has become trusted since is accepted here (`accepted: true`).
+ */
 export async function getOrCreateDirect(
   db: Database,
   userId: string,
   otherUserId: string,
-): Promise<{ conversation: ConversationView; created: boolean }> {
+): Promise<{ conversation: ConversationView; created: boolean; accepted: boolean }> {
   if (otherUserId === userId)
     throw validationError('You cannot start a conversation with yourself');
   const [exists] = await repo.existingPeople(db, [otherUserId]);
@@ -148,8 +186,17 @@ export async function getOrCreateDirect(
 
   const directKey = directKeyFor(userId, otherUserId);
   const existing = await repo.findConversationByDirectKey(db, directKey);
+  const trusted = await isTrusted(db, userId, otherUserId);
   if (existing) {
-    return { conversation: await getConversation(db, userId, existing.id), created: false };
+    const accepted = existing.requestStatus !== 'accepted' && trusted;
+    if (accepted) {
+      await repo.setRequest(db, existing.id, { requestStatus: 'accepted', requestedById: null });
+    }
+    return {
+      conversation: await getConversation(db, userId, existing.id),
+      created: false,
+      accepted,
+    };
   }
 
   const id = crypto.randomUUID();
@@ -161,6 +208,8 @@ export async function getOrCreateDirect(
         type: 'direct',
         directKey,
         createdById: userId,
+        requestStatus: trusted ? 'accepted' : 'pending',
+        requestedById: trusted ? null : userId,
         createdAt: now,
         updatedAt: now,
       }),
@@ -174,9 +223,65 @@ export async function getOrCreateDirect(
     if (getConstraintViolation(error) !== 'unique') throw error;
     const winner = await repo.findConversationByDirectKey(db, directKey);
     if (!winner) throw error;
-    return { conversation: await getConversation(db, userId, winner.id), created: false };
+    return {
+      conversation: await getConversation(db, userId, winner.id),
+      created: false,
+      accepted: false,
+    };
   }
-  return { conversation: await getConversation(db, userId, id), created: true };
+  return { conversation: await getConversation(db, userId, id), created: true, accepted: false };
+}
+
+/**
+ * The recipient answers a message request. Accepting moves the conversation to Direct for
+ * both people; declining hides it from the recipient, and its sender is not told. Only the
+ * person the request was sent to may answer, and only once its first message exists.
+ */
+export async function answerRequest(
+  db: Database,
+  userId: string,
+  conversationId: string,
+  answer: 'accept' | 'decline',
+): Promise<{ conversation: ConversationView; memberIds: string[]; changed: boolean }> {
+  const { conversation: c } = await requireMembership(db, userId, conversationId);
+  if (c.type !== 'direct') throw conflict('This conversation is not a message request');
+  if (c.requestStatus === 'accepted') {
+    if (answer === 'decline') throw conflict('This conversation is not a message request');
+    return {
+      conversation: await getConversation(db, userId, conversationId),
+      memberIds: await repo.listMemberIds(db, conversationId),
+      changed: false,
+    };
+  }
+  if (!c.lastMessageAt || c.requestedById === userId) {
+    throw forbidden('Only the person who received this request can answer it');
+  }
+  const next = answer === 'accept' ? 'accepted' : 'declined';
+  const changed = c.requestStatus !== next;
+  if (changed) {
+    await repo.setRequest(db, conversationId, {
+      requestStatus: next,
+      requestedById: next === 'accepted' ? null : c.requestedById,
+    });
+  }
+  return {
+    conversation: await getConversation(db, userId, conversationId),
+    memberIds: await repo.listMemberIds(db, conversationId),
+    changed,
+  };
+}
+
+/**
+ * People who just became trusted (connected, or teammates on `workspaceId`) no longer need a
+ * request: accepts any between them. Returns what changed, for broadcast.
+ */
+export async function acceptRequestsBetween(
+  db: Database,
+  userId: string,
+  others: readonly string[],
+): Promise<{ id: string; memberIds: string[] }[]> {
+  const keys = others.filter((o) => o !== userId).map((o) => directKeyFor(userId, o));
+  return repo.acceptRequestsByKey(db, keys);
 }
 
 async function requirePeople(db: Database, userIds: readonly string[]) {
@@ -293,6 +398,21 @@ export async function sendMessage(
   const earlier = await replay();
   if (earlier) return earlier;
 
+  // Message requests: the first message is the request; after it, the sender waits and the
+  // recipient must accept before replying. Trusted pairs skip the request altogether.
+  let firstRequestMessage = false;
+  if (c.type === 'direct' && c.requestStatus !== 'accepted') {
+    if (partner && (await isTrusted(db, userId, partner))) {
+      await repo.setRequest(db, c.id, { requestStatus: 'accepted', requestedById: null });
+    } else if (!c.lastMessageAt) {
+      firstRequestMessage = true;
+    } else if (c.requestedById === userId) {
+      throw forbidden(REQUEST_WAITING_MESSAGE);
+    } else {
+      throw forbidden(REQUEST_REPLY_MESSAGE);
+    }
+  }
+
   // Keep per-conversation order strict even when two messages land in the same millisecond.
   const at = new Date(Math.max(now(), (c.lastMessageAt?.getTime() ?? 0) + 1));
   const id = crypto.randomUUID();
@@ -310,7 +430,12 @@ export async function sendMessage(
       }),
       db
         .update(conversation)
-        .set({ lastMessageAt: at, updatedAt: at })
+        .set({
+          lastMessageAt: at,
+          updatedAt: at,
+          // Whoever writes first sends the request.
+          ...(firstRequestMessage ? { requestedById: userId } : {}),
+        })
         .where(eq(conversation.id, input.conversationId)),
       db
         .update(conversationMember)

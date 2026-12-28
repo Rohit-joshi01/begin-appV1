@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Messages } from '~/features/messages/Messages';
 import { openDirectConversation } from '~/features/messages/conversations';
+import { acceptConnection, requestConnection } from '~/features/people/discovery';
 import { EMPTY_DRAFT, saveProfile } from '~/features/profile/api';
 import { messagingService } from '../../../server/src/modules/messaging';
 import { startBackend, type Backend } from './support/backend';
@@ -61,6 +62,9 @@ beforeAll(async () => {
       { user: p.user, profile: null },
     );
   }
+  // Connected, so theirs is an ordinary conversation (strangers start with a message request).
+  const asked = await requestConnection(alice.api, bob.user.id);
+  await acceptConnection(bob.api, asked.id);
   conversationId = (await openDirectConversation(alice.api, bob.user.id)).id;
   await messagingService.sendMessage(backend.harness.db, bob.user.id, {
     conversationId,
@@ -77,10 +81,14 @@ afterEach(() => {
 });
 
 function renderAsAlice(url = '/app/messages') {
+  return renderAs(alice, url);
+}
+
+function renderAs(who: typeof alice, url: string) {
   vi.stubGlobal('WebSocket', ServerSocket);
   return renderScreen(<Messages />, {
-    api: alice.api,
-    user: { id: alice.user.id, name: alice.user.name, email: alice.user.email },
+    api: who.api,
+    user: { id: who.user.id, name: who.user.name, email: who.user.email },
     path: '/app/messages',
     url,
     realtimeUrl: 'ws://realtime.test/api/v1/realtime',
@@ -238,7 +246,59 @@ describe('Direct messages', () => {
     );
     const { router } = renderAsAlice(`/app/messages?with=${carol.user.id}`);
     expect(await screen.findByRole('heading', { name: 'Carol Realtime' })).toBeInTheDocument();
-    expect(router.state.location.search).toMatch(/^\?c=/);
+    // Not connected: the chat opens as a message request.
+    const params = new URLSearchParams(router.state.location.search);
+    expect(params.get('tab')).toBe('requests');
+    expect(params.get('c')).toBeTruthy();
     expect(await screen.findByText('No messages yet. Say hello.')).toBeInTheDocument();
+    expect(screen.getByText(/your first message goes as a request/)).toBeInTheDocument();
+  });
+
+  it('sends one message as a request, then waits for an answer', async () => {
+    const user = userEvent.setup();
+    const dave = await backend.user('Dave Realtime');
+    await saveProfile(
+      dave.api,
+      { ...EMPTY_DRAFT, name: dave.user.name },
+      { user: dave.user, profile: null },
+    );
+    renderAs(dave, `/app/messages?with=${alice.user.id}`);
+    await screen.findByText(/your first message goes as a request/);
+    await user.type(screen.getByLabelText('Write a message'), 'Hi Alice, loved your venture!');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(
+      await screen.findByText(/Message request sent. You can send more once Alice accepts./),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Write a message')).not.toBeInTheDocument();
+  });
+
+  it('lets the recipient accept a request, which moves it to Direct messages', async () => {
+    const user = userEvent.setup();
+    const erin = await backend.user('Erin Realtime');
+    await saveProfile(
+      erin.api,
+      { ...EMPTY_DRAFT, name: erin.user.name },
+      { user: erin.user, profile: null },
+    );
+    const request = await openDirectConversation(erin.api, alice.user.id);
+    await messagingService.sendMessage(backend.harness.db, erin.user.id, {
+      conversationId: request.id,
+      clientMessageId: 'request-message-1',
+      content: 'Could I join your venture?',
+    });
+
+    const { router } = renderAsAlice('/app/messages');
+    await user.click(await screen.findByRole('radio', { name: /^Requests \(\d+\)$/ }));
+    await user.click(await screen.findByRole('button', { name: /Erin Realtime/ }));
+    expect(await screen.findByText(/Erin wants to message you/)).toBeInTheDocument();
+    expect(screen.getAllByText('Could I join your venture?').length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText('Write a message')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Accept' }));
+    expect(await screen.findByLabelText('Write a message')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(new URLSearchParams(router.state.location.search).get('tab')).toBeNull();
+    });
+    expect(new URLSearchParams(router.state.location.search).get('c')).toBe(request.id);
   });
 });

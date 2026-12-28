@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
 import { ActivityCard } from '~/components/cards/ActivityCard';
 import { MenuRow } from '~/components/cards/MenuRow';
+import { PostMenu } from '~/components/cards/PostMenu';
 import { Monogram } from '~/components/cards/Monogram';
 import { Button, ButtonLink } from '~/components/ui/Button';
 import { Bullet } from '~/components/ui/Chip';
@@ -15,24 +16,33 @@ import { useSessionUser } from '~/hooks/useSessionUser';
 import { firstName } from '~/lib/character';
 import { cx } from '~/lib/cx';
 import { shortDate } from '~/lib/dates';
-import { academicLine, hoursLabel } from '~/lib/profile-format';
+import { academicLine, hoursLabel, parseHeadline } from '~/lib/profile-format';
 import { queries } from '~/lib/queries';
 import { STAGES } from '~/lib/venture-format';
-import { useLocal, usePeopleState, useUi } from '~/stores/StoresProvider';
+import { useExtras, usePeopleState, useUi } from '~/stores/StoresProvider';
 import { helloNote, rankPeople, whyYouTwo } from '../people/api';
 import { receivedRequests } from '../requests/api';
+import type { SaveTarget } from '../saved/api';
+import { useMoveLocalSaves, useSaved } from '../saved/useSaved';
 import { buildUpdates } from '../updates/model';
-import { openAsks, type Ask } from '../ventures/api';
+import { useLikes } from '../likes/useLikes';
+import { canManageAsk, openAsks, type Ask } from '../ventures/api';
 import type { FeedPost } from '../ventures/public-ventures';
+import { useDeletePost } from '../ventures/useDeletePost';
+import { meetMode } from './meet';
 import { exploreHref, PostCard } from './PostCard';
+import { VenturesToJoin } from './VenturesToJoin';
 import styles from './Today.module.css';
 
-type Tab = 'for-you' | 'asks' | 'updates';
+type Tab = 'for-you' | 'asks';
 
 export function Today({ greeting, day }: { greeting: string; day: string }) {
   const api = useApi();
   const me = useSessionUser();
   const profile = useQuery(queries.myProfile(api));
+  // Came to join a team: suggest ventures to join instead of people (see meet.ts).
+  const start = useExtras(me.id).start;
+  const mode = meetMode(start, parseHeadline(profile.data?.headline).availability);
   const people = useQuery(queries.people(api));
   const ventures = useQuery(queries.ventures(api));
   const notifications = useQuery(queries.notifications(api));
@@ -42,15 +52,14 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
   const openPerson = useUi((s) => s.openPerson);
   const openSayHello = useUi((s) => s.openSayHello);
   const openPostAsk = useUi((s) => s.openPostAsk);
-  const toast = useUi((s) => s.toast);
-  const saved = useLocal((s) => s.saved);
-  const related = useLocal((s) => s.related);
-  const toggleSaved = useLocal((s) => s.toggleSaved);
-  const toggleRelated = useLocal((s) => s.toggleRelated);
+  const saves = useSaved();
+  const removal = useDeletePost();
+  const likes = useLikes();
   const [tab, setTab] = useState<Tab>('for-you');
   const [quickAsk, setQuickAsk] = useState('');
   const more = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = timeline;
+  useMoveLocalSaves(ventures.data);
 
   // Load the next page as the end of the feed scrolls into view, like a timeline. The
   // "Show more" button stays as the fallback (no IntersectionObserver, keyboard users).
@@ -78,7 +87,9 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
   });
   const list = ventures.data ?? [];
   const asks = openAsks(list);
-  const updates = buildUpdates(list);
+  // "<venture> started a page". Your asks already have their own cards, so their "needs help"
+  // updates would only repeat them.
+  const updates = buildUpdates(list).filter((u) => u.kind === 'venture');
   const loaded = timeline.data?.pages.flatMap((p) => p.items) ?? [];
   // Posts from your own teams already show as your asks and updates.
   const posts = loaded.filter((p) => p.venture.workspaceId === null);
@@ -96,6 +107,43 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
     e.preventDefault();
     openPostAsk({ title: quickAsk.trim() });
     setQuickAsk('');
+  }
+
+  function actionProps(target: SaveTarget | null) {
+    return {
+      liked: target ? likes.isLiked(target) : false,
+      onLike: target
+        ? () => {
+            likes.toggle(target);
+          }
+        : undefined,
+      saved: target ? saves.isSaved(target) : false,
+      onSave: target
+        ? () => {
+            saves.toggle(target);
+          }
+        : undefined,
+    };
+  }
+
+  /** The ⋯ menu on an ask you posted, or one in a venture you run. */
+  function askMenu(ask: Ask) {
+    const venture = list.find((v) => v.id === ask.ventureId);
+    if (!canManageAsk(ask, venture, me.id)) return undefined;
+    return (
+      <PostMenu
+        label={`More for the ask ${ask.title}`}
+        items={[
+          {
+            label: 'Delete ask',
+            danger: true,
+            onSelect: () => {
+              removal.request({ kind: 'ask', id: ask.id, title: ask.title });
+            },
+          },
+        ]}
+      />
+    );
   }
 
   function askCard(ask: Ask) {
@@ -117,24 +165,42 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
         date={shortDate(ask.createdAt)}
         body={sentence}
         tags={tags}
-        related={Boolean(related[`ask:${ask.id}`])}
-        saved={Boolean(saved[`ask:${ask.id}`])}
-        onRelate={() => toggleRelated(`ask:${ask.id}`)}
-        onSave={() =>
-          toast(
-            toggleSaved(`ask:${ask.id}`)
-              ? 'Saved on this device. Find it in Settings, under Saved.'
-              : 'Removed from saved',
-            'info',
-          )
-        }
+        {...actionProps({ kind: 'ask', targetId: ask.id })}
+        menu={askMenu(ask)}
         action={
-          <ButtonLink to={`/app/messages?thread=${ask.id}`} variant="pop" size="sm">
-            Say hello
-          </ButtonLink>
+          // Saying hello is for people answering an ask, not for the person who posted it.
+          ask.createdById === me.id ? undefined : (
+            <ButtonLink to={`/app/messages?thread=${ask.id}`} variant="pop" size="sm">
+              Say hello
+            </ButtonLink>
+          )
         }
       />
     );
+  }
+
+  function updateMenu(u: (typeof updates)[number]) {
+    const venture = list.find((v) => v.id === u.ventureId);
+    if (venture?.role !== 'owner') return undefined;
+    return (
+      <PostMenu
+        label={`More for ${venture.name}`}
+        items={[
+          {
+            label: 'Delete venture',
+            danger: true,
+            onSelect: () => {
+              removal.request({ kind: 'venture', id: venture.id, name: venture.name });
+            },
+          },
+        ]}
+      />
+    );
+  }
+
+  function updateTarget(u: (typeof updates)[number]): SaveTarget | null {
+    const projectId = list.find((v) => v.id === u.ventureId)?.projectId;
+    return projectId ? { kind: 'venture', targetId: projectId } : null;
   }
 
   const updateCards = updates.map((u) => (
@@ -148,37 +214,38 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
       body={u.title}
       headline
       meta={u.meta}
-      related={Boolean(related[u.id])}
-      saved={Boolean(saved[u.id])}
-      onRelate={() => toggleRelated(u.id)}
-      onSave={() =>
-        toast(toggleSaved(u.id) ? 'Saved on this device' : 'Removed from saved', 'info')
-      }
+      {...actionProps(updateTarget(u))}
+      menu={updateMenu(u)}
     />
   ));
 
   function postCard(post: FeedPost) {
     const key = `post:${post.id}`;
+    const target: SaveTarget = post.openCall
+      ? { kind: 'ask', targetId: post.openCall.id }
+      : { kind: 'venture', targetId: post.venture.id };
     return (
       <PostCard
         key={key}
         post={post}
         viewerId={me.id}
-        related={Boolean(related[key])}
-        saved={Boolean(saved[key])}
-        onRelate={() => toggleRelated(key)}
-        onSave={() =>
-          toast(toggleSaved(key) ? 'Saved on this device' : 'Removed from saved', 'info')
-        }
+        liked={likes.isLiked(target)}
+        onLike={() => {
+          likes.toggle(target);
+        }}
+        saved={saves.isSaved(target)}
+        onSave={() => {
+          saves.toggle(target);
+        }}
       />
     );
   }
 
   const entries = [
-    ...(tab === 'updates' ? [] : asks.map((a) => ({ at: a.createdAt, node: askCard(a) }))),
+    ...asks.map((a) => ({ at: a.createdAt, node: askCard(a) })),
     ...(tab === 'asks' ? [] : updates.map((u, i) => ({ at: u.at, node: updateCards[i] }))),
     ...posts
-      .filter((p) => (tab === 'asks' ? p.openCall : tab === 'updates' ? !p.openCall : true))
+      .filter((p) => tab !== 'asks' || p.openCall)
       .map((p) => ({ at: p.at, node: postCard(p) })),
   ]
     .filter((e) => inView(e.at))
@@ -243,7 +310,7 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
               detail={asks.length ? `${asks.length} in your ventures` : 'None open yet'}
             />
           </nav>
-          <h2 className={cx(styles.colTitle, styles.spaced)}>Your ventures</h2>
+          <h2 className={cx(styles.colTitle, styles.spaced, styles.rule)}>Your ventures</h2>
           <ul className={styles.ventureList}>
             {list.map((v) => (
               <li key={v.id}>
@@ -264,7 +331,9 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
 
         <section className={styles.feed} aria-label="Activity">
           <form className={styles.ask} onSubmit={submitAsk}>
-            <PersonAvatar id={me.id} size={40} />
+            <span className={styles.askAvatar}>
+              <PersonAvatar id={me.id} size={44} />
+            </span>
             <label htmlFor="quick-ask" className="visually-hidden">
               What do you need help with?
             </label>
@@ -287,7 +356,6 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
               [
                 ['for-you', 'For you'],
                 ['asks', 'Asks'],
-                ['updates', 'Updates'],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -364,53 +432,59 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
         </section>
 
         <aside className={styles.discover} aria-label="Discover">
-          <h2 className={styles.colTitle}>Meet someone</h2>
-          {people.isPending && <LoadingRows rows={3} height={56} label="Loading people" />}
-          {people.isError && <QueryError error={people.error} />}
-          {people.isSuccess && matches.length === 0 && (
-            <p className={styles.muted}>
-              No one else has made a page yet. Invite a friend from your campus.
-            </p>
+          {mode === 'ventures' ? (
+            <VenturesToJoin selfId={me.id} />
+          ) : (
+            <>
+              <h2 className={styles.colTitle}>Meet someone</h2>
+              {people.isPending && <LoadingRows rows={3} height={56} label="Loading people" />}
+              {people.isError && <QueryError error={people.error} />}
+              {people.isSuccess && matches.length === 0 && (
+                <p className={styles.muted}>
+                  No one else has made a page yet. Invite a friend from your campus.
+                </p>
+              )}
+              <ul className={styles.meet}>
+                {matches.slice(0, 3).map((m) => (
+                  <li key={m.person.userId} className={styles.meetRow}>
+                    <button
+                      type="button"
+                      className={styles.meetPerson}
+                      onClick={() => {
+                        openPerson(m.person.userId);
+                      }}
+                    >
+                      <PersonAvatar id={m.person.userId} size={44} />
+                      <span className={styles.meetText}>
+                        <span className={styles.meetName}>{m.person.name}</span>
+                        <span className={styles.muted}>
+                          {academicLine(m.person.head) || m.person.location || 'On Begin'}
+                        </span>
+                        {m.person.skills.length > 0 && (
+                          <Bullet>Can help with {m.reason ?? m.person.skills[0]}</Bullet>
+                        )}
+                      </span>
+                    </button>
+                    <Button
+                      variant="pop"
+                      size="sm"
+                      aria-label={`Say hello to ${m.person.name}`}
+                      title={whyYouTwo(m)}
+                      onClick={() => {
+                        openSayHello({
+                          userId: m.person.userId,
+                          name: m.person.name,
+                          note: helloNote(m.person.name, need, hours, null),
+                        });
+                      }}
+                    >
+                      Hello
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
-          <ul className={styles.meet}>
-            {matches.slice(0, 3).map((m) => (
-              <li key={m.person.userId} className={styles.meetRow}>
-                <button
-                  type="button"
-                  className={styles.meetPerson}
-                  onClick={() => {
-                    openPerson(m.person.userId);
-                  }}
-                >
-                  <PersonAvatar id={m.person.userId} size={44} />
-                  <span className={styles.meetText}>
-                    <span className={styles.meetName}>{m.person.name}</span>
-                    <span className={styles.muted}>
-                      {academicLine(m.person.head) || m.person.location || 'On Begin'}
-                    </span>
-                    {m.person.skills.length > 0 && (
-                      <Bullet>Can help with {m.reason ?? m.person.skills[0]}</Bullet>
-                    )}
-                  </span>
-                </button>
-                <Button
-                  variant="pop"
-                  size="sm"
-                  aria-label={`Say hello to ${m.person.name}`}
-                  title={whyYouTwo(m)}
-                  onClick={() => {
-                    openSayHello({
-                      userId: m.person.userId,
-                      name: m.person.name,
-                      note: helloNote(m.person.name, need, hours, null),
-                    });
-                  }}
-                >
-                  Hello
-                </Button>
-              </li>
-            ))}
-          </ul>
           <h2 className={cx(styles.colTitle, styles.spaced, styles.rule)}>Open calls near you</h2>
           {asks.length === 0 && publicCalls.length === 0 && ventures.isSuccess && (
             <p className={styles.muted}>Asks from your ventures and others on Begin appear here.</p>
@@ -441,6 +515,7 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
           </ul>
         </aside>
       </div>
+      {removal.dialog}
     </div>
   );
 }

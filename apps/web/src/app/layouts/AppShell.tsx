@@ -2,7 +2,11 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { FloatingNav } from '~/components/navigation/FloatingNav';
 import { TopBar } from '~/components/navigation/TopBar';
-import { conversationsQuery, unreadConversationCount } from '~/features/messages/conversations';
+import {
+  conversationsQuery,
+  incomingRequestCount,
+  unreadConversationCount,
+} from '~/features/messages/conversations';
 import { RealtimeProvider } from '~/features/messages/realtime/RealtimeProvider';
 import { PostAskDialog } from '~/features/open-calls/PostAskDialog';
 import { PersonPanel } from '~/features/people/PersonPanel';
@@ -43,10 +47,13 @@ function Shell({ user, children }: { user: { id: string; name: string }; childre
   const { desktopAlerts } = useExtras(user.id);
   useDesktopAlerts(notifications.data, desktopAlerts);
   const conversations = useInfiniteQuery(conversationsQuery(api));
+  const requests = useInfiniteQuery(conversationsQuery(api, 'requests'));
   const unread = (notifications.data ?? []).filter((n) => !n.readAt);
   const badges = {
     '/app/requests': receivedRequests(unread).length,
-    '/app/messages': unreadConversationCount(conversations.data?.pages),
+    '/app/messages':
+      unreadConversationCount(conversations.data?.pages) +
+      incomingRequestCount(requests.data?.pages, user.id),
     '/app/updates': unread.filter((n) => n.type !== 'workspace_invitation').length,
   };
   return (

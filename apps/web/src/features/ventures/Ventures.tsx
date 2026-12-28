@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Copy, Plus } from 'lucide-react';
+import { ArrowLeft, Copy, Plus, Trash2 } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
@@ -25,6 +25,7 @@ import { addToPage, inviteToVenture, isOpen, setPublic, setStage, type Venture }
 import { Explore } from './Explore';
 import { EXPLORE_SHARES } from './public-ventures';
 import story from './story.module.css';
+import { useDeletePost } from './useDeletePost';
 import styles from './Ventures.module.css';
 
 function openCount(v: Venture) {
@@ -152,6 +153,7 @@ function VentureDetail({ venture, onBack }: { venture: Venture; onBack: () => vo
   const openPostAsk = useUi((s) => s.openPostAsk);
   const canManage = venture.role === 'owner' || venture.role === 'admin';
   const asks = venture.asks.filter(isOpen);
+  const removal = useDeletePost(onBack);
 
   const addMember = useMutation({
     mutationFn: (userId: string) => addToPage(api, venture, userId),
@@ -337,6 +339,30 @@ function VentureDetail({ venture, onBack }: { venture: Venture; onBack: () => vo
           </p>
         )}
       </section>
+
+      {venture.role === 'owner' && (
+        <section className={styles.block} aria-labelledby="delete-venture">
+          <h3 id="delete-venture" className={md.factLabel}>
+            Delete the venture
+          </h3>
+          <p className={styles.muted}>
+            Removes its page, asks and team for everyone. You can’t undo this.
+          </p>
+          <div>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Trash2 size={16} />}
+              onClick={() => {
+                removal.request({ kind: 'venture', id: venture.id, name: venture.name });
+              }}
+            >
+              Delete venture
+            </Button>
+          </div>
+        </section>
+      )}
+      {removal.dialog}
     </article>
   );
 }

@@ -3,6 +3,14 @@
   gap: 12px;
   padding: 20px 0;
   border-bottom: 1px solid var(--color-line);
+  cursor: pointer;
+}
+
+/* The whole post opens the venture; underline its name so the hover says where to. */
+.post:hover .venture {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .main {
@@ -20,22 +28,37 @@
   gap: 10px;
 }
 
+.head > :last-child {
+  flex: none;
+}
+
+/* One line, as on a timeline: a long venture name is cut short, never wrapped. */
 .byline {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 6px;
+  gap: 6px;
   min-width: 0;
+  white-space: nowrap;
 }
 
 .author {
+  flex: none;
+  color: inherit;
   font-weight: 600;
+  text-decoration: none;
+}
+
+a.author:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .venture {
+  min-width: 0;
+  overflow: hidden;
   color: var(--color-muted);
   text-decoration: none;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
 }
 
 .venture:hover {
@@ -46,6 +69,7 @@
 
 .dot,
 .time {
+  flex: none;
   color: var(--color-muted);
   font-size: var(--text-sm);
 }

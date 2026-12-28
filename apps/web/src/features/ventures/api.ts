@@ -301,6 +301,27 @@ export async function closeAsk(api: ApiClient, askId: string): Promise<void> {
   );
 }
 
+/** Deletes the venture with its page, asks, ask threads and team. Only its owner can. */
+export async function deleteVenture(api: ApiClient, ventureId: string): Promise<void> {
+  await unwrap(
+    api.api.v1.workspaces[':workspaceId'].$delete({ param: { workspaceId: ventureId } }),
+  );
+}
+
+/** Deletes an ask and its thread. Its author, or a venture owner or admin, can. */
+export async function deleteAsk(api: ApiClient, askId: string): Promise<void> {
+  await unwrap(api.api.v1.tasks[':taskId'].$delete({ param: { taskId: askId } }));
+}
+
+/** Whether you may close or delete this ask: you posted it, or you run its venture. */
+export function canManageAsk(
+  ask: Pick<Ask, 'createdById'>,
+  venture: Pick<Venture, 'role'> | undefined,
+  selfId: string,
+): boolean {
+  return ask.createdById === selfId || venture?.role === 'owner' || venture?.role === 'admin';
+}
+
 /** Invites someone to the venture team by email; the token is shown once to share. */
 export async function inviteToVenture(
   api: ApiClient,

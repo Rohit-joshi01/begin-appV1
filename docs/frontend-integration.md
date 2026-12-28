@@ -41,21 +41,21 @@ browser ──/api/*──▶ web Worker proxy route (/api/auth, /api/v1 only) �
 
 ## Screens → endpoints
 
-| Screen                 | Reads                                                                                                                      | Writes                                                                                                                                                                      |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign up / Log in       | `GET /api/auth/get-session`                                                                                                | `POST /api/auth/sign-up/email`, `/sign-in/email`, `/sign-in/social` (Google, GitHub), `POST /logout` → `/api/auth/sign-out`                                                 |
-| Onboarding, My page    | `GET /users/me`, `GET /profiles/me`                                                                                        | `PATCH /users/me`, `POST/PATCH /profiles/me`, `POST/DELETE /profiles/me/skills`, `/interests`, `/social-links`                                                              |
-| Settings               | as above                                                                                                                   | `PATCH /profiles/me` (`isPublic`, headline without hidden year/branch)                                                                                                      |
-| Today                  | `GET /people`, `GET /workspaces` (+ per venture below), `GET /notifications`, `GET /ventures/feed?cursor` (timeline)       | —                                                                                                                                                                           |
-| People, Campus map     | `GET /people?q&pageSize=100`, `GET /people/:userId`                                                                        | —                                                                                                                                                                           |
-| Ventures (list/detail) | `GET /workspaces`, `/workspaces/:id/projects`, `/workspaces/:id/members`, `/projects/:id/milestones`, `/tasks`, `/members` | `PATCH /milestones/:id` (stage), `POST /projects/:id/members` (Add to the page), `POST /workspaces/:id/invitations`                                                         |
-| Explore (Ventures tab) | `GET /ventures?q&page`, `GET /ventures/:projectId`                                                                         | `PATCH /projects/:id` `visibility` (owners and admins, from the team's own page)                                                                                            |
-| Start a venture        | —                                                                                                                          | `POST /workspaces`, `POST /workspaces/:id/projects`, 4 × `POST /projects/:id/milestones` (+ `PATCH` earlier stages); on failure `DELETE /workspaces/:id`                    |
-| Open calls             | as Ventures                                                                                                                | `POST /projects/:id/tasks` (Post an ask), `POST /tasks/:id/assignees` (I can help), `DELETE /tasks/:id/assignees/:userId` (undo), `PATCH /tasks/:id` `status: done` (Close) |
-| Requests               | `GET /notifications` (`workspace_invitation`), `GET /workspaces/:id/invitations`                                           | `POST /invitations/accept` (needs the code), `POST /notifications/:id/read` (Decline), `DELETE /workspaces/:id/invitations/:id` (Withdraw)                                  |
-| Messages               | `GET /tasks/:id/comments`, `GET /notifications` (`task_commented`)                                                         | `POST /tasks/:id/comments`, `POST /notifications/:id/read`                                                                                                                  |
-| Updates                | ventures + `GET /notifications`                                                                                            | `POST /notifications/:id/read`, `POST /notifications/read-all`                                                                                                              |
-| Search                 | `GET /people?q`; `GET /ventures?q`; the caller's own ventures and asks are filtered on the client                          | —                                                                                                                                                                           |
+| Screen                 | Reads                                                                                                                                            | Writes                                                                                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign up / Log in       | `GET /api/auth/get-session`                                                                                                                      | `POST /api/auth/sign-up/email`, `/sign-in/email`, `/sign-in/social` (Google, GitHub), `POST /logout` → `/api/auth/sign-out`                                                                               |
+| Onboarding, My page    | `GET /users/me`, `GET /profiles/me`                                                                                                              | `PATCH /users/me`, `POST/PATCH /profiles/me`, `POST/DELETE /profiles/me/skills`, `/interests`, `/social-links`                                                                                            |
+| Settings               | as above, `GET /saved` (Saved)                                                                                                                   | `PATCH /profiles/me` (`isPublic`, headline without hidden year/branch), `DELETE /saved/:kind/:targetId`                                                                                                   |
+| Today                  | `GET /people`, `GET /workspaces` (+ per venture below), `GET /notifications`, `GET /ventures/feed?cursor` (timeline), `GET /saved`, `GET /likes` | `PUT /likes`, `DELETE /likes/:kind/:targetId` (Like), `PUT /saved`, `DELETE /saved/:kind/:targetId` (Save), ⋯ menu on your own posts: `DELETE /tasks/:id`, `DELETE /workspaces/:id`                       |
+| People, Campus map     | `GET /people?q&pageSize=100`, `GET /people/:userId`                                                                                              | —                                                                                                                                                                                                         |
+| Ventures (list/detail) | `GET /workspaces`, `/workspaces/:id/projects`, `/workspaces/:id/members`, `/projects/:id/milestones`, `/tasks`, `/members`                       | `PATCH /milestones/:id` (stage), `POST /projects/:id/members` (Add to the page), `POST /workspaces/:id/invitations`, `DELETE /workspaces/:id` (owner)                                                     |
+| Explore (Ventures tab) | `GET /ventures?q&page`, `GET /ventures/:projectId`                                                                                               | `PATCH /projects/:id` `visibility` (owners and admins, from the team's own page)                                                                                                                          |
+| Start a venture        | —                                                                                                                                                | `POST /workspaces`, `POST /workspaces/:id/projects`, 4 × `POST /projects/:id/milestones` (+ `PATCH` earlier stages); on failure `DELETE /workspaces/:id`                                                  |
+| Open calls             | as Ventures                                                                                                                                      | `POST /projects/:id/tasks` (Post an ask), `POST /tasks/:id/assignees` (I can help), `DELETE /tasks/:id/assignees/:userId` (undo), `PATCH /tasks/:id` `status: done` (Close), `DELETE /tasks/:id` (Delete) |
+| Requests               | `GET /notifications` (`workspace_invitation`), `GET /workspaces/:id/invitations`                                                                 | `POST /invitations/accept` (needs the code), `POST /notifications/:id/read` (Decline), `DELETE /workspaces/:id/invitations/:id` (Withdraw)                                                                |
+| Messages               | `GET /conversations?box=direct\|requests`, `GET /tasks/:id/comments`, `GET /notifications` (`task_commented`)                                    | `POST /conversations/direct`, `POST /conversations/:id/accept\|decline`, `POST /tasks/:id/comments`, `POST /notifications/:id/read`                                                                       |
+| Updates                | ventures + `GET /notifications`                                                                                                                  | `POST /notifications/:id/read`, `POST /notifications/read-all`                                                                                                                                            |
+| Search                 | `GET /people?q`; `GET /ventures?q`; the caller's own ventures and asks are filtered on the client                                                | —                                                                                                                                                                                                         |
 
 All `/…` paths above are under `/api/v1` unless they start with `/api/auth`.
 
@@ -66,12 +66,24 @@ All `/…` paths above are under `/api/v1` unless they start with `/api/auth`.
   milestones; the current stage is the first one not completed.
 - **Open call / ask** = a task on the venture's project in status `todo`, `in_progress` or
   `in_review`. "I can help" assigns the caller; clicking "You are helping" unassigns them.
+- **Message requests** = Messages → Requests (`/app/messages?tab=requests`). Clicking a person's
+  name on a feed post, or any "Message …" link, goes to `/app/messages?with=<userId>`: it opens
+  in Direct messages for connections and teammates, otherwise in Requests, where the first
+  message is the request. The sender then waits; the recipient sees Accept / Decline instead of
+  the composer, and accepting moves the chat to Direct messages for both.
 - **Explore** (`/app/ventures?tab=explore`) = `GET /ventures`: projects with `visibility: public`.
   New ventures are `workspace` (team only); "Show on Explore" switches between the two.
 - **Today timeline** (`/app`) = your teams' asks and updates merged with `GET /ventures/feed`,
   the public posts of other teams, newest first. More pages load as the end scrolls into view
   (with a "Show more" button as the fallback). While older pages are still to come, your own
   items older than the last loaded post wait, so the order stays right as the feed grows.
+- **Today's side column follows the onboarding choice** (`features/today/meet.ts`). "I want to
+  join a team" shows **Ventures to join**: the top three of `GET /ventures` page 1, without your
+  own teams' ventures. Ventures with open calls come first, then ventures whose topics match
+  your skills or interests. Each row links to the venture and has a Hello button to message its
+  lead. "I have an idea" and "Both" keep **Meet someone** (people). The choice is kept on the
+  device (`begin-local` extras); when it is missing, an "Open to join" availability on the
+  profile counts as joining.
 - **Contributing needs project membership.** The API lets only workspace owners/admins and
   project members take a task or comment on it. Accepting an invitation makes someone a
   workspace member only, so owners and admins get an **Add to the page** button, and members who
@@ -92,16 +104,22 @@ Until the API has dedicated columns, some design fields are written as readable 
 | --------------------------------------------- | --------------------------------- | ------------------------------------------------------------ |
 | Branch, year, weekly hours, availability      | `profile.headline`                | `CSE · 2nd year · 3 h a week · Open to join`                 |
 | Looking for                                   | `profile.bio`                     | `Looking for: designer, co-founder`                          |
-| College                                       | `profile.location`                | plain text                                                   |
+| College                                       | `profile.location`                | a name from `lib/colleges.ts`, or typed after picking Other  |
 | Something you made                            | social link with platform `other` | URL                                                          |
 | One line, problem, idea, topics               | `project.description`             | `## The problem` / `## The idea` / `Topics: …`               |
 | Ask skills, hours, kind of role, what you get | `task.description`                | `Skills: …`, `Hours a week: …`, `Role: …`, `What you get: …` |
 
+Onboarding's "Finish my page" needs a name, college, year, branch, bio and at least one skill
+(`REQUIRED_FIELDS` in `features/profile/schema.ts`); My page saves incomplete pages too.
+
 ## Kept on this device only
 
-`stores/local.ts` (localStorage, labelled "saved on this device" in the UI): saved people and
-asks, "relate" marks, year/branch while hidden from the headline, Allow intro requests, the
-onboarding start choice, and the desktop-alerts preference.
+`stores/local.ts` (localStorage, labelled "saved on this device" in the UI): saved people,
+year/branch while hidden from the headline, Allow intro requests, the
+onboarding start choice, and the desktop-alerts preference. Saved posts (ventures and asks) are
+on the account (`/saved`); posts saved in a browser before that are moved to the account the next
+time Today opens (`features/saved/useSaved.ts`). Likes (the heart, which replaced the device-only
+"Relate" mark) are on the account too (`/likes`), and tell the post's creator.
 
 ## Missing APIs
 
@@ -113,7 +131,7 @@ The UI says plainly when one of these is reached; nothing pretends to succeed.
    searched, with their open calls on each page, but open calls themselves are not searchable, and
    Open calls and Today show only ventures the caller belongs to.
 3. **Direct messages** between any two students (only ask threads exist).
-4. **Saves and relate marks** on the server.
+4. **Like counts** — the feed shows whether you liked a post, not how many people did.
 5. **Invitation details for the invitee** — the `workspace_invitation` notification carries only
    `{workspaceId, invitationId}`; there is no venture name, inviter, or accept-by-id endpoint, so
    the invitee needs the code.

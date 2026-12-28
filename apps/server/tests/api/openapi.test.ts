@@ -31,6 +31,12 @@ describe('OpenAPI document', () => {
       '/api/v1/notifications/preferences',
       '/api/v1/ventures',
       '/api/v1/ventures/feed',
+      '/api/v1/conversations/{conversationId}/accept',
+      '/api/v1/conversations/{conversationId}/decline',
+      '/api/v1/saved',
+      '/api/v1/saved/{kind}/{targetId}',
+      '/api/v1/likes',
+      '/api/v1/likes/{kind}/{targetId}',
       '/api/v1/ventures/{projectId}',
     ]) {
       expect(paths, path).toContain(path);

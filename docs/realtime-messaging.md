@@ -106,20 +106,20 @@ newline are rejected. Unknown fields are stripped, so a client-supplied `senderI
 
 ### Server → client
 
-| Type                   | `data`                                                                              |
-| ---------------------- | ----------------------------------------------------------------------------------- |
-| `message:created`      | `message` (`MessageView`)                                                           |
-| `message:updated`      | `message`                                                                           |
-| `message:deleted`      | `message` (`content: null`, `deletedAt` set)                                        |
-| `message:delivered`    | `conversationId`, `userId`, `deliveredAt`                                           |
-| `message:read`         | `conversationId`, `userId`, `lastReadAt`                                            |
-| `typing:started`       | `conversationId`, `userId`, `expiresAt`                                             |
-| `typing:stopped`       | `conversationId`, `userId`                                                          |
-| `presence:online`      | `userId`                                                                            |
-| `presence:offline`     | `userId`, `lastSeenAt`                                                              |
-| `conversation:updated` | `conversationId`, `reason`: `created`, `members_added`, `member_removed`, `removed` |
-| `error`                | `code`, `message`, `ref?`                                                           |
-| `pong`                 | `at`                                                                                |
+| Type                   | `data`                                                                                                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `message:created`      | `message` (`MessageView`)                                                                                                                                                  |
+| `message:updated`      | `message`                                                                                                                                                                  |
+| `message:deleted`      | `message` (`content: null`, `deletedAt` set)                                                                                                                               |
+| `message:delivered`    | `conversationId`, `userId`, `deliveredAt`                                                                                                                                  |
+| `message:read`         | `conversationId`, `userId`, `lastReadAt`                                                                                                                                   |
+| `typing:started`       | `conversationId`, `userId`, `expiresAt`                                                                                                                                    |
+| `typing:stopped`       | `conversationId`, `userId`                                                                                                                                                 |
+| `presence:online`      | `userId`                                                                                                                                                                   |
+| `presence:offline`     | `userId`, `lastSeenAt`                                                                                                                                                     |
+| `conversation:updated` | `conversationId`, `reason`: `created`, `members_added`, `member_removed`, `removed`, `request_accepted` (both people), `request_declined` (the decliner's other tabs only) |
+| `error`                | `code`, `message`, `ref?`                                                                                                                                                  |
+| `pong`                 | `at`                                                                                                                                                                       |
 
 **Error codes:** `UNAUTHORIZED`, `SESSION_EXPIRED`, `FORBIDDEN`, `NOT_FOUND` (also used for
 conversations you are not in, so ids cannot be probed), `VALIDATION_ERROR`,

@@ -22,6 +22,27 @@
       "when": 1798144568787,
       "tag": "0002_discovery",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798417121880,
+      "tag": "0003_message_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798419087822,
+      "tag": "0004_saved_items",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798420344916,
+      "tag": "0005_post_likes",
+      "breakpoints": true
     }
   ]
 }

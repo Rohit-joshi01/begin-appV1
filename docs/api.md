@@ -204,6 +204,38 @@ task was created), newest first. It is cursor-paginated (`cursor`, `limit` 1–5
 the venture summary, plus `openCall` for open-call posts. `venture.workspaceId` is set only on
 posts from the caller's own teams, which the client already shows as its own asks and updates.
 
+### Saved
+
+| Method | Path                       | Description                                 |
+| ------ | -------------------------- | ------------------------------------------- |
+| GET    | `/saved`                   | Posts the caller saved, newest save first   |
+| PUT    | `/saved`                   | Save a venture or an ask (`kind, targetId`) |
+| DELETE | `/saved/{kind}/{targetId}` | Remove a save                               |
+
+Saves belong to the account, so they follow a person across devices. `kind` is `venture`
+(`targetId` is the project id) or `ask` (the task id). Anything the caller can see may be saved:
+posts from their own teams, and public ventures and their open calls. Saving something they
+cannot see is a 404, and saving it twice keeps one save. The list (up to 200) re-checks every
+save and leaves out anything since deleted or hidden, and other teams' asks once they close.
+Each item carries the title, description, venture name and `open` for asks; `workspaceId` is set
+only on the caller's own teams' posts, so the client knows to open the team's own pages instead
+of Explore. Removing a save that does not exist succeeds.
+
+### Likes
+
+| Method | Path                       | Description                                 |
+| ------ | -------------------------- | ------------------------------------------- |
+| GET    | `/likes`                   | Posts the caller liked, newest first        |
+| PUT    | `/likes`                   | Like a venture or an ask (`kind, targetId`) |
+| DELETE | `/likes/{kind}/{targetId}` | Take back a like                            |
+
+Posts are addressed as for saves (`venture` + project id, `ask` + task id), and only posts the
+caller can see may be liked (404 otherwise). The first time someone likes a post, its creator gets
+a `post_liked` notification (`data: kind, targetId, actorId, ventureId, workspaceId`); unliking and
+liking again does not notify a second time, liking your own post notifies no one, and the creator
+can turn the type off in notification preferences. `GET /likes` returns up to 500 likes, enough to
+mark the hearts in the feed.
+
 ### Tasks
 
 | Method | Path                                   | Description                                                 |
@@ -251,6 +283,8 @@ pagination: `meta: { nextCursor }` instead of page numbers.
 | Method | Path                                               | Description                                           |
 | ------ | -------------------------------------------------- | ----------------------------------------------------- |
 | GET    | `/conversations`                                   | The caller's conversations, latest activity first     |
+| POST   | `/conversations/{conversationId}/accept`           | Accept a message request sent to you                  |
+| POST   | `/conversations/{conversationId}/decline`          | Decline a message request (its sender isn't told)     |
 | POST   | `/conversations/direct`                            | Open (200) or create (201) a direct conversation      |
 | POST   | `/conversations/groups`                            | Create a group conversation                           |
 | GET    | `/conversations/{conversationId}`                  | One conversation with members and unread count        |
@@ -259,6 +293,16 @@ pagination: `meta: { nextCursor }` instead of page numbers.
 | POST   | `/conversations/{conversationId}/members`          | Add people to a group (owner only)                    |
 | DELETE | `/conversations/{conversationId}/members/{userId}` | Remove someone (owner) or leave (yourself)            |
 | GET    | `/messages/search`                                 | Search message text across the caller's conversations |
+
+**Message requests.** A direct conversation between people with no accepted connection and no
+shared venture team starts as a request (`request.status: pending`). Its first message is the
+request and sets `request.requestedById`; after it the sender gets 403 until the recipient
+accepts, and the recipient gets 403 replying until they accept (`POST …/accept`; `POST
+…/decline` hides it from them, and the sender keeps seeing `pending`). Accepted connections and
+teammates skip the request, and connecting or joining the same team later accepts any pending
+one. `GET /conversations?box=requests` lists requests (pending ones sent to the caller once they
+have a message, and the caller's own); the default `box=direct` lists only accepted
+conversations. Groups, and every conversation made before requests existed, are `accepted`.
 
 ## Typed client (Hono RPC)
 

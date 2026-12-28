@@ -72,8 +72,35 @@ export async function createPerson(h: TestHarness, name?: string): Promise<TestU
   return person;
 }
 
-/** Opens (or reuses) the direct conversation between `a` and `b`; returns its id. */
+/** Connects `a` and `b` (a sends the request, b accepts), as People does. */
+export async function connect(h: TestHarness, a: TestUser, b: TestUser): Promise<void> {
+  const sent = await h.json('/api/v1/connections', {
+    method: 'POST',
+    cookie: a.cookie,
+    body: { userId: b.id },
+  });
+  if (sent.status === 409) return; // Already connected.
+  expect([200, 201]).toContain(sent.status);
+  if (sent.body.data.status === 'accepted') return;
+  const accepted = await h.json(`/api/v1/connections/${sent.body.data.id as string}/accept`, {
+    method: 'POST',
+    cookie: b.cookie,
+  });
+  expect(accepted.status).toBe(200);
+}
+
+/**
+ * Opens (or reuses) the direct conversation between `a` and `b`; returns its id. The two are
+ * connected first, so it is an ordinary conversation rather than a message request; use
+ * `openRequest` for one between strangers.
+ */
 export async function openDirect(h: TestHarness, a: TestUser, b: TestUser): Promise<string> {
+  await connect(h, a, b);
+  return openRequest(h, a, b);
+}
+
+/** Opens the direct conversation from `a` to `b` without connecting them first. */
+export async function openRequest(h: TestHarness, a: TestUser, b: TestUser): Promise<string> {
   const res = await h.json('/api/v1/conversations/direct', {
     method: 'POST',
     cookie: a.cookie,

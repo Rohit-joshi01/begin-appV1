@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { createLocalStore, DEFAULT_EXTRAS } from '~/stores/local';
 
 describe('device-only store', () => {
-  it('toggles saves and relate marks', () => {
+  it('toggles saved people and forgets moved saves', () => {
     const s = createLocalStore();
     expect(s.getState().toggleSaved('person:u1')).toBe(true);
-    expect(s.getState().toggleRelated('ask:a1')).toBe(true);
-    expect(s.getState().saved).toEqual({ 'person:u1': true });
+    expect(s.getState().toggleSaved('ask:a1')).toBe(true);
+    expect(s.getState().saved).toEqual({ 'person:u1': true, 'ask:a1': true });
+    s.getState().forgetSaved(['ask:a1']);
     expect(s.getState().toggleSaved('person:u1')).toBe(false);
-    expect(s.getState().toggleRelated('ask:a1')).toBe(false);
-    expect(s.getState()).toMatchObject({ saved: {}, related: {} });
+    expect(s.getState().saved).toEqual({});
   });
 
   it('merges profile extras per user over the defaults', () => {

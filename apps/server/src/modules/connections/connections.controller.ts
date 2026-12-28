@@ -1,4 +1,5 @@
 import type { RouteHandler } from '@hono/zod-openapi';
+import { announceAcceptedRequests } from '../../lib/broadcast';
 import { currentUser, type AppEnv } from '../../lib/context';
 import { cursorPaged, deleted, ok } from '../../lib/openapi';
 import type {
@@ -8,6 +9,7 @@ import type {
   removeConnectionRoute,
   requestConnectionRoute,
 } from './connections.routes';
+import { acceptRequestsBetween } from '../messaging/messaging.service';
 import * as service from './connections.service';
 
 export const list: RouteHandler<typeof listConnectionsRoute, AppEnv> = async (c) => {
@@ -22,6 +24,13 @@ export const request: RouteHandler<typeof requestConnectionRoute, AppEnv> = asyn
     { id: me.id, name: me.name },
     c.req.valid('json'),
   );
+  // Asking someone who already asked you connects you both, as accepting does.
+  if (connection.status === 'accepted') {
+    await announceAcceptedRequests(
+      c,
+      await acceptRequestsBetween(c.var.db, me.id, [connection.person.userId]),
+    );
+  }
   return created ? c.json(ok(connection), 201) : c.json(ok(connection), 200);
 };
 
@@ -31,6 +40,12 @@ export const accept: RouteHandler<typeof acceptConnectionRoute, AppEnv> = async 
     c.var.db,
     { id: me.id, name: me.name },
     c.req.valid('param').connectionId,
+  );
+  // Connected people message each other directly: a pending message request between them
+  // moves to Direct.
+  await announceAcceptedRequests(
+    c,
+    await acceptRequestsBetween(c.var.db, me.id, [view.person.userId]),
   );
   return c.json(ok(view), 200);
 };

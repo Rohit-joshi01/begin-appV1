@@ -3,13 +3,13 @@
  * helpers the Messages screens use. Live updates arrive over the realtime socket and are
  * applied to the same query cache (see realtime/cache.ts).
  */
-import type { ConversationView, MessageView } from '@begin/validators';
+import type { ConversationBox, ConversationView, MessageView } from '@begin/validators';
 import { infiniteQueryOptions } from '@tanstack/react-query';
 import type { ApiClient } from '~/lib/api';
 import { unwrap, unwrapCursorPage } from '~/lib/api-error';
 import { qk } from '~/lib/query-keys';
 
-export type { ConversationView, MessageView };
+export type { ConversationBox, ConversationView, MessageView };
 
 export interface Page<T> {
   items: T[];
@@ -22,19 +22,23 @@ export const MESSAGE_PAGE_SIZE = 40;
 export async function fetchConversations(
   api: ApiClient,
   cursor?: string,
+  box: ConversationBox = 'direct',
 ): Promise<Page<ConversationView>> {
   return unwrapCursorPage(
     api.api.v1.conversations.$get({
-      query: { limit: String(CONVERSATION_PAGE_SIZE), ...(cursor ? { cursor } : {}) },
+      query: { box, limit: String(CONVERSATION_PAGE_SIZE), ...(cursor ? { cursor } : {}) },
     }),
   );
 }
 
-/** The conversation list, shared by the Messages page and the nav badge. */
-export const conversationsQuery = (api: ApiClient) =>
+/**
+ * A conversation list, shared by the Messages page and the nav badge: `direct` (accepted
+ * conversations) or `requests` (message requests sent or received).
+ */
+export const conversationsQuery = (api: ApiClient, box: ConversationBox = 'direct') =>
   infiniteQueryOptions({
-    queryKey: qk.conversations,
-    queryFn: ({ pageParam }) => fetchConversations(api, pageParam),
+    queryKey: box === 'direct' ? qk.conversations : qk.conversationRequests,
+    queryFn: ({ pageParam }) => fetchConversations(api, pageParam, box),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
@@ -44,6 +48,35 @@ export function unreadConversationCount(pages: readonly Page<ConversationView>[]
   return (pages ?? []).reduce(
     (n, page) => n + page.items.filter((c) => c.unreadCount > 0 && !c.mutedAt).length,
     0,
+  );
+}
+
+/** Message requests waiting for `meId` to answer, for the nav badge and the Requests tab. */
+export function incomingRequestCount(
+  pages: readonly Page<ConversationView>[] | undefined,
+  meId: string,
+) {
+  return (pages ?? []).reduce(
+    (n, page) => n + page.items.filter((c) => isIncomingRequest(c, meId)).length,
+    0,
+  );
+}
+
+/** A message request someone sent to `meId` that is still waiting for an answer. */
+export function isIncomingRequest(c: ConversationView, meId: string) {
+  return c.request.status === 'pending' && c.request.requestedById !== meId;
+}
+
+/** Accepts (it moves to Direct for both people) or declines a message request sent to you. */
+export async function answerRequest(
+  api: ApiClient,
+  conversationId: string,
+  answer: 'accept' | 'decline',
+): Promise<ConversationView> {
+  const param = { param: { conversationId } };
+  const conversation = api.api.v1.conversations[':conversationId'];
+  return unwrap(
+    answer === 'accept' ? conversation.accept.$post(param) : conversation.decline.$post(param),
   );
 }
 

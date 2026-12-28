@@ -8,7 +8,7 @@ import {
   usernameFrom,
   type ProfileDraft,
 } from '~/features/profile/api';
-import { validateDraft } from '~/features/profile/schema';
+import { missingRequired, validateDraft } from '~/features/profile/schema';
 import { ventureDraftSchema } from '~/features/ventures/schema';
 import { describeAuthError } from '~/lib/auth-client';
 import { fieldErrors } from '~/lib/validation';
@@ -139,6 +139,37 @@ describe('profile helpers', () => {
       links: { ...ok.links, x: 'not a link' },
     });
     expect(Object.keys(bad).sort()).toEqual(['about', 'hours', 'links.x', 'name']);
+  });
+
+  it('asks for every required field only when finishing a page', () => {
+    const named: ProfileDraft = { ...EMPTY_DRAFT, name: 'Meera' };
+    expect(validateDraft(named)).toEqual({});
+    expect(Object.keys(validateDraft(named, { required: true })).sort()).toEqual([
+      'about',
+      'branch',
+      'college',
+      'skills',
+      'year',
+    ]);
+    expect(missingRequired({ ...named, name: ' ' })).toEqual([
+      'Full name',
+      'College',
+      'Year',
+      'Branch',
+      'Bio',
+      'Skills',
+    ]);
+    const full: ProfileDraft = {
+      ...named,
+      college: 'Galgotias University',
+      year: '2nd',
+      branch: 'CSE',
+      about: 'Building a laundry app.',
+      skills: ['figma'],
+    };
+    // Weekly hours and everything else stay optional.
+    expect(validateDraft(full, { required: true })).toEqual({});
+    expect(missingRequired(full)).toEqual([]);
   });
 
   it('scores how complete a page is', () => {

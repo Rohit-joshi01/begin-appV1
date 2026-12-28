@@ -60,11 +60,24 @@ export const NOTIFICATION_TYPES = [
   'task_commented',
   'connection_request',
   'connection_accepted',
+  'post_liked',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 export const CONVERSATION_TYPES = ['direct', 'group'] as const;
 export type ConversationType = (typeof CONVERSATION_TYPES)[number];
+
+/**
+ * A direct conversation between people with no connection and no shared venture starts as a
+ * message request: `pending` until the recipient accepts it (or `declined`). Everything else,
+ * groups and every conversation made before requests existed, is `accepted`.
+ */
+export const CONVERSATION_REQUEST_STATUSES = ['accepted', 'pending', 'declined'] as const;
+export type ConversationRequestStatus = (typeof CONVERSATION_REQUEST_STATUSES)[number];
+
+/** Which list of conversations: accepted ones, or message requests. */
+export const CONVERSATION_BOXES = ['direct', 'requests'] as const;
+export type ConversationBox = (typeof CONVERSATION_BOXES)[number];
 
 /** `owner` manages a group's members; direct conversations only have `member`s. */
 export const CONVERSATION_ROLES = ['owner', 'member'] as const;
@@ -98,3 +111,7 @@ export type ReportReason = (typeof REPORT_REASONS)[number];
 
 export const CONNECTION_STATUSES = ['pending', 'accepted', 'declined'] as const;
 export type ConnectionStatus = (typeof CONNECTION_STATUSES)[number];
+
+/** What a person can save: a venture (its project) or an ask (open call, a task). */
+export const SAVED_KINDS = ['venture', 'ask'] as const;
+export type SavedKind = (typeof SAVED_KINDS)[number];

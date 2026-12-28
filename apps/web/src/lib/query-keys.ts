@@ -12,10 +12,16 @@ export const qk = {
   /** Under the same prefix, so publishing or unpublishing a venture refreshes the timeline too. */
   ventureFeed: ['public-ventures', 'feed'] as const,
   notifications: ['notifications'] as const,
+  /** Posts saved to your account (Settings, Saved). */
+  saved: ['saved'] as const,
+  /** Posts you liked (the hearts on Today). */
+  likes: ['likes'] as const,
   sentInvitations: ['invitations', 'sent'] as const,
   threads: ['threads'] as const,
   comments: (taskId: string) => ['comments', taskId] as const,
+  /** Accepted conversations (Direct). Its prefix also covers message requests below. */
   conversations: ['conversations'] as const,
+  conversationRequests: ['conversations', 'requests'] as const,
   conversation: (id: string) => ['conversation', id] as const,
   messages: (conversationId: string) => ['messages', conversationId] as const,
   myLocation: ['location', 'me'] as const,

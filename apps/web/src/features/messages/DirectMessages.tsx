@@ -21,13 +21,17 @@ import {
   listTime,
   openDirectConversation,
   previewText,
+  type ConversationBox,
   type ConversationView,
 } from './conversations';
 import styles from './DirectMessages.module.css';
 import { useRealtime, useRealtimeState } from './realtime/RealtimeProvider';
 
-/** Direct and group conversations: the list on the left, the open chat on the right. */
-export function DirectMessages() {
+/**
+ * A conversation list on the left, the open chat on the right: accepted direct and group
+ * conversations (`box="direct"`), or message requests (`box="requests"`).
+ */
+export function DirectMessages({ box = 'direct' }: { box?: ConversationBox }) {
   const api = useApi();
   const me = useSessionUser();
   const rt = useRealtime();
@@ -36,7 +40,7 @@ export function DirectMessages() {
   const selectedId = params.get('c');
   const withUser = params.get('with');
 
-  const conversations = useInfiniteQuery(conversationsQuery(api));
+  const conversations = useInfiniteQuery(conversationsQuery(api, box));
   const list = (conversations.data?.pages ?? []).flatMap((p) => p.items);
   const inList = list.find((c) => c.id === selectedId);
   // A conversation linked directly may be beyond the first page: load it on its own.
@@ -47,24 +51,36 @@ export function DirectMessages() {
   });
   const selected = inList ?? single.data ?? null;
 
-  function select(id: string | null) {
-    setParams(id ? { c: id } : {}, { replace: true, preventScrollReset: true });
+  /** Opens conversation `id` (or none) in `on`, this list unless said otherwise. */
+  function select(id: string | null, on: ConversationBox = box) {
+    setParams(
+      { ...(on === 'requests' ? { tab: 'requests' } : {}), ...(id ? { c: id } : {}) },
+      { replace: true, preventScrollReset: true },
+    );
   }
+
+  // A request accepted while open (here, or by the other person) belongs in Direct now.
+  const acceptedHere =
+    box === 'requests' && selected?.request.status === 'accepted' ? selected.id : null;
+  useEffect(() => {
+    if (acceptedHere) select(acceptedHere, 'direct');
+  });
 
   // /app/messages?with=<userId> opens (or creates) the direct conversation with that person.
   const opening = useMutation({
     mutationFn: (userId: string) => openDirectConversation(api, userId),
     onSuccess: async (conversation) => {
       await qc.invalidateQueries({ queryKey: qk.conversations });
-      setParams({ c: conversation.id }, { replace: true, preventScrollReset: true });
+      // Someone you aren't connected with: the chat is a message request until they accept.
+      select(conversation.id, conversation.request.status === 'accepted' ? 'direct' : 'requests');
     },
   });
   const requested = useRef<string | null>(null);
   useEffect(() => {
-    if (!withUser || requested.current === withUser) return;
+    if (box !== 'direct' || !withUser || requested.current === withUser) return;
     requested.current = withUser;
     opening.mutate(withUser);
-  }, [withUser, opening]);
+  }, [box, withUser, opening]);
 
   // Presence for everyone we have a direct conversation with.
   const counterpartIds = list
@@ -88,13 +104,22 @@ export function DirectMessages() {
             {describeError(opening.error)}
           </Notice>
         )}
-        <EmptyScene
-          title="No conversations yet"
-          body="Find someone on People and send them a message. It shows up here."
-          action={<ButtonLink to="/app/people">Find people</ButtonLink>}
-          building={<Chair />}
-          look={{ hair: 'fringe', prop: 'notebook' }}
-        />
+        {box === 'requests' ? (
+          <EmptyScene
+            title="No message requests"
+            body="When someone you aren't connected with messages you, it waits here until you accept. Requests you send wait here too."
+            building={<Chair />}
+            look={{ hair: 'fringe', prop: 'notebook' }}
+          />
+        ) : (
+          <EmptyScene
+            title="No conversations yet"
+            body="Find someone on People and send them a message. It shows up here."
+            action={<ButtonLink to="/app/people">Find people</ButtonLink>}
+            building={<Chair />}
+            look={{ hair: 'fringe', prop: 'notebook' }}
+          />
+        )}
       </>
     );
   } else {
@@ -138,6 +163,12 @@ export function DirectMessages() {
             meId={me.id}
             onBack={() => {
               select(null);
+            }}
+            onAnswered={(answered) => {
+              select(
+                answered.request.status === 'accepted' ? answered.id : null,
+                answered.request.status === 'accepted' ? 'direct' : 'requests',
+              );
             }}
           />
         ) : single.isError ? (

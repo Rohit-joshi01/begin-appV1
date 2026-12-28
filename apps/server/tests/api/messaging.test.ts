@@ -1,7 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { messagingService } from '../../src/modules/messaging';
 import { createTestHarness, type TestHarness, type TestUser } from '../helpers/app';
-import { createPerson, MISSING_ID, openDirect } from '../helpers/fixtures';
+import {
+  addMember,
+  connect,
+  createPerson,
+  createWorkspace,
+  MISSING_ID,
+  openDirect,
+  openRequest,
+} from '../helpers/fixtures';
 
 let h: TestHarness;
 let alice: TestUser;
@@ -423,5 +431,110 @@ describe('openapi', () => {
     ]) {
       expect(body.paths, path).toHaveProperty([path]);
     }
+  });
+});
+
+describe('message requests', () => {
+  const list = async (who: TestUser, box: 'direct' | 'requests') => {
+    const res = await h.json(`/api/v1/conversations?box=${box}`, { cookie: who.cookie });
+    expect(res.status).toBe(200);
+    return (res.body.data as { id: string; request: { status: string } }[]).map((c) => c.id);
+  };
+  const answer = (who: TestUser, id: string, verb: 'accept' | 'decline') =>
+    h.json(`/api/v1/conversations/${id}/${verb}`, { method: 'POST', cookie: who.cookie });
+
+  it('lets a stranger send one message, then waits for the recipient to accept', async () => {
+    const [sender, recipient] = [await createPerson(h, 'Sam'), await createPerson(h, 'Rae')];
+    const id = await openRequest(h, sender, recipient);
+    const opened = await h.json(`/api/v1/conversations/${id}`, { cookie: sender.cookie });
+    expect(opened.body.data.request).toEqual({ status: 'pending', requestedById: sender.id });
+
+    // Nothing reaches the recipient until the first message is sent.
+    expect(await list(recipient, 'requests')).not.toContain(id);
+    await send(sender, id, 'Hi! Saw your venture.');
+    expect(await list(recipient, 'requests')).toContain(id);
+    expect(await list(recipient, 'direct')).not.toContain(id);
+    expect(await list(sender, 'requests')).toContain(id);
+
+    await expect(send(sender, id, 'Are you there?')).rejects.toMatchObject({ status: 403 });
+    await expect(send(recipient, id, 'Hello')).rejects.toMatchObject({ status: 403 });
+    expect((await answer(sender, id, 'accept')).status).toBe(403);
+
+    const accepted = await answer(recipient, id, 'accept');
+    expect(accepted.status).toBe(200);
+    expect(accepted.body.data.request).toEqual({ status: 'accepted', requestedById: null });
+    for (const who of [sender, recipient]) {
+      expect(await list(who, 'direct')).toContain(id);
+      expect(await list(who, 'requests')).not.toContain(id);
+    }
+    await send(recipient, id, 'Hello');
+    await send(sender, id, 'Great to meet you');
+  });
+
+  it('hides a declined request from the recipient without telling the sender', async () => {
+    const [sender, recipient] = [await createPerson(h, 'Kai'), await createPerson(h, 'Lea')];
+    const id = await openRequest(h, sender, recipient);
+    expect((await answer(recipient, id, 'decline')).status).toBe(403); // No message yet.
+    await send(sender, id, 'Hello there');
+
+    const declined = await answer(recipient, id, 'decline');
+    expect(declined.status).toBe(200);
+    expect(declined.body.data.request.status).toBe('declined');
+    expect(await list(recipient, 'requests')).not.toContain(id);
+
+    const seen = await h.json(`/api/v1/conversations/${id}`, { cookie: sender.cookie });
+    expect(seen.body.data.request.status).toBe('pending');
+    expect(await list(sender, 'requests')).toContain(id);
+    await expect(send(sender, id, 'Hello again')).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('skips the request for connected people and teammates', async () => {
+    const [a, b, c] = [
+      await createPerson(h, 'Ana'),
+      await createPerson(h, 'Ben'),
+      await createPerson(h, 'Cy'),
+    ];
+    await connect(h, a, b);
+    const connected = await openRequest(h, a, b);
+    const workspaceId = await createWorkspace(h, a, 'Team');
+    await addMember(h, a, workspaceId, c);
+    const teammates = await openRequest(h, c, a);
+    for (const id of [connected, teammates]) {
+      const res = await h.json(`/api/v1/conversations/${id}`, { cookie: a.cookie });
+      expect(res.body.data.request.status).toBe('accepted');
+      expect(await list(a, 'direct')).toContain(id);
+    }
+  });
+
+  it('moves a pending request to Direct when the two connect or join the same team', async () => {
+    const [a, b, c] = [
+      await createPerson(h, 'Dee'),
+      await createPerson(h, 'Eli'),
+      await createPerson(h, 'Fay'),
+    ];
+    const viaConnection = await openRequest(h, a, b);
+    await send(a, viaConnection, 'Hi Eli');
+    await connect(h, b, a);
+    expect(await list(b, 'direct')).toContain(viaConnection);
+    await send(b, viaConnection, 'Hi Dee');
+
+    const viaTeam = await openRequest(h, c, a);
+    await send(c, viaTeam, 'Hi Dee');
+    const workspaceId = await createWorkspace(h, a, 'Venture');
+    await addMember(h, a, workspaceId, c);
+    expect(await list(a, 'direct')).toContain(viaTeam);
+    expect(await list(c, 'direct')).toContain(viaTeam);
+  });
+
+  it('keeps group conversations out of requests and refuses to answer them', async () => {
+    const [a, b] = [await createPerson(h, 'Gus'), await createPerson(h, 'Hal')];
+    const group = await h.json('/api/v1/conversations/groups', {
+      method: 'POST',
+      cookie: a.cookie,
+      body: { name: 'Crew', memberIds: [b.id] },
+    });
+    expect(group.status).toBe(201);
+    expect(group.body.data.request.status).toBe('accepted');
+    expect((await answer(b, group.body.data.id as string, 'decline')).status).toBe(409);
   });
 });

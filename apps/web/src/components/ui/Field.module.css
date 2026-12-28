@@ -10,6 +10,10 @@
   font-weight: 550;
 }
 
+.required {
+  color: var(--color-coral-ink);
+}
+
 .control {
   width: 100%;
   min-height: 40px;

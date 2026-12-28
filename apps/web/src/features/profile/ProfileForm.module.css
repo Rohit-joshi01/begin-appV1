@@ -68,6 +68,14 @@
   grid-column: 1 / -1;
 }
 
+/* College names are long ("Indian Institute of Technology Bombay (IIT Bombay)"): full width. */
+.college {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .stack {
   display: flex;
   flex-direction: column;

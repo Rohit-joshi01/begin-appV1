@@ -13,7 +13,7 @@ import { useExtras, useLocal, useUi } from '~/stores/StoresProvider';
 import { draftFromProfile, type ProfileDraft } from '../profile/api';
 import { useSaveProfile } from '../profile/useSaveProfile';
 import { DiscoverySettings } from './DiscoverySettings';
-import { SavedAsks } from './SavedAsks';
+import { SavedPosts } from './SavedPosts';
 import styles from './Settings.module.css';
 
 export function Settings() {
@@ -66,7 +66,7 @@ export function Settings() {
     <div className={styles.page}>
       <PageHeader title="Settings" subtitle="Control what others can see and how you sign in." />
       <div className={styles.grid}>
-        <SavedAsks />
+        <SavedPosts />
         <section className={styles.card} aria-labelledby="privacy">
           <div className={styles.cardHead}>
             <h2 id="privacy">Privacy</h2>

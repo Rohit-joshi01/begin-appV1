@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EMPTY_DRAFT, saveProfile } from '~/features/profile/api';
 import { Today } from '~/features/today/Today';
+import { DEFAULT_EXTRAS } from '~/stores/local';
 import { createAsk, createVenture, fetchVentures, setPublic } from '~/features/ventures/api';
 import { fetchVentureFeed } from '~/features/ventures/public-ventures';
 import type { ApiClient } from '~/lib/api';
@@ -38,11 +39,12 @@ const ask = (title: string) => ({
   gets: '',
 });
 async function today(who: Person) {
-  renderScreen(<Today greeting="Good morning" day="Monday 28 December" />, {
+  const rendered = renderScreen(<Today greeting="Good morning" day="Monday 28 December" />, {
     ...who,
     path: '/app',
   });
   await screen.findByRole('tabpanel');
+  return rendered;
 }
 const feed = () => within(screen.getByRole('tabpanel'));
 
@@ -69,6 +71,47 @@ beforeAll(async () => {
 
 afterAll(() => {
   backend.cleanup();
+});
+
+/** The onboarding choice, as the browser keeps it. */
+function startedWith(who: Person, start: 'idea' | 'join' | 'both') {
+  localStorage.setItem(
+    'begin-local',
+    JSON.stringify({
+      state: { saved: {}, extras: { [who.user.id]: { ...DEFAULT_EXTRAS, start } } },
+      version: 1,
+    }),
+  );
+}
+
+describe('Meet someone', () => {
+  it('suggests ventures to join to someone who came to join a team', async () => {
+    startedWith(dev, 'join');
+    await today(dev);
+    const side = within(screen.getByRole('complementary', { name: 'Discover' }));
+    expect(await side.findByRole('heading', { name: 'Ventures to join' })).toBeInTheDocument();
+    expect(side.queryByRole('heading', { name: 'Meet someone' })).not.toBeInTheDocument();
+    const washr = await side.findByRole('link', { name: /^Washr/ });
+    expect(washr).toHaveAttribute('href', expect.stringContaining('tab=explore'));
+    expect(within(washr).getByText('Building MVP · 20 open calls')).toBeInTheDocument();
+    expect(side.getByRole('link', { name: 'Message Meera Iyer about Washr' })).toHaveAttribute(
+      'href',
+      `/app/messages?with=${meera.user.id}`,
+    );
+    // Dev's own team's venture is not one to join.
+    expect(side.queryByText('Quiet Lab')).not.toBeInTheDocument();
+  });
+
+  it('suggests people to someone with an idea', async () => {
+    startedWith(dev, 'idea');
+    await today(dev);
+    const side = within(screen.getByRole('complementary', { name: 'Discover' }));
+    expect(await side.findByRole('heading', { name: 'Meet someone' })).toBeInTheDocument();
+    expect(side.queryByRole('heading', { name: 'Ventures to join' })).not.toBeInTheDocument();
+    expect(
+      await side.findByRole('button', { name: 'Say hello to Meera Iyer' }),
+    ).toBeInTheDocument();
+  });
 });
 
 describe('Today timeline', () => {
@@ -108,24 +151,80 @@ describe('Today timeline', () => {
     expect(titles.indexOf('Washr')).toBeLessThan(titles.indexOf('Quiet Lab started a page'));
   });
 
-  it('filters the timeline by tab', async () => {
+  it('filters the timeline to asks, with no separate Updates tab', async () => {
     const user = userEvent.setup();
     await today(dev);
     await feed().findByText('Call number 20');
-    await user.click(screen.getByRole('tab', { name: 'Updates' }));
-    await waitFor(() => {
-      expect(feed().queryByText('Call number 20')).not.toBeInTheDocument();
-    });
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['For you', 'Asks']);
+    await user.click(feed().getByRole('button', { name: 'Show more' }));
+    expect(await feed().findByText('Quiet Lab started a page')).toBeInTheDocument();
+
     await user.click(screen.getByRole('tab', { name: 'Asks' }));
-    expect(await feed().findByText('Call number 20')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(feed().queryByText('Quiet Lab started a page')).not.toBeInTheDocument();
+    });
+    expect(feed().queryByText('Laundry slots for hostels')).not.toBeInTheDocument();
+    expect(feed().getByText('Call number 1')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'For you' }));
+    expect(await feed().findByText('Quiet Lab started a page')).toBeInTheDocument();
   });
 
   it("does not repeat your own team's posts", async () => {
     await today(meera);
-    await feed().findAllByText(/Call number 20/);
-    // Once as Meera's own ask card, never again as a timeline post.
+    // Once as Meera's own ask card: not again as a "needs help" update or a timeline post.
+    expect(await feed().findAllByText(/help to call number 20\./)).toHaveLength(1);
+    expect(feed().queryByText(/needs help: Call number 20/)).not.toBeInTheDocument();
     expect(feed().queryAllByRole('link', { name: /^Message / })).toHaveLength(0);
     const page = await fetchVentureFeed(meera.api, null);
     expect(page.items.every((p) => p.venture.workspaceId !== null)).toBe(true);
+  });
+
+  it("opens a post's venture when the post is clicked, with no See venture button", async () => {
+    const user = userEvent.setup();
+    const { router } = await today(dev);
+    const post = (await feed().findByText('Call number 20')).closest('article')!;
+    expect(within(post).queryByRole('link', { name: 'See venture' })).not.toBeInTheDocument();
+
+    // The post's own buttons keep their job and do not navigate.
+    await user.click(within(post).getByRole('button', { name: 'Like' }));
+    expect(await within(post).findByRole('button', { name: 'Liked' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/app');
+
+    await user.click(within(post).getByText('Call number 20'));
+    expect(await screen.findByTestId('elsewhere')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/app/ventures');
+    const params = new URLSearchParams(router.state.location.search);
+    expect(params.get('tab')).toBe('explore');
+    expect(params.get('v')).toBeTruthy();
+  });
+
+  it("opens your own team's venture page from its cards", async () => {
+    const user = userEvent.setup();
+    const { router } = await today(meera);
+    const card = (await feed().findByText(/help to call number 20\./)).closest('article')!;
+    expect(within(card).queryByRole('link', { name: 'See venture' })).not.toBeInTheDocument();
+    await user.click(within(card).getByText(/help to call number 20\./));
+    expect(await screen.findByTestId('elsewhere')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/app/ventures');
+    expect(new URLSearchParams(router.state.location.search).get('tab')).toBeNull();
+  });
+
+  it('shows no Say hello on asks you posted yourself', async () => {
+    await today(meera);
+    await feed().findByText(/help to call number 20\./);
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Asks' }));
+    expect(await feed().findAllByRole('article')).not.toHaveLength(0);
+    expect(feed().queryByRole('link', { name: 'Say hello' })).not.toBeInTheDocument();
+  });
+
+  it('opens a chat with the person when their name on a post is clicked', async () => {
+    const user = userEvent.setup();
+    const { router } = await today(dev);
+    const post = (await feed().findByText('Call number 20')).closest('article')!;
+    await user.click(within(post).getByRole('link', { name: 'Message Meera Iyer' }));
+    expect(await screen.findByTestId('elsewhere')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/app/messages');
+    expect(new URLSearchParams(router.state.location.search).get('with')).toBe(meera.user.id);
   });
 });

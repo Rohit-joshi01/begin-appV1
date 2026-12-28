@@ -1,5 +1,6 @@
-import { Heart, MessageSquare, Pin } from 'lucide-react';
 import { Link } from 'react-router';
+import { PostActions } from '~/components/cards/PostActions';
+import { useOpenOnClick } from '~/components/cards/useOpenOnClick';
 import { ButtonLink } from '~/components/ui/Button';
 import { Chip } from '~/components/ui/Chip';
 import { PersonAvatar } from '~/components/shared/PersonAvatar';
@@ -13,10 +14,15 @@ import styles from './PostCard.module.css';
 export interface PostCardProps {
   post: FeedPost;
   viewerId: string;
-  related: boolean;
+  liked: boolean;
   saved: boolean;
-  onRelate: () => void;
+  onLike: () => void;
   onSave: () => void;
+}
+
+/** Opens (or starts) a chat with someone; a message request if you aren't connected. */
+function messageHref(userId: string): string {
+  return `/app/messages?with=${encodeURIComponent(userId)}`;
 }
 
 /** The public page of a venture, where anyone signed in can read it. */
@@ -28,11 +34,12 @@ export function exploreHref(ventureId: string): string {
  * A post from another team, laid out like a timeline post: who posted it, the venture, how
  * long ago, then the venture or open call itself.
  */
-export function PostCard({ post, viewerId, related, saved, onRelate, onSave }: PostCardProps) {
+export function PostCard({ post, viewerId, liked, saved, onLike, onSave }: PostCardProps) {
   const { venture, openCall } = post;
   const lead = venture.leads[0];
   const contact = venture.leads.find((l) => l.userId !== viewerId);
   const href = exploreHref(venture.id);
+  const open = useOpenOnClick(href);
   const stage = STAGES[venture.stageIndex] ?? 'Idea';
   const body = openCall
     ? openCall.details.description
@@ -45,16 +52,31 @@ export function PostCard({ post, viewerId, related, saved, onRelate, onSave }: P
     : venture.text.topics;
 
   return (
+    // Pointer shortcut only: the venture name link is the keyboard and screen reader route.
     <article
       className={styles.post}
       aria-label={`${venture.name}: ${openCall?.title ?? 'new venture'}`}
+      onClick={open}
     >
       <PersonAvatar id={lead?.userId ?? venture.id} name={lead?.name} size={44} />
       <div className={styles.main}>
         <header className={styles.head}>
           <span className={styles.byline}>
-            {lead && <strong className={styles.author}>{lead.name}</strong>}
-            <Link to={href} className={styles.venture}>
+            {lead &&
+              (lead.userId === viewerId ? (
+                <strong className={styles.author}>{lead.name}</strong>
+              ) : (
+                // Opens a chat with them: Direct messages if you're connected or teammates,
+                // otherwise a message request.
+                <Link
+                  to={messageHref(lead.userId)}
+                  className={styles.author}
+                  aria-label={`Message ${lead.name}`}
+                >
+                  {lead.name}
+                </Link>
+              ))}
+            <Link to={href} className={styles.venture} title={venture.name}>
               {venture.name}
             </Link>
             <span aria-hidden="true" className={styles.dot}>
@@ -89,31 +111,23 @@ export function PostCard({ post, viewerId, related, saved, onRelate, onSave }: P
             ))}
           </div>
         )}
-        <footer className={card.actions}>
-          <button type="button" className={card.action} aria-pressed={related} onClick={onRelate}>
-            <Heart aria-hidden="true" fill={related ? 'currentColor' : 'none'} />
-            Relate
-          </button>
-          <Link to={href} className={card.action}>
-            <MessageSquare aria-hidden="true" />
-            See venture
-          </Link>
-          <button type="button" className={card.action} aria-pressed={saved} onClick={onSave}>
-            <Pin aria-hidden="true" fill={saved ? 'currentColor' : 'none'} />
-            {saved ? 'Saved' : 'Save'}
-          </button>
-          {contact && (
-            <span className={card.primary}>
+        <PostActions
+          liked={liked}
+          onLike={onLike}
+          saved={saved}
+          onSave={onSave}
+          action={
+            contact && (
               <ButtonLink
-                to={`/app/messages?with=${encodeURIComponent(contact.userId)}`}
+                to={messageHref(contact.userId)}
                 variant={openCall ? 'pop' : 'secondary'}
                 size="sm"
               >
                 Message {firstName(contact.name)}
               </ButtonLink>
-            </span>
-          )}
-        </footer>
+            )
+          }
+        />
       </div>
     </article>
   );

@@ -53,6 +53,7 @@ function conversation(id: string, overrides: Partial<ConversationView> = {}): Co
     unreadCount: 0,
     lastReadAt: null,
     mutedAt: null,
+    request: { status: 'accepted', requestedById: null },
     members: [
       {
         userId: ME,
