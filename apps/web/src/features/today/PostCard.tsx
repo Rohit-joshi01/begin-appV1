@@ -1,5 +1,5 @@
-import { Heart, Pin } from 'lucide-react';
 import { Link } from 'react-router';
+import { PostActions } from '~/components/cards/PostActions';
 import { useOpenOnClick } from '~/components/cards/useOpenOnClick';
 import { ButtonLink } from '~/components/ui/Button';
 import { Chip } from '~/components/ui/Chip';
@@ -14,9 +14,9 @@ import styles from './PostCard.module.css';
 export interface PostCardProps {
   post: FeedPost;
   viewerId: string;
-  related: boolean;
+  liked: boolean;
   saved: boolean;
-  onRelate: () => void;
+  onLike: () => void;
   onSave: () => void;
 }
 
@@ -34,7 +34,7 @@ export function exploreHref(ventureId: string): string {
  * A post from another team, laid out like a timeline post: who posted it, the venture, how
  * long ago, then the venture or open call itself.
  */
-export function PostCard({ post, viewerId, related, saved, onRelate, onSave }: PostCardProps) {
+export function PostCard({ post, viewerId, liked, saved, onLike, onSave }: PostCardProps) {
   const { venture, openCall } = post;
   const lead = venture.leads[0];
   const contact = venture.leads.find((l) => l.userId !== viewerId);
@@ -76,7 +76,7 @@ export function PostCard({ post, viewerId, related, saved, onRelate, onSave }: P
                   {lead.name}
                 </Link>
               ))}
-            <Link to={href} className={styles.venture}>
+            <Link to={href} className={styles.venture} title={venture.name}>
               {venture.name}
             </Link>
             <span aria-hidden="true" className={styles.dot}>
@@ -111,17 +111,13 @@ export function PostCard({ post, viewerId, related, saved, onRelate, onSave }: P
             ))}
           </div>
         )}
-        <footer className={card.actions}>
-          <button type="button" className={card.action} aria-pressed={related} onClick={onRelate}>
-            <Heart aria-hidden="true" fill={related ? 'currentColor' : 'none'} />
-            Relate
-          </button>
-          <button type="button" className={card.action} aria-pressed={saved} onClick={onSave}>
-            <Pin aria-hidden="true" fill={saved ? 'currentColor' : 'none'} />
-            {saved ? 'Saved' : 'Save'}
-          </button>
-          {contact && (
-            <span className={card.primary}>
+        <PostActions
+          liked={liked}
+          onLike={onLike}
+          saved={saved}
+          onSave={onSave}
+          action={
+            contact && (
               <ButtonLink
                 to={messageHref(contact.userId)}
                 variant={openCall ? 'pop' : 'secondary'}
@@ -129,9 +125,9 @@ export function PostCard({ post, viewerId, related, saved, onRelate, onSave }: P
               >
                 Message {firstName(contact.name)}
               </ButtonLink>
-            </span>
-          )}
-        </footer>
+            )
+          }
+        />
       </div>
     </article>
   );

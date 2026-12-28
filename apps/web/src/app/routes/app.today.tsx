@@ -18,6 +18,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       qc.query(queries.ventures(api)).catch(ignore),
       qc.infiniteQuery(queries.ventureFeed(api)).catch(ignore),
       qc.query(queries.saved(api)).catch(ignore),
+      qc.query(queries.likes(api)).catch(ignore),
     ]),
   );
   return { greeting: greeting(now, tz), day: longDay(now, tz), dehydrated };

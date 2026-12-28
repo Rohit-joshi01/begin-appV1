@@ -40,6 +40,17 @@ export function describeNotification(n: Pick<Notification, 'type' | 'title' | 'd
         href: data.taskId ? `/app/messages?thread=${data.taskId}` : '/app/messages',
       };
     }
+    case 'post_liked':
+      // "Priya Menon liked your ask: …" / "Priya Menon liked Washr", worded by the API.
+      return {
+        text: n.title,
+        href:
+          data.kind === 'ask' && data.targetId
+            ? `/app/open-calls?ask=${data.targetId}`
+            : data.workspaceId
+              ? `/app/ventures?v=${data.workspaceId}`
+              : '/app/ventures',
+      };
     default:
       return { text: n.title, href: null };
   }

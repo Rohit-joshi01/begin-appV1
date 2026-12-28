@@ -78,13 +78,12 @@
   border-top: 1px solid var(--color-line);
 }
 
+/* Rows reach 8px past the column so their hover tint has room; dividers stay on the column. */
 .menu {
   display: flex;
   flex-direction: column;
   gap: 2px;
   margin: 0 -8px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--color-line);
 }
 
 .ventureList {
@@ -146,7 +145,12 @@
 .ask {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+}
+
+.askAvatar {
+  display: flex;
+  flex: none;
 }
 
 .askInput {
@@ -278,7 +282,8 @@
 
 @media (max-width: 820px) {
   .columns {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): a plain 1fr never shrinks below its widest child and the page scrolled sideways. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
   .discover {
@@ -293,6 +298,13 @@
   }
   .campusText {
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 520px) {
+  /* Room for the question itself: the picture next to it says nothing new on a phone. */
+  .askAvatar {
+    display: none;
   }
 }
 

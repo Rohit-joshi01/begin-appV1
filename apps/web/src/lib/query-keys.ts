@@ -14,6 +14,8 @@ export const qk = {
   notifications: ['notifications'] as const,
   /** Posts saved to your account (Settings, Saved). */
   saved: ['saved'] as const,
+  /** Posts you liked (the hearts on Today). */
+  likes: ['likes'] as const,
   sentInvitations: ['invitations', 'sent'] as const,
   threads: ['threads'] as const,
   comments: (taskId: string) => ['comments', taskId] as const,
