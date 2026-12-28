@@ -15,6 +15,8 @@ interface FieldShellProps {
   error?: string | undefined;
   counter?: { value: number; max: number } | undefined;
   className?: string | undefined;
+  /** Marks the label with an asterisk; the control itself carries `required`/`aria-required`. */
+  required?: boolean | undefined;
   id: string;
   children: ReactNode;
 }
@@ -25,6 +27,7 @@ export function FieldShell({
   error,
   counter,
   className,
+  required,
   id,
   children,
 }: FieldShellProps) {
@@ -32,6 +35,7 @@ export function FieldShell({
     <div className={cx(styles.field, className)}>
       <label className={styles.label} htmlFor={id}>
         {label}
+        {required && <RequiredMark />}
       </label>
       {children}
       {error ? (
@@ -51,6 +55,15 @@ export function FieldShell({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** The asterisk after a required field's label. Screen readers hear `required` from the control. */
+export function RequiredMark() {
+  return (
+    <span className={styles.required} aria-hidden="true">
+      {' *'}
+    </span>
   );
 }
 
@@ -85,6 +98,7 @@ export const TextField = forwardRef<HTMLInputElement, InputProps>(function TextF
       error={error}
       counter={counter}
       className={fieldClassName}
+      required={rest.required}
     >
       <input
         ref={ref}
@@ -123,6 +137,7 @@ export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaProps>(func
       error={error}
       counter={counter}
       className={fieldClassName}
+      required={rest.required}
     >
       <textarea
         ref={ref}
