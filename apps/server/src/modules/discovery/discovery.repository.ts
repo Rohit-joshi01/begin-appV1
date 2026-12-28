@@ -13,7 +13,20 @@ import {
   type Executor,
 } from '@begin/db';
 import { TEAMMATE_AVAILABILITY } from '@begin/validators';
-import { and, asc, desc, eq, gte, inArray, isNotNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  ne,
+  or,
+  sql,
+  type AnyColumn,
+  type SQL,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { notBlockedWith } from '../safety/safety.repository';
 import type { BoundingBox } from './geo';
@@ -75,7 +88,12 @@ export async function findPreferences(db: Executor, userId: string) {
 export async function upsertPreferences(
   db: Executor,
   userId: string,
-  values: { discoverable: boolean; locationVisibility: LocationRowVisibility; radiusKm: number },
+  values: {
+    discoverable: boolean;
+    allowIntros: boolean;
+    locationVisibility: LocationRowVisibility;
+    radiusKm: number;
+  },
 ) {
   await db
     .insert(discoveryPreference)
@@ -84,6 +102,13 @@ export async function upsertPreferences(
       target: discoveryPreference.userId,
       set: { ...values, updatedAt: new Date() },
     });
+}
+
+/** Whether the person in `userId` takes intro requests (they do until they turn it off). */
+export function allowsIntros(userId: AnyColumn) {
+  return sql`coalesce((select ${discoveryPreference.allowIntros} from ${discoveryPreference} where ${discoveryPreference.userId} = ${userId}), 1)`.mapWith(
+    Boolean,
+  );
 }
 
 type LocationRowVisibility = (typeof discoveryPreference.$inferSelect)['locationVisibility'];
@@ -243,6 +268,7 @@ export function candidates(
       name: user.name,
       image: user.image,
       visibility,
+      allowsIntros: allowsIntros(userProfile.userId),
       latitude: userLocation.latitude,
       longitude: userLocation.longitude,
       coordinatesUpdatedAt: userLocation.coordinatesUpdatedAt,

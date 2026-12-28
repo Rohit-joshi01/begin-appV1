@@ -6,7 +6,6 @@ import { PersonAvatar } from '~/components/shared/PersonAvatar';
 import { Button } from '~/components/ui/Button';
 import { LoadingRows, Notice, QueryError } from '~/components/ui/Feedback';
 import { SelectField } from '~/components/ui/Field';
-import { Toggle } from '~/components/ui/Toggle';
 import { describeError } from '~/lib/api-error';
 import { qk } from '~/lib/query-keys';
 import { useUi } from '~/stores/StoresProvider';
@@ -27,7 +26,7 @@ const VISIBILITY_OPTIONS: { value: LocationVisibility; label: string }[] = [
   { value: 'hidden', label: 'Nothing about my location' },
 ];
 
-/** "Discovery & location": who can find you, what they see, and your blocked people. */
+/** "Discovery & location": what others see of your location, and your blocked people. */
 export function DiscoverySettings() {
   const api = useApi();
   const qc = useQueryClient();
@@ -90,15 +89,6 @@ export function DiscoverySettings() {
         <QueryError error={prefs.error} onRetry={() => void prefs.refetch()} />
       ) : (
         <>
-          <Toggle
-            label="Let people discover me"
-            description="When off, you never appear in People suggestions, nearby or campus lists."
-            checked={prefs.data.discoverable}
-            onChange={(discoverable) => {
-              save.mutate({ discoverable });
-            }}
-            disabled={save.isPending}
-          />
           <SelectField
             label="What others see about my location"
             hint="Nobody ever sees your exact location. Distances are rounded to whole kilometres."

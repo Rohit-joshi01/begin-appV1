@@ -13,6 +13,7 @@ function person(
     location: null,
     skills: [],
     interests: [],
+    allowsIntros: true,
     ...over,
   };
 }

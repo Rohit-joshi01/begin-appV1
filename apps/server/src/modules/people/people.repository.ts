@@ -2,6 +2,7 @@ import { user, userInterest, userProfile, userSkill, type Executor } from '@begi
 import { and, asc, count, desc, eq, exists, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { pageOffset } from '../../lib/pagination';
 import { containsText } from '../../lib/sql';
+import { allowsIntros } from '../discovery/discovery.repository';
 import { notBlockedWith } from '../safety/safety.repository';
 import type { PeopleFilters, PersonSummary } from './people.types';
 
@@ -47,6 +48,7 @@ const personColumns = {
   image: user.image,
   headline: userProfile.headline,
   location: userProfile.location,
+  allowsIntros: allowsIntros(userProfile.userId),
 };
 type PersonRow = Omit<PersonSummary, 'skills' | 'interests'>;
 

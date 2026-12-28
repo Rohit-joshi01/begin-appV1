@@ -5,13 +5,19 @@ import { PageHeader } from '~/components/shared/PageHeader';
 import { Button } from '~/components/ui/Button';
 import { LoadingRows, Notice, QueryError } from '~/components/ui/Feedback';
 import { Toggle } from '~/components/ui/Toggle';
-import { desktopAlertsSupported } from '~/hooks/useDesktopAlerts';
+import {
+  desktopAlertsAllowed,
+  desktopAlertsSupported,
+  showDesktopAlert,
+} from '~/hooks/useDesktopAlerts';
 import { useSessionUser } from '~/hooks/useSessionUser';
 import { describeError } from '~/lib/api-error';
 import { queries } from '~/lib/queries';
 import { useExtras, useLocal, useUi } from '~/stores/StoresProvider';
+import { updateDiscoveryPreferences } from '../people/discovery';
 import { draftFromProfile, type ProfileDraft } from '../profile/api';
 import { useSaveProfile } from '../profile/useSaveProfile';
+import { AllowIntrosToggle } from './AllowIntrosToggle';
 import { DiscoverySettings } from './DiscoverySettings';
 import { SavedPosts } from './SavedPosts';
 import styles from './Settings.module.css';
@@ -32,7 +38,15 @@ export function Settings() {
     save.mutate(
       { draft, user, profile: profile.data },
       {
-        onSuccess: () => toast('Saved.'),
+        onSuccess: () => {
+          toast('Saved.');
+          // Discovery had its own switch once; showing your page again also undoes that.
+          if (patch.isPublic) {
+            updateDiscoveryPreferences(api, { discoverable: true }).catch((error: unknown) => {
+              toast(describeError(error), 'error');
+            });
+          }
+        },
         onError: (error) => toast(describeError(error), 'error'),
       },
     );
@@ -52,8 +66,17 @@ export function Settings() {
         ? 'granted'
         : await window.Notification.requestPermission();
     if (permission === 'granted') {
+      // A first alert right away shows that they work here (or that this browser can't).
+      if (
+        !showDesktopAlert('Alerts are on. New requests and messages show up here.', 'alerts-on')
+      ) {
+        toast('This browser cannot show desktop alerts.', 'error');
+        return;
+      }
       setExtras(user.id, { desktopAlerts: true });
-      toast('Desktop alerts are on for this browser.');
+      toast(
+        'Desktop alerts are on. If no pop-up appeared, check your computer’s notification settings.',
+      );
     } else {
       toast(
         'The browser blocked alerts. Allow notifications for this site in its settings.',
@@ -109,14 +132,7 @@ export function Settings() {
                 }}
                 disabled={save.isPending}
               />
-              <Toggle
-                label="Allow intro requests"
-                description="Other students can send you a request. Kept on this device until Begin has intro requests."
-                checked={extras.allowIntros}
-                onChange={(on) => {
-                  setExtras(user.id, { allowIntros: on });
-                }}
-              />
+              <AllowIntrosToggle />
             </>
           )}
         </section>
@@ -128,8 +144,8 @@ export function Settings() {
           </div>
           <Toggle
             label="Desktop alerts"
-            description="Get a pop-up when a request or message arrives while this tab is in the background."
-            checked={extras.desktopAlerts}
+            description="Get a pop-up when a request or message arrives while you are in another tab or app. Begin needs to stay open in a tab."
+            checked={extras.desktopAlerts && desktopAlertsAllowed()}
             onChange={(on) => void setAlerts(on)}
           />
         </section>

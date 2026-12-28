@@ -41,6 +41,7 @@ export const CANDIDATE_LIMIT = 500;
 
 export const DEFAULT_PREFERENCES: DiscoveryPreferencesView = {
   discoverable: true,
+  allowIntros: true,
   locationVisibility: 'area',
   radiusKm: DISCOVERY_RADIUS_KM.default,
 };
@@ -277,6 +278,7 @@ export async function getPreferences(
   if (!row) return { ...DEFAULT_PREFERENCES };
   return {
     discoverable: row.discoverable,
+    allowIntros: row.allowIntros,
     locationVisibility: row.locationVisibility,
     radiusKm: row.radiusKm,
   };
@@ -290,6 +292,7 @@ export async function updatePreferences(
   const current = await getPreferences(db, userId);
   const next = {
     discoverable: input.discoverable ?? current.discoverable,
+    allowIntros: input.allowIntros ?? current.allowIntros,
     locationVisibility: input.locationVisibility ?? current.locationVisibility,
     radiusKm: input.radiusKm ?? current.radiusKm,
   };
@@ -560,6 +563,7 @@ export async function discover(
       score,
       reasons,
       connection: states.get(c.userId) ?? 'none',
+      allowsIntros: c.row.allowsIntros,
     })),
   };
 }

@@ -217,16 +217,7 @@ export function Onboarding({
               marked <span className={styles.star}>*</span> are required.
             </p>
             <div className={styles.formBody}>
-              <ProfileForm
-                draft={draft}
-                onChange={setDraft}
-                errors={errors}
-                markRequired
-                allowIntros={extras.allowIntros}
-                onAllowIntros={(on) => {
-                  setExtras(user.id, { allowIntros: on });
-                }}
-              />
+              <ProfileForm draft={draft} onChange={setDraft} errors={errors} markRequired />
             </div>
             {missing.length > 0 && (
               <Notice tone="error" title="A few things before your page goes up">

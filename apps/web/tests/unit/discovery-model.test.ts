@@ -46,6 +46,7 @@ function discovered(over: Partial<DiscoveredPerson> = {}): DiscoveredPerson {
     score: 0.6,
     reasons: [],
     connection: 'none',
+    allowsIntros: true,
     ...over,
   };
 }

@@ -209,6 +209,7 @@ describe('preferences', () => {
     const initial = await ctx.h.json('/api/v1/users/me/discovery', { cookie: me.cookie });
     expect(initial.body.data).toEqual({
       discoverable: true,
+      allowIntros: true,
       locationVisibility: 'area',
       radiusKm: 10,
     });
@@ -216,6 +217,7 @@ describe('preferences', () => {
       await setPreferences(ctx.h, me, { radiusKm: 25, locationVisibility: 'distance' }),
     ).toEqual({
       discoverable: true,
+      allowIntros: true,
       locationVisibility: 'distance',
       radiusKm: 25,
     });

@@ -10,6 +10,7 @@ export const PersonSummarySchema = z
     image: z.string().nullable(),
     headline: z.string().nullable(),
     location: z.string().nullable(),
+    allowsIntros: z.boolean(),
     skills: z.array(z.string()),
     interests: z.array(z.string()),
   })

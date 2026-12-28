@@ -57,15 +57,15 @@ All tables are in `packages/db/src/schema/discovery.ts`. Profile data (name, hea
 interests) is **not** duplicated. Discovery reads it from the existing `user`, `profile`,
 `skill` and `interest` tables.
 
-| Table                  | Purpose                                      | Key constraints and indexes                                                                                                                         |
-| ---------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `place`                | Regions, cities, localities (user-added)     | `parent_id` → `place` CASCADE; unique `(kind, scope_key, normalized_name)` so "Bengaluru" and "bengaluru " are one row                              |
-| `campus`               | Colleges and universities, within a city     | `city_id` → `place` CASCADE; unique `(city_id, normalized_name)`; index `(latitude, longitude)`                                                     |
-| `user_location`        | One row per person who set a location        | unique `user_id` CASCADE; region/city/locality/campus → SET NULL; indexes `(latitude, longitude)`, `geohash`, `city_id`, `locality_id`, `campus_id` |
-| `discovery_preference` | Discoverable, location visibility, radius    | unique `user_id` CASCADE; missing row = defaults (discoverable, `area`, 10 km)                                                                      |
-| `user_block`           | Who blocked whom                             | unique `(blocker_id, blocked_id)`; index `blocked_id`; both CASCADE                                                                                 |
-| `user_report`          | Reports for moderation                       | unique `(reporter_id, reported_id)`; reporter SET NULL so reports survive account deletion                                                          |
-| `connection`           | Connection requests and accepted connections | unique `pair_key` (one row per pair, either direction); indexes `(addressee_id, status, created_at)`, `(requester_id, status, created_at)`          |
+| Table                  | Purpose                                                   | Key constraints and indexes                                                                                                                         |
+| ---------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `place`                | Regions, cities, localities (user-added)                  | `parent_id` → `place` CASCADE; unique `(kind, scope_key, normalized_name)` so "Bengaluru" and "bengaluru " are one row                              |
+| `campus`               | Colleges and universities, within a city                  | `city_id` → `place` CASCADE; unique `(city_id, normalized_name)`; index `(latitude, longitude)`                                                     |
+| `user_location`        | One row per person who set a location                     | unique `user_id` CASCADE; region/city/locality/campus → SET NULL; indexes `(latitude, longitude)`, `geohash`, `city_id`, `locality_id`, `campus_id` |
+| `discovery_preference` | Discoverable, intro requests, location visibility, radius | unique `user_id` CASCADE; missing row = defaults (discoverable, intros allowed, `area`, 10 km)                                                      |
+| `user_block`           | Who blocked whom                                          | unique `(blocker_id, blocked_id)`; index `blocked_id`; both CASCADE                                                                                 |
+| `user_report`          | Reports for moderation                                    | unique `(reporter_id, reported_id)`; reporter SET NULL so reports survive account deletion                                                          |
+| `connection`           | Connection requests and accepted connections              | unique `pair_key` (one row per pair, either direction); indexes `(addressee_id, status, created_at)`, `(requester_id, status, created_at)`          |
 
 `user_location` stores latitude and longitude only when the person shared a GPS reading.
 They are rounded to 4 decimals (about 11 m) before storage, alongside a precision-7 geohash
@@ -154,7 +154,7 @@ per user (`DISCOVERY_RATE_LIMITER`: 60 requests per 60 s for each route group).
 | PATCH  | `/users/me/location`        | Set coordinates and/or country, region, city, locality, campus (parents derived, consistency checked)                    |
 | DELETE | `/users/me/location`        | Remove the location (places and coordinates)                                                                             |
 | GET    | `/users/me/discovery`       | Discovery preferences                                                                                                    |
-| PATCH  | `/users/me/discovery`       | `discoverable`, `locationVisibility` (`distance`/`area`/`hidden`), `radiusKm`                                            |
+| PATCH  | `/users/me/discovery`       | `discoverable`, `allowIntros`, `locationVisibility` (`distance`/`area`/`hidden`), `radiusKm`                             |
 | GET    | `/discover`                 | Feed: `scope`, `radiusKm`, `skills`, `interests`, `needSkills`, `hours`, `intent`, `ventures`, `sort`, `cursor`, `limit` |
 | GET    | `/discover/nearby`          | Same as `scope=nearby`                                                                                                   |
 | GET    | `/discover/campus`          | Same as `scope=campus`                                                                                                   |
@@ -195,7 +195,12 @@ Public profiles stay at `GET /people/{userId}` and `GET /profiles/{username}`. B
     appears in "Everywhere", with no area label.
   - **Reciprocity:** to use Nearby you must share your own distance.
 - **Opting out.** With `discoverable = false` a person appears in no discovery result at all
-  (tested). Removing the location deletes places and coordinates.
+  (tested). The app no longer has a switch for it: people hide with "Show my page on campus", and
+  turning that on in Settings also sets `discoverable` back to true. Removing the location deletes
+  places and coordinates.
+- **Intro requests.** With `allowIntros = false` nobody can send the person a new connection
+  request (409), and people, profiles and discovery results say so (`allowsIntros`), so the app
+  offers Message instead of Say hello. Requests already sent can still be answered.
 - **Blocking** works in both directions across discovery, `/people`, profiles, connection
   requests and direct messages ("You can't message this person").
 - **Anti-probing and enumeration.**
@@ -269,7 +274,5 @@ All of them use isolated, freshly migrated libSQL databases.
   stays empty until coordinates are added by hand.
 - User-added places and campuses are not moderated yet (no merge or rename tools).
 - Reports can only be sent through the API, and there is no moderation queue UI.
-- The device-only "Allow intro requests" toggle in Settings and on My page predates
-  connection requests and does nothing on the server.
 - Today and the person panel still use the older client-side `rankPeople` for display text.
   Discovery results themselves are ranked only on the server.

@@ -91,15 +91,21 @@ export function PersonPanel() {
             >
               Message
             </Button>
-            <Button
-              size="lg"
-              block
-              onClick={() => {
-                openSayHello({ userId, name, note: helloNote(name, need, hours, null) });
-              }}
-            >
-              Say hello to {firstName(name)}
-            </Button>
+            {p.allowsIntros ? (
+              <Button
+                size="lg"
+                block
+                onClick={() => {
+                  openSayHello({ userId, name, note: helloNote(name, need, hours, null) });
+                }}
+              >
+                Say hello to {firstName(name)}
+              </Button>
+            ) : (
+              <span className={styles.muted}>
+                {firstName(name)} isn’t taking intro requests right now.
+              </span>
+            )}
           </>
         )
       }

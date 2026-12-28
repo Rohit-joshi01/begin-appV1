@@ -40,6 +40,15 @@ export function describeNotification(n: Pick<Notification, 'type' | 'title' | 'd
         href: data.taskId ? `/app/messages?thread=${data.taskId}` : '/app/messages',
       };
     }
+    case 'connection_request':
+      return { text: n.title, href: '/app/requests' };
+    case 'connection_accepted':
+      return {
+        text: n.title,
+        href: data.userId
+          ? `/app/messages?with=${encodeURIComponent(data.userId)}`
+          : '/app/messages',
+      };
     case 'post_liked':
       // "Priya Menon liked your ask: …" / "Priya Menon liked Washr", worded by the API.
       return {

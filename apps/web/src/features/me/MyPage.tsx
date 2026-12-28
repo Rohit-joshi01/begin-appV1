@@ -8,7 +8,7 @@ import { LoadingRows, Notice, QueryError } from '~/components/ui/Feedback';
 import { useSessionUser } from '~/hooks/useSessionUser';
 import { describeError } from '~/lib/api-error';
 import { queries } from '~/lib/queries';
-import { useExtras, useLocal, useUi } from '~/stores/StoresProvider';
+import { useExtras, useUi } from '~/stores/StoresProvider';
 import type { Profile } from '~/types/api';
 import { completeness, draftFromProfile, type ProfileDraft } from '../profile/api';
 import { ProfileForm } from '../profile/ProfileForm';
@@ -60,7 +60,6 @@ export function MyPage() {
 function Editor({ profile }: { profile: Profile | null }) {
   const user = useSessionUser();
   const extras = useExtras(user.id);
-  const setExtras = useLocal((s) => s.setExtras);
   const toast = useUi((s) => s.toast);
   const save = useSaveProfile(user.id);
   const [saved, setSaved] = useState<ProfileDraft>(() => draftFromProfile(user, profile, extras));
@@ -122,16 +121,7 @@ function Editor({ profile }: { profile: Profile | null }) {
       />
       <div className={styles.grid}>
         <div className={styles.formCol}>
-          <ProfileForm
-            layout="cards"
-            draft={draft}
-            onChange={setDraft}
-            errors={errors}
-            allowIntros={extras.allowIntros}
-            onAllowIntros={(on) => {
-              setExtras(user.id, { allowIntros: on });
-            }}
-          />
+          <ProfileForm layout="cards" draft={draft} onChange={setDraft} errors={errors} />
           {save.isError && <Notice tone="error">{describeError(save.error)}</Notice>}
           <div className={styles.bar}>
             <span className={styles.muted} aria-live="polite">

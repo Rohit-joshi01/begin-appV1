@@ -113,6 +113,8 @@ export const discoveryPreference = sqliteTable('discovery_preference', {
     .unique()
     .references(() => user.id, { onDelete: 'cascade' }),
   discoverable: integer('discoverable', { mode: 'boolean' }).notNull().default(true),
+  /** Whether other people can send this person an intro (connection) request. */
+  allowIntros: integer('allow_intros', { mode: 'boolean' }).notNull().default(true),
   locationVisibility: text('location_visibility', { enum: LOCATION_VISIBILITIES })
     .notNull()
     .default('area'),

@@ -117,28 +117,33 @@ Onboarding's "Finish my page" needs a name, college, year, branch, bio and at le
 
 ## Kept on this device only
 
-`stores/local.ts` (localStorage, labelled "saved on this device" in the UI): year/branch while hidden from the headline, Allow intro requests, the
+`stores/local.ts` (localStorage, labelled "saved on this device" in the UI): year/branch while hidden from the headline, the
 onboarding start choice, and the desktop-alerts preference. Saved posts (ventures and asks) are
 on the account (`/saved`); posts saved in a browser before that are moved to the account the next
 time Today opens (`features/saved/useSaved.ts`). Likes (the heart, which replaced the device-only
 "Relate" mark) are on the account too (`/likes`), and tell the post's creator.
 
+## Desktop alerts
+
+Settings → Alerts shows browser pop-ups for new notifications, messages and message requests while
+the person is in another tab or app (`hooks/useDesktopAlerts.ts`, fed by `AppShell`). Messages come
+over the realtime connection at once; notifications are checked every minute, also in the background
+while alerts are on. Begin has to be open in a tab: alerts with Begin closed would need Web Push (a
+service worker, VAPID keys and stored subscriptions).
+
 ## Missing APIs
 
 The UI says plainly when one of these is reached; nothing pretends to succeed.
 
-1. **Intro notes ("Say hello")** — e.g. `POST /api/v1/intro-requests`. `features/people/intro.ts`
-   rejects with `MissingApiError` and the dialog says the note was not sent.
-2. **Searching other teams' open calls** — ventures their team put on Explore can be browsed and
+1. **Searching other teams' open calls** — ventures their team put on Explore can be browsed and
    searched, with their open calls on each page, but open calls themselves are not searchable, and
    Open calls and Today show only ventures the caller belongs to.
-3. **Direct messages** between any two students (only ask threads exist).
-4. **Like counts** — the feed shows whether you liked a post, not how many people did.
-5. **Invitation details for the invitee** — the `workspace_invitation` notification carries only
+2. **Like counts** — the feed shows whether you liked a post, not how many people did.
+3. **Invitation details for the invitee** — the `workspace_invitation` notification carries only
    `{workspaceId, invitationId}`; there is no venture name, inviter, or accept-by-id endpoint, so
    the invitee needs the code.
-6. **Profile fields**: branch, year, weekly hours, availability, looking for, privacy flags.
-7. **Ask creators are not notified of comments** (only assignees are).
+4. **Profile fields**: branch, year, weekly hours, availability, looking for, privacy flags.
+5. **Ask creators are not notified of comments** (only assignees are).
 
 ## Tests that cover this
 

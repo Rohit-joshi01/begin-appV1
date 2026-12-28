@@ -7,7 +7,7 @@ import type { Venture } from '../ventures/api';
  * Requests are built on venture invitations, the API's real "ask to work together" flow:
  * - Received: `workspace_invitation` notifications addressed to the caller.
  * - Sent: pending invitations on ventures the caller owns or admins.
- * A person-to-person intro request has no endpoint yet (docs/frontend-integration.md).
+ * Person-to-person intro requests are connections (ConnectionRequests.tsx).
  */
 export async function fetchNotifications(api: ApiClient): Promise<Notification[]> {
   const { items } = await unwrapPage(api.api.v1.notifications.$get({ query: { pageSize: '100' } }));

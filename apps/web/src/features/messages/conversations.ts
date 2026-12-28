@@ -5,6 +5,7 @@
  */
 import type { ConversationBox, ConversationView, MessageView } from '@begin/validators';
 import { infiniteQueryOptions } from '@tanstack/react-query';
+import type { DesktopAlert } from '~/hooks/useDesktopAlerts';
 import type { ApiClient } from '~/lib/api';
 import { unwrap, unwrapCursorPage } from '~/lib/api-error';
 import { qk } from '~/lib/query-keys';
@@ -130,6 +131,32 @@ export function conversationTitle(conversation: ConversationView, meId: string):
 /** The person whose avatar and presence represent a direct conversation. */
 export function counterpart(conversation: ConversationView, meId: string) {
   return conversation.type === 'direct' ? (others(conversation, meId)[0] ?? null) : null;
+}
+
+/** Unread latest messages from others, for desktop alerts; undefined until the list loaded. */
+export function messageAlerts(
+  pages: readonly Page<ConversationView>[] | undefined,
+  meId: string,
+): DesktopAlert[] | undefined {
+  return pages
+    ?.flatMap((page) => page.items)
+    .flatMap((c) => {
+      const last = c.lastMessage;
+      if (!last || last.deletedAt || last.senderId === meId || c.mutedAt) return [];
+      if (c.lastReadAt && c.lastReadAt >= last.createdAt) return [];
+      const person = counterpart(c, meId);
+      const name = conversationTitle(c, meId);
+      return {
+        id: c.id,
+        at: last.createdAt,
+        text: !person
+          ? `New message in ${name}`
+          : isIncomingRequest(c, meId)
+            ? `${name} wants to message you`
+            : `${name} sent you a message`,
+        href: person ? `/app/messages?with=${person.userId}` : `/app/messages?c=${c.id}`,
+      };
+    });
 }
 
 export function previewText(conversation: ConversationView, meId: string): string {

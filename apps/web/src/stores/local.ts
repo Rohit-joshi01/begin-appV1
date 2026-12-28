@@ -8,7 +8,6 @@ export interface ProfileExtras {
   branch: string;
   hideYear: boolean;
   hideBranch: boolean;
-  allowIntros: boolean;
   start: 'idea' | 'join' | null;
   desktopAlerts: boolean;
 }
@@ -18,7 +17,6 @@ export const DEFAULT_EXTRAS: ProfileExtras = {
   branch: '',
   hideYear: false,
   hideBranch: false,
-  allowIntros: true,
   start: null,
   desktopAlerts: false,
 };

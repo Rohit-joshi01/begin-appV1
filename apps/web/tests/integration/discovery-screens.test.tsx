@@ -6,7 +6,6 @@ import {
   blockPerson,
   createCampus,
   createPlace,
-  fetchDiscoverPage,
   requestConnection,
   updateDiscoveryPreferences,
   updateMyLocation,
@@ -193,21 +192,10 @@ describe('Connections', () => {
 });
 
 describe('Discovery settings', () => {
-  it('turns discovery off, which hides the person from everyone else', async () => {
-    const user = userEvent.setup();
-    const before = await fetchDiscoverPage(tara.api, { scope: 'campus', limit: '20' }, null);
-    expect(before.items.map((p) => p.name)).toContain('Kabir Shah');
-
+  it('has no switch for being discovered', async () => {
     renderScreen(<DiscoverySettings />, { ...kabir, path: '/app/settings' });
-    const toggle = await screen.findByRole('switch', { name: /Let people discover me/ });
-    expect(toggle).toBeChecked();
-    await user.click(toggle);
-    await waitFor(() => {
-      expect(toggle).not.toBeChecked();
-    });
-
-    const after = await fetchDiscoverPage(tara.api, { scope: 'campus', limit: '20' }, null);
-    expect(after.items.map((p) => p.name)).not.toContain('Kabir Shah');
+    expect(await screen.findByLabelText(/What others see about my location/)).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
   it('lists blocked people and unblocks them', async () => {

@@ -48,7 +48,12 @@ export function fetchDiscoveryPreferences(api: ApiClient): Promise<DiscoveryPref
 
 export function updateDiscoveryPreferences(
   api: ApiClient,
-  patch: { discoverable?: boolean; locationVisibility?: LocationVisibility; radiusKm?: number },
+  patch: {
+    discoverable?: boolean;
+    allowIntros?: boolean;
+    locationVisibility?: LocationVisibility;
+    radiusKm?: number;
+  },
 ): Promise<DiscoveryPreferences> {
   return unwrap(api.api.v1.users.me.discovery.$patch({ json: patch }));
 }
@@ -180,6 +185,7 @@ export function toMatch(person: DiscoveredPerson): Match {
       image: person.image,
       headline: person.headline,
       location: person.areaLabel,
+      allowsIntros: person.allowsIntros,
       skills: person.skills,
       interests: person.interests,
       head: parseHeadline(person.headline),

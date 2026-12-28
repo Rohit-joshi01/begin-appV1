@@ -21,7 +21,7 @@ import { queries } from '~/lib/queries';
 import { STAGES } from '~/lib/venture-format';
 import { useExtras, usePeopleState, useUi } from '~/stores/StoresProvider';
 import { helloNote, rankPeople, whyYouTwo } from '../people/api';
-import { receivedRequests } from '../requests/api';
+import { useWaitingRequests } from '../requests/useWaitingRequests';
 import type { SaveTarget } from '../saved/api';
 import { useMoveLocalSaves, useSaved } from '../saved/useSaved';
 import { buildUpdates } from '../updates/model';
@@ -46,6 +46,7 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
   const people = useQuery(queries.people(api));
   const ventures = useQuery(queries.ventures(api));
   const notifications = useQuery(queries.notifications(api));
+  const waiting = useWaitingRequests();
   const timeline = useInfiniteQuery(queries.ventureFeed(api));
   const need = usePeopleState((s) => s.need);
   const hours = usePeopleState((s) => s.hours);
@@ -97,7 +98,6 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
   // loaded, so the feed stays in time order as it grows.
   const horizon = hasNextPage ? (loaded.at(-1)?.at ?? null) : null;
   const inView = (at: string) => horizon === null || at >= horizon;
-  const waiting = receivedRequests((notifications.data ?? []).filter((n) => !n.readAt)).length;
   const unreadMessages = (notifications.data ?? []).filter(
     (n) => n.type === 'task_commented' && !n.readAt,
   ).length;
@@ -464,21 +464,32 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
                         )}
                       </span>
                     </button>
-                    <Button
-                      variant="pop"
-                      size="sm"
-                      aria-label={`Say hello to ${m.person.name}`}
-                      title={whyYouTwo(m)}
-                      onClick={() => {
-                        openSayHello({
-                          userId: m.person.userId,
-                          name: m.person.name,
-                          note: helloNote(m.person.name, need, hours, null),
-                        });
-                      }}
-                    >
-                      Hello
-                    </Button>
+                    {m.person.allowsIntros ? (
+                      <Button
+                        variant="pop"
+                        size="sm"
+                        aria-label={`Say hello to ${m.person.name}`}
+                        title={whyYouTwo(m)}
+                        onClick={() => {
+                          openSayHello({
+                            userId: m.person.userId,
+                            name: m.person.name,
+                            note: helloNote(m.person.name, need, hours, null),
+                          });
+                        }}
+                      >
+                        Hello
+                      </Button>
+                    ) : (
+                      <ButtonLink
+                        variant="pop"
+                        size="sm"
+                        to={`/app/messages?with=${encodeURIComponent(m.person.userId)}`}
+                        aria-label={`Message ${m.person.name}`}
+                      >
+                        Message
+                      </ButtonLink>
+                    )}
                   </li>
                 ))}
               </ul>

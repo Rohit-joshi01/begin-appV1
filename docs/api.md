@@ -136,7 +136,7 @@ search field gets the focus, and completes words in the browser
 | PATCH  | `/users/me/location`                  | Set GPS coordinates and/or a manual area                     |
 | DELETE | `/users/me/location`                  | Remove the location                                          |
 | GET    | `/users/me/discovery`                 | Discovery preferences                                        |
-| PATCH  | `/users/me/discovery`                 | Discoverable, location visibility, default radius            |
+| PATCH  | `/users/me/discovery`                 | Discoverable, intro requests, location visibility, radius    |
 | GET    | `/discover`                           | Ranked, cursor-paginated discovery feed (`scope=…`)          |
 | GET    | `/discover/nearby`                    | Nearby people within `radiusKm`                              |
 | GET    | `/discover/campus`                    | People on the caller's campus                                |

@@ -19,6 +19,8 @@ import styles from './Requests.module.css';
 export const incomingConnectionsQuery = (api: ReturnType<typeof useApi>) => ({
   queryKey: qk.connections('pending', 'incoming'),
   queryFn: () => fetchConnections(api, 'pending', 'incoming'),
+  // As often as notifications, so the badge and the list keep up with new requests.
+  refetchInterval: 60_000,
 });
 
 export const outgoingConnectionsQuery = (api: ReturnType<typeof useApi>) => ({

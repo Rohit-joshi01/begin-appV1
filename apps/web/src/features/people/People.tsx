@@ -196,13 +196,22 @@ export function People() {
     }
   }
 
-  /** The card's main button follows the connection: Say hello → Requested → Message. */
+  function message(p: Person) {
+    void navigate(`/app/messages?with=${encodeURIComponent(p.userId)}`);
+  }
+
+  /**
+   * The card's main button follows the connection: Say hello → Requested → Message. People who
+   * turned intro requests off can only be messaged.
+   */
   function primaryFor(p: Person) {
     const state = byId.get(p.userId)?.connection ?? 'none';
-    if (state === 'connected') {
+    if (state === 'connected' || (state === 'none' && !p.allowsIntros)) {
       return {
         label: 'Message',
-        onClick: () => void navigate(`/app/messages?with=${encodeURIComponent(p.userId)}`),
+        onClick: () => {
+          message(p);
+        },
       };
     }
     if (state === 'outgoing')
@@ -587,10 +596,11 @@ export function People() {
                     <Button
                       size="sm"
                       onClick={() => {
-                        hello(p);
+                        if (p.allowsIntros) hello(p);
+                        else message(p);
                       }}
                     >
-                      Say hello
+                      {p.allowsIntros ? 'Say hello' : 'Message'}
                     </Button>
                   </li>
                 ))}
