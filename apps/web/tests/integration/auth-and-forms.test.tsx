@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthForm } from '~/features/auth/AuthForm';
+import { fetchComments } from '~/features/messages/api';
 import { Messages } from '~/features/messages/Messages';
 import { EMPTY_DRAFT, saveProfile } from '~/features/profile/api';
 import {
@@ -197,13 +198,19 @@ describe('Messages', () => {
       url: `/app/messages?thread=${askId}`,
     });
     const box = await screen.findByRole('textbox', { name: 'Write a message' });
-    await user.type(box, 'Anyone free{Enter}');
+    // Shift+Enter is a new line; Enter sends, once even when pressed twice.
+    await user.type(box, 'Anyone free{Shift>}{Enter}{/Shift}');
     expect(box).toHaveValue('Anyone free\n');
     await user.clear(box);
     await user.type(box, 'Anyone free this week?');
-    await user.click(screen.getByRole('button', { name: 'Send' }));
-    expect(await screen.findByText('Anyone free this week?')).toBeInTheDocument();
-    expect(box).toHaveValue('');
+    await user.keyboard('{Enter}{Enter}');
+    expect(
+      await screen.findByText('Anyone free this week?', { selector: 'p' }),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(box).toHaveValue('');
+    });
+    expect(await fetchComments(a.api, askId)).toHaveLength(1);
   });
 
   it('shows an empty state with a way forward on both tabs', async () => {

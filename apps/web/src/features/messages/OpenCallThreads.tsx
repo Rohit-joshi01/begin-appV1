@@ -18,6 +18,7 @@ import { qk } from '~/lib/query-keys';
 import { markRead } from '../requests/api';
 import { canContribute, openAsks, type Ask } from '../ventures/api';
 import { fetchComments, fetchThreads, sendComment } from './api';
+import { isSendKey } from './enter-to-send';
 import styles from './Messages.module.css';
 import { useBringIntoView, useStickToBottom } from './useStickToBottom';
 
@@ -186,9 +187,9 @@ function Conversation({
     },
   });
 
-  function submit(e: SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (body.trim()) send.mutate();
+  function submit() {
+    // Enter again while it is still on its way must not send it twice.
+    if (body.trim() && !send.isPending) send.mutate();
   }
 
   return (
@@ -248,7 +249,13 @@ function Conversation({
             You can read this conversation. Ask the venture owner to add you to its page to reply.
           </p>
         ) : (
-          <form className={styles.compose} onSubmit={submit}>
+          <form
+            className={styles.compose}
+            onSubmit={(e: SubmitEvent<HTMLFormElement>) => {
+              e.preventDefault();
+              submit();
+            }}
+          >
             <label htmlFor="compose" className="visually-hidden">
               Write a message
             </label>
@@ -262,6 +269,12 @@ function Conversation({
               placeholder="Write a message"
               onChange={(e) => {
                 setBody(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if (isSendKey(e)) {
+                  e.preventDefault();
+                  submit();
+                }
               }}
             />
             <Button

@@ -23,6 +23,7 @@ import {
   type MessageView,
 } from './conversations';
 import styles from './DirectMessages.module.css';
+import { isSendKey } from './enter-to-send';
 import { useRealtime, useRealtimeState } from './realtime/RealtimeProvider';
 import type { ConnectionStatus } from './realtime/client';
 import type { PendingMessage } from './realtime/store';
@@ -582,7 +583,7 @@ function Composer({ conversationId, disabled }: { conversationId: string; disabl
     stopTyping();
     rt.sendMessage(conversationId, content);
     setBody('');
-    // Sending is a click on Send, so put the cursor back for the next message.
+    // A click on Send takes the cursor away: put it back for the next message.
     box.current?.focus();
   }
 
@@ -608,6 +609,12 @@ function Composer({ conversationId, disabled }: { conversationId: string; disabl
         disabled={disabled}
         onChange={(e) => {
           onChange(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (isSendKey(e)) {
+            e.preventDefault();
+            submit();
+          }
         }}
       />
       <Button type="submit" icon={<Send size={16} />} disabled={disabled || !body.trim()}>

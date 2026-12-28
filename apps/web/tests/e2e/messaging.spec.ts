@@ -67,7 +67,7 @@ test('two people chat live: send, receive, reply, typing, receipts and reconnect
   await bobBox.pressSequentially('Sure');
   await expect(alice.page.getByText('Bob is typing…')).toBeVisible();
   await bobBox.pressSequentially(', count me in!');
-  await bob.page.getByRole('button', { name: 'Send' }).click();
+  await bobBox.press('Enter');
   await expect(thread(alice.page).getByText('Sure, count me in!')).toBeVisible();
   await expect(alice.page.getByText('Bob is typing…')).toBeHidden();
 
@@ -170,6 +170,14 @@ test('the whole chat scrolls, with the name and the composer pinned', async ({ b
   await connect(alice, bob);
   await alice.page.goto(`/app/messages?with=${bob.id}`);
   const box = alice.page.getByRole('textbox', { name: 'Write a message' });
+  // Opening a chat glides the page to it, until the composer is clear of the floating nav.
+  const nav = alice.page.getByRole('navigation', { name: 'Main' });
+  await expect
+    .poll(async () => {
+      const [composer, pill] = [await box.boundingBox(), await nav.boundingBox()];
+      return composer && pill ? pill.y - (composer.y + composer.height) : -1;
+    })
+    .toBeGreaterThanOrEqual(0);
   const lines = Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`).join('\n');
   for (const text of [`First\n${lines}`, 'The newest message']) {
     await box.fill(text);

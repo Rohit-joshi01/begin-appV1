@@ -210,7 +210,8 @@ matching realtime events after they commit.
   - Chat with bubbles, times, "edited", "Message deleted", and Sent/Delivered/Read on your
     last message.
   - "Load earlier messages", plus loading, empty and error states.
-  - Composer: only the **Send** button sends. Enter adds a new line, and the box grows with it.
+  - Composer: Enter or the **Send** button sends. Shift+Enter adds a new line, and the box grows
+    with it. Open call threads work the same way.
   - The whole chat scrolls: the wheel or a swipe anywhere on it moves the messages, while the name
     and the composer stay pinned. Open call threads work the same way.
   - Connection banner.

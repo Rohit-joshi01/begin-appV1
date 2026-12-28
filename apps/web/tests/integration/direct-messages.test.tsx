@@ -5,7 +5,7 @@
  * be delivered deterministically. Real end-to-end sockets are covered by the server's
  * realtime-ws tests and the Playwright two-browser test.
  */
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Messages } from '~/features/messages/Messages';
@@ -126,14 +126,19 @@ describe('Direct messages', () => {
     });
 
     const box = screen.getByRole('textbox', { name: 'Write a message' });
-    // Enter is a new line, never a send.
-    await user.type(box, 'Line one{Enter}line two');
+    // Enter with nothing written does nothing; Shift+Enter is a new line.
+    await user.type(box, '{Enter}');
+    expect(box).toHaveValue('');
+    await user.type(box, 'Line one{Shift>}{Enter}{/Shift}line two');
     expect(box).toHaveValue('Line one\nline two');
+    // Enter that only confirms a word in an input method does not send.
+    fireEvent.keyDown(box, { key: 'Enter', isComposing: true });
     expect(socket().sent.some((e) => e.type === 'message:send')).toBe(false);
     expect(socket().sent.some((e) => e.type === 'typing:start')).toBe(true);
-    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await user.type(box, '{Enter}');
     expect(box).toHaveValue('');
     expect(box).toHaveFocus();
+    expect(socket().sent.filter((e) => e.type === 'message:send')).toHaveLength(1);
 
     const sent = socket().sent.find((e) => e.type === 'message:send');
     expect(sent?.data).toMatchObject({ conversationId, content: 'Line one\nline two' });
