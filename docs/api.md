@@ -221,6 +221,21 @@ Each item carries the title, description, venture name and `open` for asks; `wor
 only on the caller's own teams' posts, so the client knows to open the team's own pages instead
 of Explore. Removing a save that does not exist succeeds.
 
+### Likes
+
+| Method | Path                       | Description                                 |
+| ------ | -------------------------- | ------------------------------------------- |
+| GET    | `/likes`                   | Posts the caller liked, newest first        |
+| PUT    | `/likes`                   | Like a venture or an ask (`kind, targetId`) |
+| DELETE | `/likes/{kind}/{targetId}` | Take back a like                            |
+
+Posts are addressed as for saves (`venture` + project id, `ask` + task id), and only posts the
+caller can see may be liked (404 otherwise). The first time someone likes a post, its creator gets
+a `post_liked` notification (`data: kind, targetId, actorId, ventureId, workspaceId`); unliking and
+liking again does not notify a second time, liking your own post notifies no one, and the creator
+can turn the type off in notification preferences. `GET /likes` returns up to 500 likes, enough to
+mark the hearts in the feed.
+
 ### Tasks
 
 | Method | Path                                   | Description                                                 |

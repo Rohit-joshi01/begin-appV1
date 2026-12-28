@@ -231,7 +231,7 @@ campus / 13 people to meet" + an overlapping row of avatar heads (coral rings). 
 - **Your day:** list rows with an icon tile: Requests (Nothing waiting), Messages (All read),
   Open calls (5 near you); "Your ventures" with a dashed "+ Start a venture" card.
 - **Feed:** the user's avatar + "What do you need help with?" field + coral "Post an ask". Tabs
-  For you / Asks / Updates (underline). Activity cards: venture monogram tile (black, white
+  For you / Asks (underline; the recording's Updates tab was dropped, venture updates stay in For you). Activity cards: venture monogram tile (black, white
   initials), name, kind ("Looking for help" / "Venture update"), a badge ("Needs help" coral-
   soft / "Update" grey) and a date; the body; tags (the stage chip is black, then skills, then
   hours); actions Relate (heart), See venture (speech icon), Save (pin) and a pop "Say hello".
@@ -340,4 +340,5 @@ The recording shows desktop only. Assumptions, following the same visual identit
 - Messages with conversations, Notifications, Search results, Venture detail with members, and
   the Post an ask dialog are never shown populated; they are built from the same components
   (list cards, detail cards, dialogs, chips).
-- "Relate" and "Save" have no visible result in the recording. Here they toggle a filled state.
+- "Relate" and "Save" have no visible result in the recording. Here Relate became "Like" (a heart
+  that fills coral and notifies the post's creator) and Save keeps the post in Settings → Saved.
