@@ -31,7 +31,7 @@ import { notBlockedWith } from '../safety/safety.repository';
 import type { VentureLead, VentureOpenCall } from './ventures.types';
 
 const LEAD_ROLES = ['owner', 'admin'] as const;
-const OPEN_CALL_STATUSES: TaskStatus[] = ['todo', 'in_progress', 'in_review'];
+export const OPEN_CALL_STATUSES: TaskStatus[] = ['todo', 'in_progress', 'in_review'];
 const MAX_OPEN_CALLS = 100;
 
 const ventureColumns = {
@@ -46,7 +46,7 @@ const ventureColumns = {
  * What `viewerId` may see here: public, not archived, and not led by someone they blocked or
  * who blocked them. Every read of a public venture goes through this condition.
  */
-function visibleTo(db: Executor, viewerId: string): SQL | undefined {
+export function visibleTo(db: Executor, viewerId: string): SQL | undefined {
   return and(
     eq(project.visibility, 'public'),
     ne(project.status, 'archived'),

@@ -23,6 +23,7 @@ import { discoveryRouter } from './modules/discovery';
 import { messagingRouter } from './modules/messaging';
 import { placesRouter } from './modules/places';
 import { safetyRouter } from './modules/safety';
+import { savedRouter } from './modules/saved';
 import { venturesRouter } from './modules/ventures';
 import { workspacesRouter } from './modules/workspaces';
 import type { RealtimeFactory } from './realtime/types';
@@ -100,7 +101,8 @@ export function createApp(options: CreateAppOptions = {}) {
     .route(API_PREFIX, placesRouter)
     .route(API_PREFIX, connectionsRouter)
     .route(API_PREFIX, safetyRouter)
-    .route(API_PREFIX, venturesRouter);
+    .route(API_PREFIX, venturesRouter)
+    .route(API_PREFIX, savedRouter);
 
   app.doc31(`${API_PREFIX}/openapi.json`, {
     openapi: '3.1.0',
