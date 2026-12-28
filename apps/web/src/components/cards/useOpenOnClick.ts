@@ -14,6 +14,8 @@ export function useOpenOnClick(href: string) {
   const navigate = useNavigate();
   return (e: MouseEvent<HTMLElement>) => {
     if (e.defaultPrevented || e.button !== 0) return;
+    // React bubbles clicks from portals (a dialog opened from the post) through the post too.
+    if (!e.currentTarget.contains(e.target as Node)) return;
     const hit = (e.target as Element).closest(INTERACTIVE);
     if (hit && e.currentTarget.contains(hit)) return;
     if (window.getSelection()?.toString()) return;

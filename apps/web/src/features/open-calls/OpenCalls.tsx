@@ -18,6 +18,7 @@ import { qk } from '~/lib/query-keys';
 import { useUi } from '~/stores/StoresProvider';
 import {
   canContribute,
+  canManageAsk,
   closeAsk,
   helpWithAsk,
   openAsks,
@@ -25,6 +26,7 @@ import {
   type Ask,
   type Venture,
 } from '../ventures/api';
+import { useDeletePost } from '../ventures/useDeletePost';
 
 function hoursText(hours: number | null) {
   if (hours === null) return 'Time not set';
@@ -73,6 +75,10 @@ export function OpenCalls() {
       await qc.invalidateQueries({ queryKey: qk.ventures });
     },
     onError: (error) => toast(describeError(error), 'error'),
+  });
+
+  const removal = useDeletePost(() => {
+    select(null);
   });
 
   const close = useMutation({
@@ -162,10 +168,14 @@ export function OpenCalls() {
               }}
               help={help}
               close={close}
+              onDelete={(a) => {
+                removal.request({ kind: 'ask', id: a.id, title: a.title });
+              }}
             />
           )}
         </div>
       )}
+      {removal.dialog}
     </div>
   );
 }
@@ -177,6 +187,7 @@ function AskDetail({
   onBack,
   help,
   close,
+  onDelete,
 }: {
   ask: Ask;
   venture: Venture | undefined;
@@ -188,10 +199,10 @@ function AskDetail({
     variables: HelpChange | undefined;
   };
   close: { mutate: (a: Ask) => void; isPending: boolean };
+  onDelete: (a: Ask) => void;
 }) {
   const helping = ask.assignees.some((a) => a.userId === selfId);
-  const canClose =
-    ask.createdById === selfId || venture?.role === 'owner' || venture?.role === 'admin';
+  const canClose = canManageAsk(ask, venture, selfId);
   const contributor = venture ? canContribute(venture, selfId) : false;
   const owner = venture?.members.find((m) => m.role === 'owner');
   return (
@@ -307,6 +318,16 @@ function AskDetail({
             loadingLabel="Closing"
           >
             Close this ask
+          </Button>
+        )}
+        {canClose && (
+          <Button
+            variant="link"
+            onClick={() => {
+              onDelete(ask);
+            }}
+          >
+            Delete this ask
           </Button>
         )}
       </div>
