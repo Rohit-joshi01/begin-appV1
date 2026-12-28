@@ -207,8 +207,8 @@ Public profiles stay at `GET /people/{userId}` and `GET /profiles/{username}`. B
   - Together these stop someone from walking a fake position around to triangulate a person.
 - **Stale locations.** Coordinates older than 30 days are not used for Nearby, for the viewer
   or for candidates. Both the dialog and Settings ask the person to refresh them.
-- **Reports** are stored for moderation. Reporting doesn't block automatically; the UI offers
-  blocking alongside.
+- **Reports** are stored for moderation. Reporting doesn't block automatically. The app has no
+  report form; only the API accepts reports.
 
 ## Local development
 
@@ -268,7 +268,7 @@ All of them use isolated, freshly migrated libSQL databases.
 - Campus coordinates are curated, never set through the API, so `GET /campuses?near=true`
   stays empty until coordinates are added by hand.
 - User-added places and campuses are not moderated yet (no merge or rename tools).
-- Reports are stored, but there is no moderation queue UI.
+- Reports can only be sent through the API, and there is no moderation queue UI.
 - The device-only "Allow intro requests" toggle in Settings and on My page predates
   connection requests and does nothing on the server.
 - Today and the person panel still use the older client-side `rankPeople` for display text.

@@ -259,22 +259,3 @@ export async function blockPerson(api: ApiClient, userId: string) {
 export async function unblockPerson(api: ApiClient, userId: string) {
   await unwrap(api.api.v1.blocks[':userId'].$delete({ param: { userId } }));
 }
-
-export const REPORT_REASON_LABELS = {
-  spam: 'Spam',
-  harassment: 'Harassment or bullying',
-  fake_profile: 'Fake profile',
-  inappropriate: 'Inappropriate content',
-  safety: 'I feel unsafe',
-  other: 'Something else',
-} as const;
-
-export async function reportPerson(
-  api: ApiClient,
-  userId: string,
-  reason: keyof typeof REPORT_REASON_LABELS,
-  details?: string,
-) {
-  const json = details?.trim() ? { userId, reason, details: details.trim() } : { userId, reason };
-  await unwrap(api.api.v1.reports.$post({ json }));
-}

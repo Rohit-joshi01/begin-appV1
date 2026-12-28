@@ -29,6 +29,9 @@ test.describe('dashboard and people', () => {
     await expect(panel.getByText('Motion and brand.')).toBeVisible();
     await expect(panel.getByText('figma')).toBeVisible();
     await expect(panel.getByRole('button', { name: /Say hello/ })).toBeVisible();
+    // People can be blocked, but there is no report form.
+    await expect(panel.getByRole('button', { name: 'Block Dev' })).toBeVisible();
+    await expect(panel.getByRole('button', { name: /report/i })).toHaveCount(0);
     // Only posts can be saved, not people.
     await expect(page.getByRole('button', { name: /^Saved?$/ })).toHaveCount(0);
   });
