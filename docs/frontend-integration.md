@@ -97,10 +97,13 @@ Until the API has dedicated columns, some design fields are written as readable 
 | --------------------------------------------- | --------------------------------- | ------------------------------------------------------------ |
 | Branch, year, weekly hours, availability      | `profile.headline`                | `CSE · 2nd year · 3 h a week · Open to join`                 |
 | Looking for                                   | `profile.bio`                     | `Looking for: designer, co-founder`                          |
-| College                                       | `profile.location`                | plain text                                                   |
+| College                                       | `profile.location`                | a name from `lib/colleges.ts`, or typed after picking Other  |
 | Something you made                            | social link with platform `other` | URL                                                          |
 | One line, problem, idea, topics               | `project.description`             | `## The problem` / `## The idea` / `Topics: …`               |
 | Ask skills, hours, kind of role, what you get | `task.description`                | `Skills: …`, `Hours a week: …`, `Role: …`, `What you get: …` |
+
+Onboarding's "Finish my page" needs a name, college, year, branch, bio and at least one skill
+(`REQUIRED_FIELDS` in `features/profile/schema.ts`); My page saves incomplete pages too.
 
 ## Kept on this device only
 
