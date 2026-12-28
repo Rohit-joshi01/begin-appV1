@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EMPTY_DRAFT, saveProfile } from '~/features/profile/api';
 import { Today } from '~/features/today/Today';
+import { DEFAULT_EXTRAS } from '~/stores/local';
 import { createAsk, createVenture, fetchVentures, setPublic } from '~/features/ventures/api';
 import { fetchVentureFeed } from '~/features/ventures/public-ventures';
 import type { ApiClient } from '~/lib/api';
@@ -70,6 +71,47 @@ beforeAll(async () => {
 
 afterAll(() => {
   backend.cleanup();
+});
+
+/** The onboarding choice, as the browser keeps it. */
+function startedWith(who: Person, start: 'idea' | 'join' | 'both') {
+  localStorage.setItem(
+    'begin-local',
+    JSON.stringify({
+      state: { saved: {}, extras: { [who.user.id]: { ...DEFAULT_EXTRAS, start } } },
+      version: 1,
+    }),
+  );
+}
+
+describe('Meet someone', () => {
+  it('suggests ventures to join to someone who came to join a team', async () => {
+    startedWith(dev, 'join');
+    await today(dev);
+    const side = within(screen.getByRole('complementary', { name: 'Discover' }));
+    expect(await side.findByRole('heading', { name: 'Ventures to join' })).toBeInTheDocument();
+    expect(side.queryByRole('heading', { name: 'Meet someone' })).not.toBeInTheDocument();
+    const washr = await side.findByRole('link', { name: /^Washr/ });
+    expect(washr).toHaveAttribute('href', expect.stringContaining('tab=explore'));
+    expect(within(washr).getByText('Building MVP · 20 open calls')).toBeInTheDocument();
+    expect(side.getByRole('link', { name: 'Message Meera Iyer about Washr' })).toHaveAttribute(
+      'href',
+      `/app/messages?with=${meera.user.id}`,
+    );
+    // Dev's own team's venture is not one to join.
+    expect(side.queryByText('Quiet Lab')).not.toBeInTheDocument();
+  });
+
+  it('suggests people to someone with an idea', async () => {
+    startedWith(dev, 'idea');
+    await today(dev);
+    const side = within(screen.getByRole('complementary', { name: 'Discover' }));
+    expect(await side.findByRole('heading', { name: 'Meet someone' })).toBeInTheDocument();
+    expect(side.queryByRole('heading', { name: 'Ventures to join' })).not.toBeInTheDocument();
+    expect(
+      await side.findByRole('button', { name: 'Say hello to Meera Iyer' }),
+    ).toBeInTheDocument();
+  });
 });
 
 describe('Today timeline', () => {

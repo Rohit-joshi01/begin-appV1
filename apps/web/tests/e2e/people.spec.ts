@@ -5,7 +5,16 @@ test.describe('dashboard and people', () => {
   test('Today shows the campus and links into people @mobile', async ({ page }) => {
     await logIn(page, 'aarav@sample.test');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Aarav');
+    // Aarav is open to join a team, so Today suggests ventures, not people.
+    await expect(page.getByRole('heading', { name: 'Ventures to join' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Meet someone' })).toHaveCount(0);
+  });
+
+  test('a student looking for a co-founder meets people on Today', async ({ page }) => {
+    await logIn(page, 'ishaan@sample.test');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Ishaan');
     await expect(page.getByRole('heading', { name: 'Meet someone' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ventures to join' })).toHaveCount(0);
   });
 
   test("Today's five ranks real students and opens a profile", async ({ page }) => {
