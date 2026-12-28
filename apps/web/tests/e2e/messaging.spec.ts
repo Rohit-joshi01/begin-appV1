@@ -163,3 +163,66 @@ test('a stranger sends one message as a request; accepting moves it to Direct', 
   await asha.context.close();
   await ravi.context.close();
 });
+
+test('the whole chat scrolls, with the name and the composer pinned', async ({ browser }) => {
+  const alice = await person(browser, 'Alice Scroll');
+  const bob = await person(browser, 'Bob Scroll');
+  await connect(alice, bob);
+  await alice.page.goto(`/app/messages?with=${bob.id}`);
+  const box = alice.page.getByRole('textbox', { name: 'Write a message' });
+  const lines = Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`).join('\n');
+  for (const text of [`First\n${lines}`, 'The newest message']) {
+    await box.fill(text);
+    await alice.page.getByRole('button', { name: 'Send' }).click();
+    await expect(box).toHaveValue('');
+  }
+  const chat = alice.page.getByRole('region', { name: 'Bob Scroll' });
+  const name = chat.getByRole('heading', { name: 'Bob Scroll' });
+  const newest = thread(alice.page).getByText('The newest message');
+  const top = () => chat.evaluate((el) => el.scrollTop);
+  await expect(newest).toBeInViewport();
+
+  // The wheel over the name, then over the composer, moves the messages.
+  await name.hover();
+  await alice.page.mouse.wheel(0, -300);
+  await expect(newest).not.toBeInViewport();
+  let after = await top();
+  await expect
+    .poll(async () => {
+      const before = after;
+      after = await top();
+      return after - before;
+    })
+    .toBe(0);
+  // Going to the composer to type leaves the older messages where they are.
+  await box.click();
+  await box.pressSequentially('hm');
+  expect(await top()).toBe(after);
+  await alice.page.mouse.wheel(0, -200);
+  await expect.poll(top).toBeLessThan(after);
+  await expect(name).toBeInViewport();
+  await expect(box).toBeVisible();
+  // Nothing shows past the pinned name or composer: they reach the card's edges.
+  const gaps = await chat.evaluate((el) => {
+    const card = el.getBoundingClientRect();
+    const first = el.firstElementChild?.getBoundingClientRect();
+    const last = el.lastElementChild?.getBoundingClientRect();
+    return [(first?.top ?? 0) - card.top, card.bottom - (last?.bottom ?? 0)];
+  });
+  expect(Math.max(...gaps)).toBeLessThanOrEqual(2);
+
+  // Back at the end, a composer that grows does not cover the newest message.
+  await alice.page.mouse.wheel(0, 5000);
+  await expect(newest).toBeInViewport();
+  await box.fill('one\ntwo\nthree\nfour\nfive');
+  await expect
+    .poll(async () => {
+      const message = await newest.boundingBox();
+      const composer = await box.boundingBox();
+      return message && composer ? composer.y - (message.y + message.height) : -1;
+    })
+    .toBeGreaterThan(0);
+
+  await alice.context.close();
+  await bob.context.close();
+});

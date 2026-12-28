@@ -5,6 +5,7 @@ import md from '~/components/shared/MasterDetail.module.css';
 import { PageHeader } from '~/components/shared/PageHeader';
 import { Segmented } from '~/components/ui/Segmented';
 import { useSessionUser } from '~/hooks/useSessionUser';
+import { cx } from '~/lib/cx';
 import { conversationsQuery, incomingRequestCount } from './conversations';
 import { DirectMessages } from './DirectMessages';
 import styles from './Messages.module.css';
@@ -43,7 +44,7 @@ export function Messages() {
   ] as const;
 
   return (
-    <div className={md.page}>
+    <div className={cx(md.page, styles.page)}>
       <PageHeader title="Messages" subtitle={SUBTITLES[tab]} />
       <Segmented
         label="Show"

@@ -79,18 +79,51 @@
 
 .placeholder {
   display: grid;
-  min-height: 320px;
+  height: var(--chat-height); /* as tall as an open chat */
   place-items: center;
   color: var(--color-muted);
 }
 
 /* Chat */
 
-.chat {
+section.chat {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-6);
+  /* The card is the scroller; its padding moves to the pinned top and foot so nothing shows past
+     them ("section" outranks the padding of the shared .detail card, whichever loads last). */
+  height: var(--chat-height);
+  overflow-y: auto;
+  /* Where the page stops when a chat opens: under the top bar, composer above the floating pill. */
+  scroll-margin-block: calc(var(--topbar-h) + var(--space-4)) 56px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+  padding: 0 var(--space-6);
+}
+
+/* Pinned while the messages scroll between them. */
+.chatTop,
+.chatFoot {
+  position: sticky;
+  z-index: 1;
+  flex: none;
+  background: var(--color-paper);
+}
+
+.chatTop {
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-6);
+}
+
+.chatFoot {
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-6);
 }
 
 .chatHead {
@@ -126,10 +159,13 @@
 }
 
 .thread {
-  height: min(56vh, 560px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 4px;
+  flex: 1 0 auto;
+}
+
+/* Tabbing to a message's buttons keeps them clear of the pinned parts. (Not scroll-padding on the
+   card: that counts the composer itself as hidden, and typing in it would move the messages.) */
+.thread :is(button, textarea) {
+  scroll-margin-block: 100px;
 }
 
 .earlier {
@@ -289,13 +325,16 @@
 }
 
 @media (max-width: 860px) {
-  .chat {
-    padding: var(--space-4);
+  section.chat {
+    padding-inline: var(--space-4);
   }
 
-  .thread {
-    height: calc(100svh - 360px);
-    min-height: 280px;
+  .chatTop {
+    padding-top: var(--space-4);
+  }
+
+  .chatFoot {
+    padding-bottom: var(--space-4);
   }
 
   .stack {

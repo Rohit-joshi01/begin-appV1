@@ -25,6 +25,7 @@ import {
   type ConversationView,
 } from './conversations';
 import styles from './DirectMessages.module.css';
+import page from './Messages.module.css';
 import { useRealtime, useRealtimeState } from './realtime/RealtimeProvider';
 
 /**
@@ -124,7 +125,7 @@ export function DirectMessages({ box = 'direct' }: { box?: ConversationBox }) {
     );
   } else {
     body = (
-      <div className={md.grid}>
+      <div className={cx(md.grid, page.grid)}>
         <div className={styles.listColumn}>
           {opening.isError && (
             <Notice tone="error" title="Couldn't open that conversation">

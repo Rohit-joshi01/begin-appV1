@@ -26,6 +26,7 @@ import styles from './DirectMessages.module.css';
 import { useRealtime, useRealtimeState } from './realtime/RealtimeProvider';
 import type { ConnectionStatus } from './realtime/client';
 import type { PendingMessage } from './realtime/store';
+import { useBringIntoView, useStickToBottom } from './useStickToBottom';
 
 /** While typing, `typing:start` is re-sent this often; idle this long sends `typing:stop`. */
 const TYPING_REFRESH_MS = 3000;
@@ -51,9 +52,12 @@ export function ChatView({
   const typingRoom = useRealtimeState((s) => s.typing[id]);
   const other = counterpart(conversation, meId);
   const otherOnline = useRealtimeState((s) => (other ? Boolean(s.online[other.userId]) : false));
-  const scrollRef = useRef<HTMLDivElement>(null);
+  // The whole chat scrolls, so the wheel works anywhere on it; the name and the composer stay put.
+  const scrollRef = useRef<HTMLElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
   const keepOffset = useRef<number | null>(null);
-  const stickToBottom = useRef(true);
+  const stickRef = useStickToBottom(scrollRef, footRef);
+  useBringIntoView(scrollRef);
 
   const messages = useInfiniteQuery({
     queryKey: qk.messages(id),
@@ -116,8 +120,8 @@ export function ChatView({
       keepOffset.current = null;
       return;
     }
-    if (stickToBottom.current) el.scrollTop = el.scrollHeight;
-  }, [lastKey, messages.data?.pages.length]);
+    if (stickRef.current) el.scrollTop = el.scrollHeight;
+  }, [lastKey, messages.data?.pages.length, stickRef]);
 
   function loadEarlier() {
     const el = scrollRef.current;
@@ -141,43 +145,41 @@ export function ChatView({
   const lastMine = [...stored].reverse().find((m) => m.senderId === meId && !m.deletedAt);
 
   return (
-    <section className={cx(md.detail, styles.chat)} aria-labelledby="chat-title">
-      <Button
-        variant="ghost"
-        size="sm"
-        className={md.back}
-        icon={<ArrowLeft size={16} />}
-        onClick={onBack}
-      >
-        All conversations
-      </Button>
-      <header className={styles.chatHead}>
-        <span className={styles.avatarWrap}>
-          <PersonAvatar id={other?.userId ?? id} name={title} size={44} />
-          {other && (
-            <span className={cx(styles.dot, otherOnline && styles.dotOnline)} aria-hidden="true" />
-          )}
-        </span>
-        <div>
-          <h2 id="chat-title" className={styles.chatTitle}>
-            {title}
-          </h2>
-          <p className={styles.chatSub} aria-live="polite">
-            {subtitle}
-          </p>
-        </div>
-      </header>
+    <section ref={scrollRef} className={cx(md.detail, styles.chat)} aria-labelledby="chat-title">
+      <div className={styles.chatTop}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={md.back}
+          icon={<ArrowLeft size={16} />}
+          onClick={onBack}
+        >
+          All conversations
+        </Button>
+        <header className={styles.chatHead}>
+          <span className={styles.avatarWrap}>
+            <PersonAvatar id={other?.userId ?? id} name={title} size={44} />
+            {other && (
+              <span
+                className={cx(styles.dot, otherOnline && styles.dotOnline)}
+                aria-hidden="true"
+              />
+            )}
+          </span>
+          <div>
+            <h2 id="chat-title" className={styles.chatTitle}>
+              {title}
+            </h2>
+            <p className={styles.chatSub} aria-live="polite">
+              {subtitle}
+            </p>
+          </div>
+        </header>
 
-      <ConnectionBanner status={status} onRetry={rt.reconnect} />
+        <ConnectionBanner status={status} onRetry={rt.reconnect} />
+      </div>
 
-      <div
-        ref={scrollRef}
-        className={styles.thread}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-        }}
-      >
+      <div className={styles.thread}>
         {messages.isPending ? (
           <LoadingRows rows={3} height={44} label="Loading messages" />
         ) : messages.isError ? (
@@ -220,32 +222,36 @@ export function ChatView({
         )}
       </div>
 
-      {(() => {
-        const step = requestStep(conversation, meId, stored, waiting.length > 0);
-        const name = firstName(other?.name ?? 'They');
-        if (step === 'loading') return null;
-        if (step === 'answer') {
-          return <RequestAnswer conversation={conversation} name={name} onAnswered={onAnswered} />;
-        }
-        if (step === 'waiting') {
-          return (
-            <p className={styles.requestNote} role="status">
-              Message request sent. You can send more once {name} accepts.
-            </p>
-          );
-        }
-        return (
-          <>
-            {step === 'first' && (
-              <p className={styles.requestHint}>
-                You and {name} aren&rsquo;t connected yet, so your first message goes as a request.
-                You can send more once {name} accepts.
+      <div ref={footRef} className={styles.chatFoot}>
+        {(() => {
+          const step = requestStep(conversation, meId, stored, waiting.length > 0);
+          const name = firstName(other?.name ?? 'They');
+          if (step === 'loading') return null;
+          if (step === 'answer') {
+            return (
+              <RequestAnswer conversation={conversation} name={name} onAnswered={onAnswered} />
+            );
+          }
+          if (step === 'waiting') {
+            return (
+              <p className={styles.requestNote} role="status">
+                Message request sent. You can send more once {name} accepts.
               </p>
-            )}
-            <Composer conversationId={id} disabled={status === 'unauthorized'} />
-          </>
-        );
-      })()}
+            );
+          }
+          return (
+            <>
+              {step === 'first' && (
+                <p className={styles.requestHint}>
+                  You and {name} aren&rsquo;t connected yet, so your first message goes as a
+                  request. You can send more once {name} accepts.
+                </p>
+              )}
+              <Composer conversationId={id} disabled={status === 'unauthorized'} />
+            </>
+          );
+        })()}
+      </div>
     </section>
   );
 }

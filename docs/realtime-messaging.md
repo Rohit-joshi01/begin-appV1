@@ -211,6 +211,8 @@ matching realtime events after they commit.
     last message.
   - "Load earlier messages", plus loading, empty and error states.
   - Composer: only the **Send** button sends. Enter adds a new line, and the box grows with it.
+  - The whole chat scrolls: the wheel or a swipe anywhere on it moves the messages, while the name
+    and the composer stay pinned. Open call threads work the same way.
   - Connection banner.
 - **Starting conversations.**
   - The **Message** button on a person's panel links to `/app/messages?with=<userId>`.
