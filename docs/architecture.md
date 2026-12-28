@@ -101,6 +101,16 @@ request re-reads roles from the database, role changes and removals apply immedi
 - CORS is restricted to `CORS_ORIGINS`; Better Auth also checks request origins against it.
 - Sign-in, sign-up, password-reset and invitation-acceptance requests are rate limited per IP
   with the Workers Rate Limiting binding `AUTH_RATE_LIMITER` (10 per 60 s).
+- Signed-in requests are limited per user: 600 per 60 s in total (`API_RATE_LIMITER`), 60 writes
+  per 60 s for each route group (`WRITE_RATE_LIMITER`), and 60 per 60 s for each discovery group
+  (`DISCOVERY_RATE_LIMITER`, see [discovery.md](discovery.md)). Messages sent over the socket have
+  their own limits (see [realtime-messaging.md](realtime-messaging.md)).
+- The session token exists only in the `HttpOnly` cookie: `withoutSessionTokens` removes it from
+  every JSON body Better Auth answers with.
+- Creating the same workspace (same person and name) or milestone (same project and title) twice
+  within a minute answers 409, so a double click or a retry makes one.
+- Validation messages are written for people (`lib/validation-messages.ts`); they never repeat
+  types, patterns or accepted internal values.
 - Errors never include stack traces, SQL or constraint names.
 - `secureHeaders()` sets standard security headers on every response.
 

@@ -25,6 +25,8 @@ export const qk = {
   conversations: ['conversations'] as const,
   conversationRequests: ['conversations', 'requests'] as const,
   conversation: (id: string) => ['conversation', id] as const,
+  /** The chat with one person, looked up before anything is written. */
+  directWith: (userId: string) => ['direct-with', userId] as const,
   messages: (conversationId: string) => ['messages', conversationId] as const,
   myLocation: ['location', 'me'] as const,
   discoveryPreferences: ['discovery', 'preferences'] as const,

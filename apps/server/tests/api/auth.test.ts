@@ -125,6 +125,46 @@ describe('sessions and protected routes', () => {
   });
 });
 
+describe('session tokens', () => {
+  it('stay in the cookie and out of every JSON answer', async () => {
+    const email = 'token@example.com';
+    const signUp = await h.request('/api/auth/sign-up/email', {
+      method: 'POST',
+      body: { email, name: 'Token', password: PASSWORD },
+    });
+    const signIn = await h.request('/api/auth/sign-in/email', {
+      method: 'POST',
+      body: { email, password: PASSWORD },
+    });
+    for (const res of [signUp, signIn]) {
+      expect(res.status).toBe(200);
+      expect(res.headers.getSetCookie().join()).toMatch(/better-auth\.session_token=/);
+      const body = (await res.json()) as Record<string, unknown>;
+      expect(body).toHaveProperty('user');
+      expect(body).not.toHaveProperty('token');
+    }
+
+    const cookie = extractCookie(signIn);
+    const current = await h.json('/api/auth/get-session', { cookie });
+    expect(current.body.session.id).toBeTruthy();
+    expect(current.body.session).not.toHaveProperty('token');
+
+    const all = await h.json('/api/auth/list-sessions', { cookie });
+    expect(all.body).toHaveLength(2);
+    for (const item of all.body) expect(item).not.toHaveProperty('token');
+
+    const stored = await h.db.select({ token: session.token }).from(session);
+    const everything = JSON.stringify([current.body, all.body]);
+    for (const { token } of stored) expect(everything).not.toContain(token);
+  });
+
+  it('leaves a signed-out answer as it was', async () => {
+    const { status, body } = await h.json('/api/auth/get-session');
+    expect(status).toBe(200);
+    expect(body).toBeNull();
+  });
+});
+
 describe('logout', () => {
   it('revokes the session so the cookie no longer authenticates', async () => {
     const u = await h.signUp();

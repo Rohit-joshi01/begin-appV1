@@ -5,6 +5,7 @@ import {
   conversationViewSchema,
   createDirectConversationSchema,
   createGroupConversationSchema,
+  directLookupViewSchema,
   listConversationsQuerySchema,
   listMessagesQuerySchema,
   markConversationReadSchema,
@@ -17,6 +18,9 @@ import { uuidParam } from '../../lib/openapi';
 export const MessageSchema = messageViewSchema.openapi('Message');
 export const ConversationMemberSchema = conversationMemberViewSchema.openapi('ConversationMember');
 export const ConversationSchema = conversationViewSchema.openapi('Conversation');
+export const DirectLookupSchema = directLookupViewSchema
+  .extend({ conversation: ConversationSchema.nullable() })
+  .openapi('DirectConversationLookup');
 
 export const CreateDirectBodySchema = createDirectConversationSchema.openapi(
   'CreateDirectConversationBody',
@@ -35,6 +39,9 @@ export const SearchMessagesQuery = searchMessagesQuerySchema;
 
 export const ConversationIdParamsSchema = z.object({
   conversationId: uuidParam('conversationId'),
+});
+export const DirectWithParamsSchema = z.object({
+  userId: userIdSchema.openapi({ param: { name: 'userId', in: 'path' } }),
 });
 export const MemberParamsSchema = z.object({
   conversationId: uuidParam('conversationId'),

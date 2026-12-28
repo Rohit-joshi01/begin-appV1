@@ -14,6 +14,8 @@ import {
   ConversationSchema,
   CreateDirectBodySchema,
   CreateGroupBodySchema,
+  DirectLookupSchema,
+  DirectWithParamsSchema,
   ListConversationsQuery,
   ListMessagesQuery,
   MarkReadBodySchema,
@@ -35,6 +37,18 @@ export const listConversationsRoute = createRoute({
   responses: {
     200: jsonResponse(cursorEnvelope(ConversationSchema), 'Conversations'),
     ...errorResponses(),
+  },
+});
+
+export const findDirectRoute = createRoute({
+  method: 'get',
+  path: '/conversations/direct/{userId}',
+  tags,
+  summary: 'Look up the direct conversation with a person, without creating one',
+  request: { params: DirectWithParamsSchema },
+  responses: {
+    200: jsonResponse(envelope(DirectLookupSchema), 'The person, and the conversation if any'),
+    ...errorResponses(403, 404),
   },
 });
 
@@ -161,6 +175,7 @@ export const searchMessagesRoute = createRoute({
 
 export const messagingRouter = createRouter()
   .openapi(listConversationsRoute, controller.listConversations)
+  .openapi(findDirectRoute, controller.findDirect)
   .openapi(createDirectRoute, controller.createDirect)
   .openapi(createGroupRoute, controller.createGroup)
   .openapi(getConversationRoute, controller.getConversation)

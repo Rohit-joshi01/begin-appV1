@@ -1,7 +1,7 @@
 import { MESSAGE_MAX_LENGTH } from '@begin/validators';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Send } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, type SubmitEvent } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
 import md from '~/components/shared/MasterDetail.module.css';
@@ -12,6 +12,7 @@ import { describeError } from '~/lib/api-error';
 import { firstName } from '~/lib/character';
 import { cx } from '~/lib/cx';
 import { qk } from '~/lib/query-keys';
+import { Composer, FirstMessageHint } from './Composer';
 import {
   answerRequest,
   bubbleTime,
@@ -23,27 +24,25 @@ import {
   type MessageView,
 } from './conversations';
 import styles from './DirectMessages.module.css';
-import { isSendKey } from './enter-to-send';
 import { useRealtime, useRealtimeState } from './realtime/RealtimeProvider';
 import type { ConnectionStatus } from './realtime/client';
 import type { PendingMessage } from './realtime/store';
 import { useBringIntoView, useStickToBottom } from './useStickToBottom';
-
-/** While typing, `typing:start` is re-sent this often; idle this long sends `typing:stop`. */
-const TYPING_REFRESH_MS = 3000;
-const TYPING_IDLE_MS = 2500;
 
 export function ChatView({
   conversation,
   meId,
   onBack,
   onAnswered,
+  startTyping = false,
 }: {
   conversation: ConversationView;
   meId: string;
   onBack: () => void;
   /** After the viewer accepts or declines this message request. */
   onAnswered?: (conversation: ConversationView) => void;
+  /** Puts the cursor in the composer, for a chat its viewer has just started. */
+  startTyping?: boolean;
 }) {
   const api = useApi();
   const rt = useRealtime();
@@ -242,13 +241,18 @@ export function ChatView({
           }
           return (
             <>
-              {step === 'first' && (
-                <p className={styles.requestHint}>
-                  You and {name} aren&rsquo;t connected yet, so your first message goes as a
-                  request. You can send more once {name} accepts.
-                </p>
-              )}
-              <Composer conversationId={id} disabled={status === 'unauthorized'} />
+              {step === 'first' && <FirstMessageHint name={name} />}
+              <Composer
+                disabled={status === 'unauthorized'}
+                autoFocus={startTyping}
+                onSend={(content) => {
+                  rt.sendMessage(id, content);
+                  return true;
+                }}
+                onTyping={(typing) => {
+                  rt.setTyping(id, typing);
+                }}
+              />
             </>
           );
         })()}
@@ -535,91 +539,5 @@ function PendingBubble({ message }: { message: PendingMessage }) {
         </span>
       </div>
     </li>
-  );
-}
-
-function Composer({ conversationId, disabled }: { conversationId: string; disabled: boolean }) {
-  const rt = useRealtime();
-  const [body, setBody] = useState('');
-  const box = useRef<HTMLTextAreaElement>(null);
-  const typingSince = useRef<number | null>(null);
-  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const stopTyping = () => {
-    if (idleTimer.current) clearTimeout(idleTimer.current);
-    idleTimer.current = null;
-    if (typingSince.current !== null) {
-      typingSince.current = null;
-      rt.setTyping(conversationId, false);
-    }
-  };
-
-  useEffect(
-    () => () => {
-      if (idleTimer.current) clearTimeout(idleTimer.current);
-      if (typingSince.current !== null) rt.setTyping(conversationId, false);
-    },
-    [rt, conversationId],
-  );
-
-  function onChange(value: string) {
-    setBody(value);
-    if (!value.trim()) {
-      stopTyping();
-      return;
-    }
-    const now = Date.now();
-    if (typingSince.current === null || now - typingSince.current > TYPING_REFRESH_MS) {
-      typingSince.current = now;
-      rt.setTyping(conversationId, true);
-    }
-    if (idleTimer.current) clearTimeout(idleTimer.current);
-    idleTimer.current = setTimeout(stopTyping, TYPING_IDLE_MS);
-  }
-
-  function submit() {
-    const content = body.trim();
-    if (!content) return;
-    stopTyping();
-    rt.sendMessage(conversationId, content);
-    setBody('');
-    // A click on Send takes the cursor away: put it back for the next message.
-    box.current?.focus();
-  }
-
-  return (
-    <form
-      className={styles.compose}
-      onSubmit={(e: SubmitEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        submit();
-      }}
-    >
-      <label htmlFor="dm-compose" className="visually-hidden">
-        Write a message
-      </label>
-      <textarea
-        ref={box}
-        id="dm-compose"
-        className={styles.input}
-        rows={1}
-        value={body}
-        maxLength={MESSAGE_MAX_LENGTH}
-        placeholder="Write a message"
-        disabled={disabled}
-        onChange={(e) => {
-          onChange(e.target.value);
-        }}
-        onKeyDown={(e) => {
-          if (isSendKey(e)) {
-            e.preventDefault();
-            submit();
-          }
-        }}
-      />
-      <Button type="submit" icon={<Send size={16} />} disabled={disabled || !body.trim()}>
-        Send
-      </Button>
-    </form>
   );
 }

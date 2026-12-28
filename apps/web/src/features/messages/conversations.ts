@@ -3,14 +3,19 @@
  * helpers the Messages screens use. Live updates arrive over the realtime socket and are
  * applied to the same query cache (see realtime/cache.ts).
  */
-import type { ConversationBox, ConversationView, MessageView } from '@begin/validators';
+import type {
+  ConversationBox,
+  ConversationView,
+  DirectLookupView,
+  MessageView,
+} from '@begin/validators';
 import { infiniteQueryOptions } from '@tanstack/react-query';
 import type { DesktopAlert } from '~/hooks/useDesktopAlerts';
 import type { ApiClient } from '~/lib/api';
 import { unwrap, unwrapCursorPage } from '~/lib/api-error';
 import { qk } from '~/lib/query-keys';
 
-export type { ConversationBox, ConversationView, MessageView };
+export type { ConversationBox, ConversationView, DirectLookupView, MessageView };
 
 export interface Page<T> {
   items: T[];
@@ -101,6 +106,22 @@ export async function fetchMessages(
   );
 }
 
+/** The chat with someone, if there is one yet, and who they are. Creates nothing. */
+export async function findDirectConversation(
+  api: ApiClient,
+  userId: string,
+): Promise<DirectLookupView> {
+  const found = await unwrap(
+    api.api.v1.conversations.direct[':userId'].$get({ param: { userId } }),
+  );
+  // A request between people who have connected since: opening it accepts it.
+  if (found.conversation && found.trusted && found.conversation.request.status !== 'accepted') {
+    return { ...found, conversation: await openDirectConversation(api, userId) };
+  }
+  return found;
+}
+
+/** Creates the chat with someone (or returns the one there is), for its first message. */
 export async function openDirectConversation(
   api: ApiClient,
   userId: string,

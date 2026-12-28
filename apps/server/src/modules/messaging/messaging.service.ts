@@ -9,6 +9,7 @@ import {
   GROUP_MAX_MEMBERS,
   type ConversationView,
   type CreateGroupConversationInput,
+  type DirectLookupView,
   type ListConversationsQuery,
   type ListMessagesQuery,
   type MessageView,
@@ -168,6 +169,38 @@ export async function listConversations(
   return { items: await buildViews(db, userId, page.items), nextCursor: page.nextCursor };
 }
 
+/** Who the caller wants to talk to: someone else, onboarded, with no block between them. */
+async function requirePartner(db: Database, userId: string, otherUserId: string) {
+  if (otherUserId === userId)
+    throw validationError('You cannot start a conversation with yourself');
+  const person = await repo.findPerson(db, otherUserId);
+  if (!person) throw notFound('User');
+  if (await isBlockedEitherWay(db, userId, otherUserId)) throw forbidden(BLOCKED_MESSAGE);
+  return person;
+}
+
+/**
+ * What a chat with `otherUserId` would be, without creating anything: the conversation comes
+ * with its first message. One the other person opened but never wrote in stays theirs to know.
+ */
+export async function findDirect(
+  db: Database,
+  userId: string,
+  otherUserId: string,
+): Promise<DirectLookupView> {
+  const person = await requirePartner(db, userId, otherUserId);
+  const [existing, trusted] = await Promise.all([
+    repo.findConversationByDirectKey(db, directKeyFor(userId, otherUserId)),
+    isTrusted(db, userId, otherUserId),
+  ]);
+  const visible = existing && (existing.lastMessageAt || existing.createdById === userId);
+  return {
+    conversation: visible ? await getConversation(db, userId, existing.id) : null,
+    person,
+    trusted,
+  };
+}
+
 /**
  * Returns the direct conversation between the caller and `otherUserId`, creating it once.
  * Between people with no connection and no shared venture it starts as a message request;
@@ -178,11 +211,7 @@ export async function getOrCreateDirect(
   userId: string,
   otherUserId: string,
 ): Promise<{ conversation: ConversationView; created: boolean; accepted: boolean }> {
-  if (otherUserId === userId)
-    throw validationError('You cannot start a conversation with yourself');
-  const [exists] = await repo.existingPeople(db, [otherUserId]);
-  if (!exists) throw notFound('User');
-  if (await isBlockedEitherWay(db, userId, otherUserId)) throw forbidden(BLOCKED_MESSAGE);
+  await requirePartner(db, userId, otherUserId);
 
   const directKey = directKeyFor(userId, otherUserId);
   const existing = await repo.findConversationByDirectKey(db, directKey);

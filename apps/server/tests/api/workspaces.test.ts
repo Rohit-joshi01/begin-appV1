@@ -1,3 +1,5 @@
+import { workspace } from '@begin/db';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestHarness, type TestHarness, type TestUser } from '../helpers/app';
 import { addMember, createWorkspace, MISSING_ID } from '../helpers/fixtures';
@@ -36,6 +38,34 @@ describe('POST /workspaces', () => {
         role: 'owner',
       },
     });
+  });
+
+  it('creates one when the same request arrives several times', async () => {
+    const twin = await h.signUp({ name: 'Twin' });
+    const start = (name: string) =>
+      h.json('/api/v1/workspaces', { method: 'POST', cookie: twin.cookie, body: { name } });
+    const atOnce = await Promise.all(Array.from({ length: 5 }, () => start('Double Click')));
+    expect(atOnce.map((r) => r.status).sort()).toEqual([201, 409, 409, 409, 409]);
+    const refused = atOnce.find((r) => r.status === 409);
+    expect(refused?.body.error.message).toBe(
+      'You already started a venture with this name a moment ago.',
+    );
+    const mine = await h.json('/api/v1/workspaces', { cookie: twin.cookie });
+    expect(mine.body.data).toHaveLength(1);
+
+    // Another name, another person, or a minute later: a new venture as usual.
+    expect((await start('Something Else')).status).toBe(201);
+    const other = await h.json('/api/v1/workspaces', {
+      method: 'POST',
+      cookie: outsider.cookie,
+      body: { name: 'Double Click' },
+    });
+    expect(other.status).toBe(201);
+    await h.db
+      .update(workspace)
+      .set({ createdAt: new Date(Date.now() - 61_000) })
+      .where(eq(workspace.createdById, twin.id));
+    expect((await start('Double Click')).status).toBe(201);
   });
 
   it('makes a derived slug unique when it is already taken', async () => {

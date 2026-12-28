@@ -29,6 +29,10 @@ export interface Env {
   AUTH_RATE_LIMITER?: RateLimiter;
   /** Per-user limit for discovery searches and social actions (wrangler.jsonc). */
   DISCOVERY_RATE_LIMITER?: RateLimiter;
+  /** Per-user limit for requests that change something, per route group. */
+  WRITE_RATE_LIMITER?: RateLimiter;
+  /** Per-user limit for all API requests together. */
+  API_RATE_LIMITER?: RateLimiter;
   REALTIME_HUB?: RealtimeHubNamespace;
 }
 

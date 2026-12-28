@@ -1,6 +1,6 @@
 import { milestone, milestoneTask, task, type Executor } from '@begin/db';
 import type { MilestoneStatus, TaskStatus } from '@begin/validators';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, gt, inArray, notExists, sql } from 'drizzle-orm';
 import type { MilestoneRow } from './milestones.types';
 
 export function listInProject(db: Executor, projectId: string): Promise<MilestoneRow[]> {
@@ -11,7 +11,11 @@ export function listInProject(db: Executor, projectId: string): Promise<Mileston
     .orderBy(asc(milestone.dueDate), asc(milestone.createdAt));
 }
 
-export async function insert(
+/**
+ * Adds a milestone unless the project got one with the same title after `since`; undefined
+ * then. One statement, so two requests at the same moment can't both add it.
+ */
+export async function insertUnlessRecent(
   db: Executor,
   values: {
     projectId: string;
@@ -19,10 +23,35 @@ export async function insert(
     description: string | null;
     dueDate: Date | null;
   },
-): Promise<MilestoneRow> {
-  const [row] = await db.insert(milestone).values(values).returning();
-  if (!row) throw new Error('Milestone insert returned no row');
-  return row;
+  since: Date,
+): Promise<MilestoneRow | undefined> {
+  const now = new Date();
+  const full: MilestoneRow = {
+    ...values,
+    id: crypto.randomUUID(),
+    status: 'open',
+    createdAt: now,
+    updatedAt: now,
+  };
+  const recent = db
+    .select({ id: milestone.id })
+    .from(milestone)
+    .where(
+      and(
+        eq(milestone.projectId, values.projectId),
+        eq(milestone.title, values.title),
+        gt(milestone.createdAt, since),
+      ),
+    );
+  // `insert … select` fills every column, in the table's own order.
+  const row = Object.entries(getTableColumns(milestone)).map(([key, column]) =>
+    sql.param(full[key as keyof MilestoneRow], column),
+  );
+  const [inserted] = await db
+    .insert(milestone)
+    .select(sql`select ${sql.join(row, sql`, `)} where ${notExists(recent)}`)
+    .returning();
+  return inserted;
 }
 
 export async function update(

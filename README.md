@@ -84,8 +84,8 @@ in `apps/web/wrangler.jsonc`, with local overrides in `apps/web/.dev.vars`.
 OAuth callback URLs to register with the providers:
 `{BETTER_AUTH_URL}/api/auth/callback/google` and `{BETTER_AUTH_URL}/api/auth/callback/github`.
 
-The Workers Rate Limiting bindings `AUTH_RATE_LIMITER` and `DISCOVERY_RATE_LIMITER` and the
-`REALTIME_HUB` Durable Object are declared in `apps/server/wrangler.jsonc`.
+The Workers Rate Limiting bindings `AUTH_RATE_LIMITER`, `DISCOVERY_RATE_LIMITER`,
+`WRITE_RATE_LIMITER` and `API_RATE_LIMITER` and the `REALTIME_HUB` Durable Object are declared in `apps/server/wrangler.jsonc`.
 
 ## CI/CD
 

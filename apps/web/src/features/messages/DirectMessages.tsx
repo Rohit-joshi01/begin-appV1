@@ -1,5 +1,5 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
 import { Chair } from '~/components/illustrations/Buildings';
@@ -18,14 +18,15 @@ import {
   counterpart,
   conversationsQuery,
   fetchConversation,
+  findDirectConversation,
   listTime,
-  openDirectConversation,
   previewText,
   type ConversationBox,
   type ConversationView,
 } from './conversations';
 import styles from './DirectMessages.module.css';
 import page from './Messages.module.css';
+import { NewChat } from './NewChat';
 import { useRealtime, useRealtimeState } from './realtime/RealtimeProvider';
 
 /**
@@ -36,7 +37,6 @@ export function DirectMessages({ box = 'direct' }: { box?: ConversationBox }) {
   const api = useApi();
   const me = useSessionUser();
   const rt = useRealtime();
-  const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('c');
   const withUser = params.get('with');
@@ -67,21 +67,27 @@ export function DirectMessages({ box = 'direct' }: { box?: ConversationBox }) {
     if (acceptedHere) select(acceptedHere, 'direct');
   });
 
-  // /app/messages?with=<userId> opens (or creates) the direct conversation with that person.
-  const opening = useMutation({
-    mutationFn: (userId: string) => openDirectConversation(api, userId),
-    onSuccess: async (conversation) => {
-      await qc.invalidateQueries({ queryKey: qk.conversations });
-      // Someone you aren't connected with: the chat is a message request until they accept.
-      select(conversation.id, conversation.request.status === 'accepted' ? 'direct' : 'requests');
-    },
+  /** Someone you aren't connected with: the chat is a message request until they accept. */
+  function open(conversation: ConversationView) {
+    select(conversation.id, conversation.request.status === 'accepted' ? 'direct' : 'requests');
+  }
+
+  // /app/messages?with=<userId> opens the chat with that person, or a new one that is created
+  // with its first message. Looked up afresh each time, and not again while someone is writing.
+  const opening = useQuery({
+    queryKey: qk.directWith(withUser ?? ''),
+    queryFn: () => findDirectConversation(api, withUser ?? ''),
+    enabled: box === 'direct' && Boolean(withUser),
+    gcTime: 0,
+    staleTime: Infinity,
   });
-  const requested = useRef<string | null>(null);
+  const existing = withUser ? opening.data?.conversation : null;
   useEffect(() => {
-    if (box !== 'direct' || !withUser || requested.current === withUser) return;
-    requested.current = withUser;
-    opening.mutate(withUser);
-  }, [box, withUser, opening]);
+    if (existing) open(existing);
+  });
+  const newChat = withUser && opening.data && !existing ? opening.data : null;
+  /** The chat started here, whose composer keeps the cursor. */
+  const [startedId, setStartedId] = useState<string | null>(null);
 
   // Presence for everyone we have a direct conversation with.
   const counterpartIds = list
@@ -95,9 +101,9 @@ export function DirectMessages({ box = 'direct' }: { box?: ConversationBox }) {
   let body;
   if (conversations.isError) {
     body = <QueryError error={conversations.error} onRetry={() => void conversations.refetch()} />;
-  } else if (conversations.isPending || opening.isPending) {
+  } else if (conversations.isPending || opening.isLoading || existing) {
     body = <LoadingRows rows={4} label="Loading conversations" />;
-  } else if (list.length === 0 && !selected) {
+  } else if (list.length === 0 && !selected && !newChat) {
     body = (
       <>
         {opening.isError && (
@@ -138,7 +144,7 @@ export function DirectMessages({ box = 'direct' }: { box?: ConversationBox }) {
                 key={c.id}
                 conversation={c}
                 meId={me.id}
-                selected={c.id === selected?.id}
+                selected={!newChat && c.id === selected?.id}
                 onSelect={() => {
                   select(c.id);
                 }}
@@ -157,11 +163,25 @@ export function DirectMessages({ box = 'direct' }: { box?: ConversationBox }) {
             </Button>
           )}
         </div>
-        {selected ? (
+        {newChat ? (
+          <NewChat
+            key={newChat.person.userId}
+            person={newChat.person}
+            trusted={newChat.trusted}
+            onBack={() => {
+              select(null);
+            }}
+            onStarted={(conversation) => {
+              setStartedId(conversation.id);
+              open(conversation);
+            }}
+          />
+        ) : selected ? (
           <ChatView
             key={selected.id}
             conversation={selected}
             meId={me.id}
+            startTyping={selected.id === startedId}
             onBack={() => {
               select(null);
             }}
@@ -185,7 +205,7 @@ export function DirectMessages({ box = 'direct' }: { box?: ConversationBox }) {
     );
   }
 
-  return <div className={selected ? md.hasSelection : md.noSelection}>{body}</div>;
+  return <div className={selected || newChat ? md.hasSelection : md.noSelection}>{body}</div>;
 }
 
 function ConversationItem({

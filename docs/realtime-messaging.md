@@ -76,7 +76,8 @@ joined the conversation. Sending a message or disconnecting ends typing.
 
 **Presence.** A user is online while at least one connection is open, and goes offline
 (`presence:offline` with `lastSeenAt`) only when the last one closes. Presence is shared
-only between people who share a conversation (`presence:subscribe` checks this).
+only between people who share a conversation (`presence:subscribe` checks this); a message
+request nobody has written in yet doesn't count.
 
 ## Protocol
 
@@ -180,6 +181,7 @@ All endpoints need a session. Conversations you are not in return 404.
 | Method | Path                                               | Description                                                      |
 | ------ | -------------------------------------------------- | ---------------------------------------------------------------- |
 | GET    | `/api/v1/conversations?cursor&limit`               | Your conversations, latest activity first, with unread counts    |
+| GET    | `/api/v1/conversations/direct/{userId}`            | The chat with someone, or null; creates nothing                  |
 | POST   | `/api/v1/conversations/direct`                     | `{ userId }`: open (200) or create (201) the direct conversation |
 | POST   | `/api/v1/conversations/groups`                     | `{ name, memberIds }`: create a group; you are its owner         |
 | GET    | `/api/v1/conversations/{id}`                       | One conversation with members and read/delivery marks            |
@@ -217,6 +219,8 @@ matching realtime events after they commit.
   - Connection banner.
 - **Starting conversations.**
   - The **Message** button on a person's panel links to `/app/messages?with=<userId>`.
+    Someone you haven't written to gets a new chat that exists only on screen (`NewChat`); the
+    conversation is created with the first message.
   - Open-call comment threads stay available under the **Open call threads** tab.
   - The nav shows how many conversations are unread.
 

@@ -7,7 +7,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import type { AppEnv } from './lib/context';
 import { contextMiddleware, type DatabaseFactory } from './middleware/context';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
-import { userRateLimit } from './middleware/rate-limit';
+import { apiRateLimit, userRateLimit } from './middleware/rate-limit';
 import { requireAuth, sessionMiddleware } from './middleware/session';
 import { authRouter } from './routes/auth';
 import { membershipsRouter } from './modules/memberships';
@@ -70,9 +70,13 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use(`${API_PREFIX}/*`, sessionMiddleware);
   app.use(`${API_PREFIX}/*`, requireAuth(PUBLIC_API_PATHS));
 
+  // Per-user limits on every request, and tighter ones on writes (no-ops without the bindings).
+  app.use(`${API_PREFIX}/*`, apiRateLimit);
+
   // Per-user limits on discovery searches and social actions (no-op without the binding).
   for (const group of [
     'discover',
+    'people',
     'places',
     'campuses',
     'connections',

@@ -28,11 +28,25 @@
       "simple": { "limit": 10, "period": 60 },
     },
     {
-      // Discovery searches, place/campus lookups, connections, blocks and reports:
+      // Discovery searches, the people list, place/campus lookups, connections, blocks and
+      // reports:
       // 60 requests per 60 s per signed-in user and route group.
       "name": "DISCOVERY_RATE_LIMITER",
       "namespace_id": "1002",
       "simple": { "limit": 60, "period": 60 },
+    },
+    {
+      // Requests that change something (ventures, projects, milestones, asks, chats, …):
+      // 60 requests per 60 s per signed-in user and route group.
+      "name": "WRITE_RATE_LIMITER",
+      "namespace_id": "1003",
+      "simple": { "limit": 60, "period": 60 },
+    },
+    {
+      // Everything a signed-in user asks of the API: 600 requests per 60 s.
+      "name": "API_RATE_LIMITER",
+      "namespace_id": "1004",
+      "simple": { "limit": 600, "period": 60 },
     },
   ],
   // Deployed environments. Wrangler does not inherit vars, durable_objects or ratelimits into
@@ -61,6 +75,16 @@
           "name": "DISCOVERY_RATE_LIMITER",
           "namespace_id": "2002",
           "simple": { "limit": 60, "period": 60 },
+        },
+        {
+          "name": "WRITE_RATE_LIMITER",
+          "namespace_id": "2003",
+          "simple": { "limit": 60, "period": 60 },
+        },
+        {
+          "name": "API_RATE_LIMITER",
+          "namespace_id": "2004",
+          "simple": { "limit": 600, "period": 60 },
         },
       ],
     },
@@ -95,6 +119,16 @@
           "name": "DISCOVERY_RATE_LIMITER",
           "namespace_id": "1002",
           "simple": { "limit": 60, "period": 60 },
+        },
+        {
+          "name": "WRITE_RATE_LIMITER",
+          "namespace_id": "1003",
+          "simple": { "limit": 60, "period": 60 },
+        },
+        {
+          "name": "API_RATE_LIMITER",
+          "namespace_id": "1004",
+          "simple": { "limit": 600, "period": 60 },
         },
       ],
     },

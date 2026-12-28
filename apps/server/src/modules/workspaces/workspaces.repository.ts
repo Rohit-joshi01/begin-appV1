@@ -1,6 +1,6 @@
 import { workspace, workspaceMember, type Executor } from '@begin/db';
 import type { UpdateWorkspaceInput } from '@begin/validators';
-import { count, desc, eq, getTableColumns } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, gt } from 'drizzle-orm';
 import { pageOffset } from '../../lib/pagination';
 import type { WorkspaceRow, WorkspaceWithRole } from './workspaces.types';
 
@@ -16,6 +16,27 @@ export async function insertWithOwner(
   if (!row) throw new Error('Workspace insert returned no row');
   await db.insert(workspaceMember).values({ workspaceId: row.id, userId: ownerId, role: 'owner' });
   return row;
+}
+
+/** Whether this person already created a workspace with this name after `since`. */
+export async function createdSince(
+  db: Executor,
+  userId: string,
+  name: string,
+  since: Date,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: workspace.id })
+    .from(workspace)
+    .where(
+      and(
+        eq(workspace.createdById, userId),
+        eq(workspace.name, name),
+        gt(workspace.createdAt, since),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
 }
 
 export async function listForUser(

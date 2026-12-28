@@ -11,7 +11,7 @@ existing Turso database (Mumbai, `aws-ap-south-1`).
  begin-server-production (apps/server)               │   begin-web-production (apps/web)
  Hono 5 · Better Auth · Drizzle                      │   React Router 8 SSR · static assets
  REALTIME_HUB Durable Object (WebSockets)  ◀── service binding "API" ── SSR loaders/actions
- AUTH_ / DISCOVERY_RATE_LIMITER                      │
+ AUTH_ / DISCOVERY_ / WRITE_ / API_RATE_LIMITER      │
           │                                          │
           ▼                                          │
  Turso (libSQL over HTTPS, Mumbai)  ◀────────────────┘ (the web Worker never talks to Turso)

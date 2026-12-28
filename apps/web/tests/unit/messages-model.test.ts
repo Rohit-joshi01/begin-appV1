@@ -1,6 +1,6 @@
 import type { ConversationView, MessageView } from '@begin/validators';
 import { QueryClient } from '@tanstack/react-query';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   conversationTitle,
   counterpart,
@@ -230,6 +230,69 @@ describe('conversation cache', () => {
         { meId: ME, activeConversationId: null },
       ),
     ).toBe(false);
+  });
+});
+
+describe('a message that arrives while the history is loading', () => {
+  const live = message('live', '2026-02-01T00:00:00.000Z');
+  const arrive = (qc: QueryClient) =>
+    applyServerEvent(
+      qc,
+      { type: 'message:created', data: { message: live } },
+      { meId: ME, activeConversationId: 'c1' },
+    );
+  const shown = (qc: QueryClient) =>
+    qc
+      .getQueryData<MessagePages>(qk.messages('c1'))
+      ?.pages.flatMap((p) => p.items.map((m) => m.id));
+
+  /** Starts loading `c1`; `finish` answers with what the server read before `live`. */
+  function load(qc: QueryClient) {
+    let finish: () => void = () => undefined;
+    const done = qc.infiniteQuery({
+      queryKey: qk.messages('c1'),
+      queryFn: () =>
+        new Promise<{ items: MessageView[]; nextCursor: string | null }>((resolve) => {
+          finish = () => {
+            resolve({ items: [message('old', '2026-01-01T00:00:00.000Z')], nextCursor: null });
+          };
+        }),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (last) => last.nextCursor ?? undefined,
+    });
+    return {
+      done,
+      finish: () => {
+        finish();
+      },
+    };
+  }
+
+  it('is there once the first load ends', async () => {
+    const qc = new QueryClient();
+    const { done, finish } = load(qc);
+    await Promise.resolve();
+    arrive(qc);
+    expect(shown(qc)).toBeUndefined();
+    finish();
+    await done;
+    await vi.waitFor(() => {
+      expect(shown(qc)).toEqual(['live', 'old']);
+    });
+  });
+
+  it('survives a refresh that was read before it, and appears once', async () => {
+    const qc = new QueryClient();
+    qc.setQueryData(qk.messages('c1'), pages([message('old', '2026-01-01T00:00:00.000Z')]));
+    const { done, finish } = load(qc);
+    await Promise.resolve();
+    arrive(qc);
+    expect(shown(qc)).toEqual(['live', 'old']);
+    finish();
+    await done;
+    await vi.waitFor(() => {
+      expect(shown(qc)).toEqual(['live', 'old']);
+    });
   });
 });
 

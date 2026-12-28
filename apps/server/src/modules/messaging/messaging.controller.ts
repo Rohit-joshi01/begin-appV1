@@ -8,6 +8,7 @@ import type {
   createDirectRoute,
   createGroupRoute,
   declineRequestRoute,
+  findDirectRoute,
   getConversationRoute,
   listConversationsRoute,
   listMessagesRoute,
@@ -22,6 +23,11 @@ export const listConversations: RouteHandler<typeof listConversationsRoute, AppE
   return c.json(cursorPaged(page), 200);
 };
 
+export const findDirect: RouteHandler<typeof findDirectRoute, AppEnv> = async (c) => {
+  const { userId } = c.req.valid('param');
+  return c.json(ok(await service.findDirect(c.var.db, currentUser(c).id, userId)), 200);
+};
+
 export const createDirect: RouteHandler<typeof createDirectRoute, AppEnv> = async (c) => {
   const { userId } = c.req.valid('json');
   const me = currentUser(c).id;
@@ -29,9 +35,8 @@ export const createDirect: RouteHandler<typeof createDirectRoute, AppEnv> = asyn
   const memberIds = conversation.members.map((m) => m.userId);
   if (accepted) await announceAcceptedRequests(c, [{ id: conversation.id, memberIds }]);
   if (created) {
-    // A new message request stays with its sender until the first message is sent.
-    const told = conversation.request.status === 'accepted' ? memberIds : [me];
-    await broadcast(c, told, {
+    // An empty chat stays with whoever opened it until the first message is sent.
+    await broadcast(c, [me], {
       type: 'conversation:updated',
       data: { conversationId: conversation.id, reason: 'created' },
     });

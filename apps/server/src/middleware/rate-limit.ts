@@ -17,6 +17,9 @@ export const rateLimit = defineMiddleware<AppEnv>(async (c, next) => {
   await next();
 });
 
+/** `/api/v1/workspaces/123` → `workspaces`. */
+const routeGroup = (path: string) => path.replace(/^\/api\/v1\//, '').split('/')[0] ?? '';
+
 /**
  * Per-user limit (`DISCOVERY_RATE_LIMITER`) for discovery searches, place/campus lookups and
  * social actions, so nobody can sweep the directory or probe distances by brute force.
@@ -26,9 +29,29 @@ export const userRateLimit = defineMiddleware<AppEnv>(async (c, next) => {
   const limiter = c.env.DISCOVERY_RATE_LIMITER;
   const userId = c.var.user?.id;
   if (limiter && userId) {
-    const group = c.req.path.replace(/^\/api\/v1\//, '').split('/')[0] ?? '';
-    const { success } = await limiter.limit({ key: `${userId}:${group}` });
+    const { success } = await limiter.limit({ key: `${userId}:${routeGroup(c.req.path)}` });
     if (!success) throw rateLimited();
+  }
+  await next();
+});
+
+/**
+ * Per-user limits for the whole API: `API_RATE_LIMITER` counts every request, and
+ * `WRITE_RATE_LIMITER` counts requests that change something (new ventures, projects,
+ * milestones, asks, chats, …) per route group. Both are far above what a person can do by
+ * hand; they stop scripts. No-ops without the bindings.
+ */
+export const apiRateLimit = defineMiddleware<AppEnv>(async (c, next) => {
+  const userId = c.var.user?.id;
+  if (userId) {
+    const isWrite = !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method);
+    const results = await Promise.all([
+      c.env.API_RATE_LIMITER?.limit({ key: userId }),
+      isWrite
+        ? c.env.WRITE_RATE_LIMITER?.limit({ key: `${userId}:${routeGroup(c.req.path)}` })
+        : undefined,
+    ]);
+    if (results.some((result) => result?.success === false)) throw rateLimited();
   }
   await next();
 });

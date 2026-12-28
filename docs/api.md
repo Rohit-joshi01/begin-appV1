@@ -48,15 +48,15 @@ Errors:
 }
 ```
 
-| Code                    | Status | When                                                                |
-| ----------------------- | ------ | ------------------------------------------------------------------- |
-| `VALIDATION_ERROR`      | 400    | Invalid body, query, path parameter, or malformed JSON              |
-| `UNAUTHORIZED`          | 401    | No valid session                                                    |
-| `FORBIDDEN`             | 403    | Caller can see the resource but lacks permission                    |
-| `RESOURCE_NOT_FOUND`    | 404    | Missing, or not visible to the caller (no existence leak)           |
-| `CONFLICT`              | 409    | Duplicate, or the change would break an invariant (last owner)      |
-| `RATE_LIMITED`          | 429    | Too many sensitive requests from one IP, or discovery from one user |
-| `INTERNAL_SERVER_ERROR` | 500    | Anything unexpected (details are logged, never returned)            |
+| Code                    | Status | When                                                               |
+| ----------------------- | ------ | ------------------------------------------------------------------ |
+| `VALIDATION_ERROR`      | 400    | Invalid body, query, path parameter, or malformed JSON             |
+| `UNAUTHORIZED`          | 401    | No valid session                                                   |
+| `FORBIDDEN`             | 403    | Caller can see the resource but lacks permission                   |
+| `RESOURCE_NOT_FOUND`    | 404    | Missing, or not visible to the caller (no existence leak)          |
+| `CONFLICT`              | 409    | Duplicate, or the change would break an invariant (last owner)     |
+| `RATE_LIMITED`          | 429    | Too many sensitive requests from one IP, or requests from one user |
+| `INTERNAL_SERVER_ERROR` | 500    | Anything unexpected (details are logged, never returned)           |
 
 ## Pagination, filtering, sorting
 
@@ -301,6 +301,7 @@ pagination: `meta: { nextCursor }` instead of page numbers.
 | GET    | `/conversations`                                   | The caller's conversations, latest activity first     |
 | POST   | `/conversations/{conversationId}/accept`           | Accept a message request sent to you                  |
 | POST   | `/conversations/{conversationId}/decline`          | Decline a message request (its sender isn't told)     |
+| GET    | `/conversations/direct/{userId}`                   | The chat with someone, or null; creates nothing       |
 | POST   | `/conversations/direct`                            | Open (200) or create (201) a direct conversation      |
 | POST   | `/conversations/groups`                            | Create a group conversation                           |
 | GET    | `/conversations/{conversationId}`                  | One conversation with members and unread count        |
@@ -318,7 +319,8 @@ accepts, and the recipient gets 403 replying until they accept (`POST …/accept
 teammates skip the request, and connecting or joining the same team later accepts any pending
 one. `GET /conversations?box=requests` lists requests (pending ones sent to the caller once they
 have a message, and the caller's own); the default `box=direct` lists only accepted
-conversations. Groups, and every conversation made before requests existed, are `accepted`.
+conversations. A direct conversation nobody has written in is listed only for the person who
+opened it. Groups, and every conversation made before requests existed, are `accepted`.
 
 ## Typed client (Hono RPC)
 

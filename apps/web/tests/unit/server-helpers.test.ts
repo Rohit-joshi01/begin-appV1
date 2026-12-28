@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { safeNext } from '~/app/middleware.server';
+import { RouterContextProvider } from 'react-router';
+import { servicesContext } from '~/app/context';
+import { requireSession, safeNext } from '~/app/middleware.server';
 import { loadWebConfig, passToApi, REALTIME_PATH, withClientIp } from '~/lib/server/env.server';
 import { proxyToApi } from '~/lib/server/proxy.server';
 import { lookupSession } from '~/lib/server/session.server';
@@ -116,6 +118,29 @@ describe('safeNext', () => {
     expect(safeNext('/\\evil.test')).toBe('/app');
     expect(safeNext('https://evil.test')).toBe('/app');
     expect(safeNext(null, '/x')).toBe('/x');
+  });
+});
+
+describe('requireSession', () => {
+  it('remembers the page, not the data file a click inside the app asks for', async () => {
+    const context = new RouterContextProvider();
+    context.set(servicesContext, {
+      getSession: () => Promise.resolve(null),
+    } as unknown as Parameters<typeof context.set<typeof servicesContext>>[1]);
+    const thrown: unknown = await Promise.resolve(
+      requireSession(
+        {
+          request: new Request('http://web.test/app/people.data?q=dev&_routes=x'),
+          url: new URL('http://web.test/app/people?q=dev'),
+          context,
+        } as unknown as Parameters<typeof requireSession>[0],
+        () => Promise.resolve(new Response()),
+      ),
+    ).catch((error: unknown) => error);
+    expect(thrown).toBeInstanceOf(Response);
+    expect((thrown as Response).headers.get('location')).toBe(
+      `/login?next=${encodeURIComponent('/app/people?q=dev')}`,
+    );
   });
 });
 

@@ -146,7 +146,8 @@ campus."). Scores are computed only on the server; the client never sends one.
 
 All routes are under `/api/v1`. They need a session (401 otherwise), validate input with Zod
 (400 with field details), return the standard `{ data, meta? }` envelope, and are rate limited
-per user (`DISCOVERY_RATE_LIMITER`: 60 requests per 60 s for each route group).
+per user (`DISCOVERY_RATE_LIMITER`: 60 requests per 60 s for each route group). The people list
+(`/people`) counts as one of those groups.
 
 | Method | Path                        | Purpose                                                                                                                  |
 | ------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |

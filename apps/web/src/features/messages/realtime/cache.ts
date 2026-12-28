@@ -4,7 +4,7 @@
  * `applyServerEvent` wires them to a QueryClient.
  */
 import type { ConversationView, MessageView, ServerEvent } from '@begin/validators';
-import type { InfiniteData, QueryClient } from '@tanstack/react-query';
+import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
 import { qk } from '~/lib/query-keys';
 import type { Page } from '../conversations';
 
@@ -139,6 +139,31 @@ export function removeConversation(data: ConversationPages | undefined, id: stri
   return mapConversations(data, (c) => (c.id === id ? null : c));
 }
 
+/** Runs `fn` once the fetch now running for `queryKey`, if any, has settled. */
+function afterFetch(qc: QueryClient, queryKey: QueryKey, fn: () => void) {
+  const query = qc.getQueryCache().find({ queryKey });
+  if (query?.state.fetchStatus !== 'fetching') return;
+  const stop = qc.getQueryCache().subscribe((event) => {
+    if (event.query !== query) return;
+    if (event.type !== 'removed' && query.state.fetchStatus !== 'idle') return;
+    stop();
+    if (event.type !== 'removed') fn();
+  });
+}
+
+/**
+ * Puts a live message into its conversation. History that is being fetched at this moment may
+ * have been read before the message existed and would overwrite it, so it is added again then.
+ */
+function storeMessage(qc: QueryClient, message: MessageView) {
+  const queryKey = qk.messages(message.conversationId);
+  const store = () => {
+    qc.setQueryData<MessagePages>(queryKey, (d) => upsertMessage(d, message));
+  };
+  store();
+  afterFetch(qc, queryKey, store);
+}
+
 export interface ApplyContext {
   meId: string;
   /** The conversation on screen and visible: its incoming messages are not counted unread. */
@@ -150,9 +175,7 @@ export function applyServerEvent(qc: QueryClient, event: ServerEvent, ctx: Apply
   switch (event.type) {
     case 'message:created': {
       const { message } = event.data;
-      qc.setQueryData<MessagePages>(qk.messages(message.conversationId), (d) =>
-        upsertMessage(d, message),
-      );
+      storeMessage(qc, message);
       const list = qc.getQueryData<ConversationPages>(qk.conversations);
       if (list && !hasConversation(list, message.conversationId)) {
         void qc.invalidateQueries({ queryKey: qk.conversations });
@@ -171,9 +194,7 @@ export function applyServerEvent(qc: QueryClient, event: ServerEvent, ctx: Apply
     case 'message:updated':
     case 'message:deleted': {
       const { message } = event.data;
-      qc.setQueryData<MessagePages>(qk.messages(message.conversationId), (d) =>
-        upsertMessage(d, message),
-      );
+      storeMessage(qc, message);
       qc.setQueryData<ConversationPages>(qk.conversations, (d) => applyChangedMessage(d, message));
       return true;
     }

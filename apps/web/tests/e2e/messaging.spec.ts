@@ -42,16 +42,19 @@ test('two people chat live: send, receive, reply, typing, receipts and reconnect
   await bob.page.goto('/app/messages');
   await expect(bob.page.getByText('No conversations yet')).toBeVisible();
 
-  // Alice opens a conversation with Bob from a profile link.
+  // Alice opens a new chat with Bob from a profile link. Until she writes, nothing exists.
   await alice.page.goto(`/app/messages?with=${bob.id}`);
   await expect(alice.page.getByRole('heading', { name: 'Bob Live' })).toBeVisible();
-  await expect(alice.page.getByText('Online')).toBeVisible();
+  const before = await alice.page.request.get('/api/v1/conversations');
+  expect(((await before.json()) as { data: unknown[] }).data).toHaveLength(0);
 
-  // Alice sends; it appears on her side immediately.
+  // Alice sends; it appears on her side immediately, and she sees that Bob is there.
   const aliceBox = alice.page.getByRole('textbox', { name: 'Write a message' });
   await aliceBox.fill('Hi Bob, want to build something?');
   await alice.page.getByRole('button', { name: 'Send' }).click();
   await expect(thread(alice.page).getByText('Hi Bob, want to build something?')).toBeVisible();
+  await expect(alice.page.getByText('Online', { exact: true })).toBeVisible();
+  await expect(aliceBox).toBeFocused();
 
   // Bob's list picks the new conversation up live, with an unread count.
   const bobItem = bob.page.getByRole('button', { name: /Alice Live.*1 unread/ });
@@ -134,13 +137,13 @@ test('a stranger sends one message as a request; accepting moves it to Direct', 
   const asha = await person(browser, 'Asha Request');
   const ravi = await person(browser, 'Ravi Request');
 
-  // Asha isn't connected with Ravi: the chat opens in Requests, and one message goes out.
+  // Asha isn't connected with Ravi: one message goes out, and the chat moves to Requests.
   await asha.page.goto(`/app/messages?with=${ravi.id}`);
   await expect(asha.page.getByText(/your first message goes as a request/)).toBeVisible();
-  await expect(asha.page).toHaveURL(/tab=requests/);
   await asha.page.getByRole('textbox', { name: 'Write a message' }).fill('Hi Ravi, can I help?');
   await asha.page.getByRole('button', { name: 'Send' }).click();
   await expect(asha.page.getByText(/Message request sent/)).toBeVisible();
+  await expect(asha.page).toHaveURL(/tab=requests/);
   await expect(asha.page.getByRole('textbox', { name: 'Write a message' })).toHaveCount(0);
 
   // Ravi finds it under Requests, not Direct messages, and accepts.

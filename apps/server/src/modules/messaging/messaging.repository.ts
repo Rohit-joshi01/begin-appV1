@@ -81,6 +81,17 @@ export async function existingPeople(db: Executor, userIds: readonly string[]): 
   return rows.map((r) => r.id);
 }
 
+/** Name and picture of someone who finished onboarding. */
+export async function findPerson(db: Executor, userId: string) {
+  const [row] = await db
+    .select({ userId: user.id, name: user.name, image: user.image })
+    .from(user)
+    .innerJoin(userProfile, eq(userProfile.userId, user.id))
+    .where(eq(user.id, userId))
+    .limit(1);
+  return row;
+}
+
 export async function listMemberIds(db: Executor, conversationId: string): Promise<string[]> {
   const rows = await db
     .select({ userId: conversationMember.userId })
@@ -127,7 +138,7 @@ export async function listConversationsForUser(
     .where(
       and(
         eq(conversationMember.userId, userId),
-        opts.box === 'direct' ? eq(conversation.requestStatus, 'accepted') : inRequests(userId),
+        opts.box === 'direct' ? inDirect(userId) : inRequests(userId),
         opts.cursor
           ? or(
               lt(activityAt, opts.cursor.at),
@@ -138,6 +149,21 @@ export async function listConversationsForUser(
     )
     .orderBy(desc(activityAt), desc(conversation.id))
     .limit(opts.limit + 1);
+}
+
+/**
+ * Accepted conversations the caller should see. A direct chat nobody has written in yet shows
+ * only to the person who opened it, so opening one tells the other person nothing.
+ */
+function inDirect(userId: string) {
+  return and(
+    eq(conversation.requestStatus, 'accepted'),
+    or(
+      eq(conversation.type, 'group'),
+      isNotNull(conversation.lastMessageAt),
+      eq(conversation.createdById, userId),
+    ),
+  );
 }
 
 /**
@@ -432,7 +458,10 @@ export async function membersOf(
   return map;
 }
 
-/** Of `candidates`, the users who share at least one conversation with `userId`. */
+/**
+ * Of `candidates`, the users who share at least one conversation with `userId`. A message
+ * request with no message in it doesn't count: opening one must not show if someone is online.
+ */
 export async function sharedConversationUsers(
   db: Executor,
   userId: string,
@@ -442,7 +471,13 @@ export async function sharedConversationUsers(
   const mine = db
     .select({ id: conversationMember.conversationId })
     .from(conversationMember)
-    .where(eq(conversationMember.userId, userId));
+    .innerJoin(conversation, eq(conversation.id, conversationMember.conversationId))
+    .where(
+      and(
+        eq(conversationMember.userId, userId),
+        or(eq(conversation.requestStatus, 'accepted'), isNotNull(conversation.lastMessageAt)),
+      ),
+    );
   const rows = await db
     .selectDistinct({ userId: conversationMember.userId })
     .from(conversationMember)

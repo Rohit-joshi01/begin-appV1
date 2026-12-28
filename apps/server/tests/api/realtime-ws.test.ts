@@ -433,19 +433,19 @@ describe('delivery semantics', () => {
 
   it('pushes REST changes (new conversations, read receipts) to connected clients', async () => {
     const dave = await createPerson(h, 'Dave');
-    // Connected, so this is an ordinary conversation, announced to both at once (a message
-    // request is announced to its recipient only with its first message).
+    // The empty chat is announced only to the person who opened it; the other one hears of it
+    // with its first message.
     await connectPeople(h, carol, dave);
     const d = await client(dave);
     const c = await client(carol);
     const created = await api('/api/v1/conversations/direct', carol, { userId: dave.id });
     expect(created.status).toBe(201);
     const id = created.body.data.id;
-    expect((await d.next('conversation:updated')).data).toEqual({
+    expect((await c.next('conversation:updated')).data).toEqual({
       conversationId: id,
       reason: 'created',
     });
-    expect((await c.next('conversation:updated')).data.conversationId).toBe(id);
+    await d.none('conversation:updated');
 
     c.send({
       type: 'message:send',

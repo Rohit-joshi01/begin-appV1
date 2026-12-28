@@ -5,6 +5,7 @@ import type {
   UpdateWorkspaceInput,
 } from '@begin/validators';
 import { requireWorkspaceAccess } from '../../lib/access';
+import { duplicateSince } from '../../lib/duplicates';
 import { conflict, getConstraintViolation, notFound, withUniqueConflict } from '../../lib/errors';
 import { buildPageMeta, type Page } from '../../lib/pagination';
 import { randomSuffix, slugify } from '../../lib/slug';
@@ -12,8 +13,12 @@ import * as repo from './workspaces.repository';
 import type { WorkspaceWithRole } from './workspaces.types';
 
 const SLUG_TAKEN = 'A workspace with this slug already exists';
+const JUST_CREATED = 'You already started a venture with this name a moment ago.';
 
-/** Creates the workspace and makes the creator its owner, atomically. */
+/**
+ * Creates the workspace and makes the creator its owner, atomically. The same request sent
+ * twice creates one: write transactions run one after the other, so the second sees the first.
+ */
 export async function createWorkspace(
   db: Database,
   userId: string,
@@ -24,17 +29,22 @@ export async function createWorkspace(
     slug: input.slug ?? slugify(input.name),
     description: input.description ?? null,
   };
+  const insert = (data: typeof base) =>
+    db.transaction(async (tx) => {
+      if (await repo.createdSince(tx, userId, data.name, duplicateSince())) {
+        throw conflict(JUST_CREATED);
+      }
+      return repo.insertWithOwner(tx, data, userId);
+    });
   try {
-    const row = await db.transaction((tx) => repo.insertWithOwner(tx, base, userId));
+    const row = await insert(base);
     return { ...row, role: 'owner' };
   } catch (error) {
     if (getConstraintViolation(error) !== 'unique') throw error;
     // An explicit slug is the caller's choice; a derived one is made unique automatically.
     if (input.slug) throw conflict(SLUG_TAKEN);
     const retry = { ...base, slug: `${base.slug.slice(0, 41)}-${randomSuffix()}` };
-    const row = await withUniqueConflict(SLUG_TAKEN, () =>
-      db.transaction((tx) => repo.insertWithOwner(tx, retry, userId)),
-    );
+    const row = await withUniqueConflict(SLUG_TAKEN, () => insert(retry));
     return { ...row, role: 'owner' };
   }
 }
