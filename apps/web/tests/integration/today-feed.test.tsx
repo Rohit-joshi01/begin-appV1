@@ -158,4 +158,12 @@ describe('Today timeline', () => {
     expect(router.state.location.pathname).toBe('/app/ventures');
     expect(new URLSearchParams(router.state.location.search).get('tab')).toBeNull();
   });
+
+  it('shows no Say hello on asks you posted yourself', async () => {
+    await today(meera);
+    await feed().findAllByText(/Call number 20/);
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Asks' }));
+    expect(await feed().findAllByRole('article')).not.toHaveLength(0);
+    expect(feed().queryByRole('link', { name: 'Say hello' })).not.toBeInTheDocument();
+  });
 });
