@@ -1,8 +1,9 @@
-import { Heart, MessageSquare, Pin } from 'lucide-react';
+import { Heart, Pin } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Chip } from '../ui/Chip';
 import { Monogram } from './Monogram';
+import { useOpenOnClick } from './useOpenOnClick';
 import styles from './ActivityCard.module.css';
 
 export interface ActivityCardProps {
@@ -23,10 +24,15 @@ export interface ActivityCardProps {
   action?: ReactNode;
 }
 
-/** A feed item: venture identity, activity type, body, tags and Relate / See venture / Save. */
+/**
+ * A feed item: venture identity, activity type, body, tags and Relate / Save. Clicking the
+ * card opens the venture.
+ */
 export function ActivityCard(p: ActivityCardProps) {
+  const open = useOpenOnClick(p.ventureHref);
   return (
-    <article className={styles.card}>
+    // Pointer shortcut only: the venture name link is the keyboard and screen reader route.
+    <article className={styles.card} onClick={open}>
       <header className={styles.head}>
         <Monogram name={p.ventureName} />
         <div className={styles.who}>
@@ -65,10 +71,6 @@ export function ActivityCard(p: ActivityCardProps) {
           <Heart aria-hidden="true" fill={p.related ? 'currentColor' : 'none'} />
           Relate
         </button>
-        <Link to={p.ventureHref} className={styles.action}>
-          <MessageSquare aria-hidden="true" />
-          See venture
-        </Link>
         <button type="button" className={styles.action} aria-pressed={p.saved} onClick={p.onSave}>
           <Pin aria-hidden="true" fill={p.saved ? 'currentColor' : 'none'} />
           {p.saved ? 'Saved' : 'Save'}
