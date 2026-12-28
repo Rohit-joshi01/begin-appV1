@@ -14,18 +14,21 @@ const MAX_SEARCH_WORDS = 10;
 /** Results less than half as good as the best one are left out. */
 const CUTOFF = 0.5;
 
+/** The words of a text as they are written. `+` and `#` stay, for "c++" and "c#". */
+export function splitWords(text: string): string[] {
+  return text.split(/[^\p{L}\p{M}\p{N}+#]+/u).filter(Boolean);
+}
+
 /**
  * Lower-case words without accents. Other marks stay: in Hindi, for one, they are the vowels.
- * `+` and `#` stay too, for "c++" and "c#".
  */
-function wordsOf(text: string): string[] {
-  return text
+export function wordsOf(text: string): string[] {
+  const plain = text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .normalize('NFC')
-    .toLowerCase()
-    .split(/[^\p{L}\p{M}\p{N}+#]+/u)
-    .filter(Boolean);
+    .toLowerCase();
+  return splitWords(plain);
 }
 
 /**
@@ -62,8 +65,11 @@ function sharedStart(a: string, b: string): number {
   return i;
 }
 
-/** How well a word in a text answers a searched word: 1 is the same word, 0 is no match. */
-function similarity(wanted: string, word: string): number {
+/**
+ * How well a word in a text answers a searched word: 1 is the same word, 0 is no match. With
+ * `typing`, `wanted` is still being typed, so a typo in its beginning counts from 4 letters.
+ */
+export function similarity(wanted: string, word: string, typing = false): number {
   if (word === wanted) return 1;
   // The beginning of a word: "fig" for "figma". The more of it, the better.
   if (word.startsWith(wanted)) return 0.6 + 0.35 * (wanted.length / word.length);
@@ -78,7 +84,8 @@ function similarity(wanted: string, word: string): number {
   if (allowed === 0 || word.length < wanted.length - allowed) return 0;
   const typos = typosBetween(wanted, word.slice(0, wanted.length + allowed + 1));
   if (typos.whole <= allowed) return typos.whole === 1 ? 0.55 : 0.4;
-  if (wanted.length >= 5 && typos.start <= allowed) return typos.start === 1 ? 0.5 : 0.35;
+  if ((typing || wanted.length >= 5) && typos.start <= allowed)
+    return typos.start === 1 ? 0.5 : 0.35;
   return 0;
 }
 

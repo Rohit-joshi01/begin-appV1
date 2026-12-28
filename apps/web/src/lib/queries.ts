@@ -4,6 +4,7 @@ import { fetchMe, fetchMyProfile } from '~/features/profile/api';
 import { fetchPeople, fetchPerson } from '~/features/people/api';
 import { fetchNotifications } from '~/features/requests/api';
 import { fetchSaved } from '~/features/saved/api';
+import { fetchSearchTerms } from '~/features/search/api';
 import { fetchVentures } from '~/features/ventures/api';
 import {
   fetchPublicVenture,
@@ -27,6 +28,8 @@ export const queries = {
     queryOptions({ queryKey: qk.person(userId), queryFn: () => fetchPerson(api, userId) }),
   ventures: (api: ApiClient) =>
     queryOptions({ queryKey: qk.ventures, queryFn: () => fetchVentures(api) }),
+  searchTerms: (api: ApiClient) =>
+    queryOptions({ queryKey: qk.searchTerms, queryFn: () => fetchSearchTerms(api) }),
   publicVentures: (api: ApiClient, q = '') =>
     infiniteQueryOptions({
       queryKey: qk.publicVentures(q),

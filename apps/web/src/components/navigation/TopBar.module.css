@@ -29,8 +29,13 @@
   align-items: center;
 }
 
+.field {
+  flex: 1;
+}
+
 .searchIcon {
   position: absolute;
+  z-index: 1;
   left: 14px;
   width: 16px;
   height: 16px;

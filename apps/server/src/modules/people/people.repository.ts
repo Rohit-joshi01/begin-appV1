@@ -11,7 +11,7 @@ type TagFilters = Pick<PeopleFilters, 'skills' | 'interests'>;
  * Public profiles `viewerId` may see. Each requested skill/interest must be present (AND
  * semantics), so adding filters narrows the result.
  */
-function visibleTo(db: Executor, viewerId: string, filters: TagFilters): SQL | undefined {
+export function visibleTo(db: Executor, viewerId: string, filters: TagFilters): SQL | undefined {
   const conditions: (SQL | undefined)[] = [
     eq(userProfile.isPublic, true),
     // Blocked people (either way) do not appear to each other.

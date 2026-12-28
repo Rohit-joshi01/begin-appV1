@@ -1,6 +1,8 @@
 import { Search } from 'lucide-react';
 import { Form, Link, useSearchParams } from 'react-router';
+import { useSuggestions } from '~/features/search/useSuggestions';
 import { PersonAvatar } from '../shared/PersonAvatar';
+import { SuggestInput } from '../ui/SuggestInput';
 import { useUi } from '~/stores/StoresProvider';
 import styles from './TopBar.module.css';
 
@@ -9,6 +11,7 @@ export function TopBar({ user }: { user: { id: string; name: string } }) {
   const [params] = useSearchParams();
   const mobileOpen = useUi((s) => s.mobileSearchOpen);
   const setMobileOpen = useUi((s) => s.setMobileSearchOpen);
+  const { start, suggest } = useSuggestions('everything');
   return (
     <header className={styles.bar}>
       <a href="#main" className="skip-link">
@@ -28,15 +31,16 @@ export function TopBar({ user }: { user: { id: string; name: string } }) {
         <label htmlFor="global-search" className="visually-hidden">
           Search people, ventures and asks
         </label>
-        <input
+        <SuggestInput
           id="global-search"
           name="q"
-          type="search"
+          suggest={suggest}
+          onFocus={start}
+          wrapClassName={styles.field}
           defaultValue={params.get('q') ?? ''}
           placeholder="Search people, ventures and asks"
           className={styles.input}
           maxLength={100}
-          autoComplete="off"
           onBlur={() => {
             setMobileOpen(false);
           }}

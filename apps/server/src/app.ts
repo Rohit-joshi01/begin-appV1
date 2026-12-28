@@ -25,6 +25,7 @@ import { placesRouter } from './modules/places';
 import { safetyRouter } from './modules/safety';
 import { likesRouter } from './modules/likes';
 import { savedRouter } from './modules/saved';
+import { searchRouter } from './modules/search';
 import { venturesRouter } from './modules/ventures';
 import { workspacesRouter } from './modules/workspaces';
 import type { RealtimeFactory } from './realtime/types';
@@ -78,6 +79,7 @@ export function createApp(options: CreateAppOptions = {}) {
     'blocks',
     'reports',
     'ventures',
+    'search',
   ]) {
     // `/group/*` also matches `/group` itself in Hono, so one registration covers both.
     app.use(`${API_PREFIX}/${group}/*`, userRateLimit);
@@ -104,7 +106,8 @@ export function createApp(options: CreateAppOptions = {}) {
     .route(API_PREFIX, safetyRouter)
     .route(API_PREFIX, venturesRouter)
     .route(API_PREFIX, savedRouter)
-    .route(API_PREFIX, likesRouter);
+    .route(API_PREFIX, likesRouter)
+    .route(API_PREFIX, searchRouter);
 
   app.doc31(`${API_PREFIX}/openapi.json`, {
     openapi: '3.1.0',

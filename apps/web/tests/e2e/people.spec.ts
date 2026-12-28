@@ -36,6 +36,29 @@ test.describe('dashboard and people', () => {
     await expect(page.getByRole('button', { name: /^Saved?$/ })).toHaveCount(0);
   });
 
+  test('the search bar suggests a word at a time @mobile', async ({ page, isMobile }) => {
+    await logIn(page, 'meera@sample.test');
+    await page.goto('/app');
+    if (isMobile) await page.getByRole('button', { name: 'Search', exact: true }).click();
+    const bar = page.getByRole('combobox', { name: /Search people/ });
+    const option = (name: string) => page.getByRole('option', { name, exact: true });
+    await bar.pressSequentially('pat');
+    await option('Patel').click();
+    await expect(bar).toHaveValue('Patel ');
+    await expect(bar).toBeFocused();
+    await bar.pressSequentially('figm');
+    await expect(option('Patel figma')).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(bar).toHaveValue('Patel figma ');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/app\/search\?q=Patel\+figma/);
+    await expect(page.getByRole('region', { name: /People/ }).getByRole('button')).toContainText([
+      'Dev Patel',
+    ]);
+    await expect(page.getByRole('option')).toHaveCount(0);
+  });
+
   test('changing the sentence re-ranks people', async ({ page }) => {
     await logIn(page, 'meera@sample.test');
     await page.goto('/app/people');

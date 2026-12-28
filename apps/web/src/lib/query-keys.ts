@@ -11,6 +11,8 @@ export const qk = {
   publicVenture: (id: string) => ['public-ventures', 'one', id] as const,
   /** Under the same prefix, so publishing or unpublishing a venture refreshes the timeline too. */
   ventureFeed: ['public-ventures', 'feed'] as const,
+  /** Words to suggest while typing a search. */
+  searchTerms: ['search-terms'] as const,
   notifications: ['notifications'] as const,
   /** Posts saved to your account (Settings, Saved). */
   saved: ['saved'] as const,

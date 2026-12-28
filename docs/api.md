@@ -117,6 +117,17 @@ Paths below are relative to `/api/v1`. The table is generated from the OpenAPI d
 | GET    | `/people`          | Browse and search public profiles |
 | GET    | `/people/{userId}` | Get a person's public profile     |
 
+### Search
+
+| Method | Path            | Description                                   |
+| ------ | --------------- | --------------------------------------------- |
+| GET    | `/search/terms` | Terms to suggest while someone types a search |
+
+Names, skills, interests and fields of study of the people the caller can find, and names and topics
+of public ventures, most common first (at most 2000 of each). The web app loads them once, when a
+search field gets the focus, and completes words in the browser
+(`apps/web/src/features/search/suggest.ts`).
+
 ### Discovery, places, connections and safety
 
 | Method | Path                                  | Description                                                  |
