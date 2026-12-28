@@ -28,6 +28,9 @@ test.describe('dashboard and people', () => {
     await expect(panel).toBeVisible();
     await expect(panel.getByText('Motion and brand.')).toBeVisible();
     await expect(panel.getByText('figma')).toBeVisible();
+    await expect(panel.getByRole('button', { name: /Say hello/ })).toBeVisible();
+    // Only posts can be saved, not people.
+    await expect(page.getByRole('button', { name: /^Saved?$/ })).toHaveCount(0);
   });
 
   test('changing the sentence re-ranks people', async ({ page }) => {

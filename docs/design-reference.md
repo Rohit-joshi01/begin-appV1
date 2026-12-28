@@ -341,3 +341,4 @@ The recording shows desktop only. Assumptions, following the same visual identit
   (list cards, detail cards, dialogs, chips).
 - "Relate" and "Save" have no visible result in the recording. Here Relate became "Like" (a heart
   that fills coral and notifies the post's creator) and Save keeps the post in Settings → Saved.
+  People cannot be saved, so their card and side panel have no Save button.

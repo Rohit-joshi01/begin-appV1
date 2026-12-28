@@ -11,7 +11,7 @@ import { firstName } from '~/lib/character';
 import { academicLine, parseHeadline } from '~/lib/profile-format';
 import { useSessionUser } from '~/hooks/useSessionUser';
 import { queries } from '~/lib/queries';
-import { useLocal, usePeopleState, useUi } from '~/stores/StoresProvider';
+import { usePeopleState, useUi } from '~/stores/StoresProvider';
 import { helloNote, inTheirWords, rankPeople, whyYouTwo } from './api';
 import { SafetyActions } from './SafetyActions';
 import styles from './PersonPanel.module.css';
@@ -32,11 +32,8 @@ export function PersonPanel() {
   const userId = useUi((s) => s.personPanelId);
   const close = useUi((s) => s.closePerson);
   const openSayHello = useUi((s) => s.openSayHello);
-  const toast = useUi((s) => s.toast);
   const need = usePeopleState((s) => s.need);
   const hours = usePeopleState((s) => s.hours);
-  const saved = useLocal((s) => (userId ? Boolean(s.saved[`person:${userId}`]) : false));
-  const toggleSaved = useLocal((s) => s.toggleSaved);
   const person = useQuery({ ...queries.person(api, userId ?? ''), enabled: Boolean(userId) });
   const navigate = useNavigate();
   const me = useSessionUser();
@@ -83,20 +80,6 @@ export function PersonPanel() {
       footer={
         p && (
           <>
-            <Button
-              variant="secondary"
-              size="lg"
-              aria-pressed={saved}
-              onClick={() => {
-                const on = toggleSaved(`person:${userId}`);
-                toast(
-                  on ? `Saved ${firstName(name)} on this device` : 'Removed from saved',
-                  'info',
-                );
-              }}
-            >
-              {saved ? 'Saved' : 'Save'}
-            </Button>
             <Button
               variant="secondary"
               size="lg"

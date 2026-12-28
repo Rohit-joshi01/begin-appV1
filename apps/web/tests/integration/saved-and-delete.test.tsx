@@ -140,7 +140,7 @@ describe('Saved posts', () => {
     await waitFor(async () => {
       expect((await fetchSaved(solo.api)).map((s) => s.targetId)).toEqual([askId]);
     });
-    // Moved (or no longer there) posts leave the browser; saved people stay.
+    // Moved (or no longer there) posts leave the browser; other keys are left alone.
     await waitFor(() => {
       const stored = JSON.parse(localStorage.getItem('begin-local') ?? '{}') as {
         state: { saved: Record<string, true> };

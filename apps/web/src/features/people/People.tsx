@@ -15,7 +15,7 @@ import { cx } from '~/lib/cx';
 import { parseBio } from '~/lib/profile-format';
 import { queries } from '~/lib/queries';
 import { BUILDINGS, HOUR_OPTIONS, NEEDS, type BuildingKey, type NeedKey } from '~/stores/people';
-import { useLocal, usePeopleState, useUi } from '~/stores/StoresProvider';
+import { usePeopleState, useUi } from '~/stores/StoresProvider';
 import { qk } from '~/lib/query-keys';
 import type { DiscoveredPerson } from '~/types/api';
 import { isOpen } from '../ventures/api';
@@ -121,8 +121,6 @@ export function People() {
   const openPerson = useUi((s) => s.openPerson);
   const openSayHello = useUi((s) => s.openSayHello);
   const toast = useUi((s) => s.toast);
-  const saved = useLocal((s) => s.saved);
-  const toggleSaved = useLocal((s) => s.toggleSaved);
   const [locating, setLocating] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
@@ -181,11 +179,6 @@ export function People() {
       name: p.name,
       note: helloNote(p.name, need, hours, venture?.name ?? null),
     });
-  }
-
-  function save(p: Person) {
-    const on = toggleSaved(`person:${p.userId}`);
-    toast(on ? `${p.name} saved on this device.` : `${p.name} removed from saved.`, 'info');
   }
 
   async function accept(p: Person) {
@@ -484,7 +477,6 @@ export function People() {
                     key={m.person.userId}
                     match={m}
                     oneLiner={parseBio(fiveProfiles[i]?.data?.bio).about.split('\n')[0] || null}
-                    saved={Boolean(saved[`person:${m.person.userId}`])}
                     place={found ? placeLine(found) : null}
                     {...(found ? { why: reasonsLine(found) } : {})}
                     {...(primaryFor(m.person) ? { primary: primaryFor(m.person) } : {})}
@@ -493,9 +485,6 @@ export function People() {
                     }}
                     onHello={() => {
                       hello(m.person);
-                    }}
-                    onSave={() => {
-                      save(m.person);
                     }}
                   />
                 );

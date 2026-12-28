@@ -25,42 +25,29 @@ export const DEFAULT_EXTRAS: ProfileExtras = {
 
 export interface LocalState {
   /**
-   * Saved people, keyed `person:<id>`. Posts used to be saved here too (`ask:`, `venture:`,
-   * `post:` keys); they now live on the account and old ones are moved there once.
+   * Posts saved in this browser (`ask:`, `venture:`, `post:` keys) before saves moved to the
+   * account; they are moved there once. Nothing new is added.
    */
   saved: Record<string, true>;
   extras: Record<string, ProfileExtras>;
-  toggleSaved: (key: string) => boolean;
   /** Drops saves once they have moved to the account (see features/saved). */
   forgetSaved: (keys: readonly string[]) => void;
   setExtras: (userId: string, patch: Partial<ProfileExtras>) => void;
 }
 
-function toggle(map: Record<string, true>, key: string): [Record<string, true>, boolean] {
-  if (map[key]) {
-    return [Object.fromEntries(Object.entries(map).filter(([k]) => k !== key)), false];
-  }
-  return [{ ...map, [key]: true }, true];
-}
-
 /**
- * Per-browser state: saved people and profile extras. The API has no endpoints for these yet
- * (docs/frontend-integration.md), so they are labelled "saved on this device". Post saves and
- * likes are on the account (features/saved, features/likes).
+ * Per-browser state: profile extras, which the API has no fields for yet
+ * (docs/frontend-integration.md). Saves and likes are on the account (features/saved,
+ * features/likes).
  * `skipHydration` keeps the first client render identical to the server render; the provider
  * rehydrates from localStorage after mount.
  */
 export function createLocalStore() {
   return createStore<LocalState>()(
     persist(
-      (set, get) => ({
+      (set) => ({
         saved: {},
         extras: {},
-        toggleSaved: (key) => {
-          const [saved, on] = toggle(get().saved, key);
-          set({ saved });
-          return on;
-        },
         forgetSaved: (keys) =>
           set((s) => ({
             saved: Object.fromEntries(Object.entries(s.saved).filter(([k]) => !keys.includes(k))),

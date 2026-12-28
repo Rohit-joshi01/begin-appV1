@@ -114,8 +114,7 @@ Onboarding's "Finish my page" needs a name, college, year, branch, bio and at le
 
 ## Kept on this device only
 
-`stores/local.ts` (localStorage, labelled "saved on this device" in the UI): saved people,
-year/branch while hidden from the headline, Allow intro requests, the
+`stores/local.ts` (localStorage, labelled "saved on this device" in the UI): year/branch while hidden from the headline, Allow intro requests, the
 onboarding start choice, and the desktop-alerts preference. Saved posts (ventures and asks) are
 on the account (`/saved`); posts saved in a browser before that are moved to the account the next
 time Today opens (`features/saved/useSaved.ts`). Likes (the heart, which replaced the device-only
