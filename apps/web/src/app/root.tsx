@@ -8,6 +8,8 @@ import {
   useRouteLoaderData,
 } from 'react-router';
 import { Toaster } from '~/components/shared/Toaster';
+import { usePageViews } from '~/hooks/usePageViews';
+import { GA_INLINE_SCRIPT, GA_SCRIPT_SRC } from '~/lib/analytics';
 import { StoresProvider } from '~/stores/StoresProvider';
 import '~/styles/global.css';
 import type { Route } from './+types/root';
@@ -49,6 +51,7 @@ export function meta(): Route.MetaDescriptors {
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  usePageViews();
   return (
     <html lang="en">
       <head>
@@ -56,6 +59,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
+        <script async src={GA_SCRIPT_SRC} />
+        <script dangerouslySetInnerHTML={{ __html: GA_INLINE_SCRIPT }} />
       </head>
       <body>
         {children}
