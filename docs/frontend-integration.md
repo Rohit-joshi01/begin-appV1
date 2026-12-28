@@ -66,6 +66,9 @@ All `/…` paths above are under `/api/v1` unless they start with `/api/auth`.
   milestones; the current stage is the first one not completed.
 - **Open call / ask** = a task on the venture's project in status `todo`, `in_progress` or
   `in_review`. "I can help" assigns the caller; clicking "You are helping" unassigns them.
+  "I can help", "See the venture" and "Talk about it" show only on asks someone else posted, and
+  only to people who chose "I want to join a team" (`cameToJoin` in `features/today/meet.ts`).
+  Someone already helping keeps "You are helping" so they can undo it.
 - **Message requests** = Messages → Requests (`/app/messages?tab=requests`). Clicking a person's
   name on a feed post, or any "Message …" link, goes to `/app/messages?with=<userId>`: it opens
   in Direct messages for connections and teammates, otherwise in Requests, where the first

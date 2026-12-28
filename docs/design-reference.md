@@ -235,7 +235,7 @@ campus / 13 people to meet" + an overlapping row of avatar heads (coral rings). 
   soft / "Update" grey) and a date; the body; tags (the stage chip is black, then skills, then
   hours); actions Relate (heart), See venture (speech icon), Save (pin) and a pop "Say hello".
 - **Discovery:** "Meet someone" rows (avatar, name, academic line, coral bullet "Can help with
-  X", outline Hello pop button); "Open calls near you" (title + "Venture, N h a week").
+  X", outline Hello pop button).
 
 ### People (`/app/people`)
 
@@ -266,7 +266,8 @@ campus / 13 people to meet" + an overlapping row of avatar heads (coral rings). 
 ask". Left list cards (avatar, title, venture, "8 hours a week"); the selected one has a 2 px
 ink border. Right detail card: character, title, venture name, description; Skills needed
 (chips); How far the venture is (stage progress + "Step 1 of 4"); Time each week; Kind of role;
-What you get; actions "I can help" (black) + "See the venture". Once
+What you get; actions "I can help" (black) + "See the venture" + "Talk about it", only on other
+people's asks and only for people who came to join a team. Once
 taken the button reads "You are helping"; clicking it again undoes it.
 
 ### Ventures (`/app/ventures`, `/app/ventures/new`)

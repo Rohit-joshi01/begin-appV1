@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { meetMode, venturesToJoin } from '~/features/today/meet';
+import { cameToJoin, meetMode, venturesToJoin } from '~/features/today/meet';
 import type { PublicVenture } from '~/features/ventures/public-ventures';
 
 const venture = (id: string, over: Partial<PublicVenture> = {}): PublicVenture => ({
@@ -21,6 +21,13 @@ describe("Today's Meet someone column", () => {
     expect(meetMode(null, 'Open to join')).toBe('ventures');
     expect(meetMode(null, 'Looking for co-founder')).toBe('people');
     expect(meetMode(null, null)).toBe('people');
+  });
+
+  it('knows who came to join a team', () => {
+    expect(cameToJoin('join', null)).toBe(true);
+    expect(cameToJoin('idea', 'Open to join')).toBe(false);
+    expect(cameToJoin(null, 'Open to join')).toBe(true);
+    expect(cameToJoin(null, null)).toBe(false);
   });
 
   it('suggests other teams asking for help first, then ventures on your topics', () => {

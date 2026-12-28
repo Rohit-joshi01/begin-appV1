@@ -6,16 +6,25 @@ import type { PublicVenture } from '../ventures/public-ventures';
 export type MeetMode = 'people' | 'ventures';
 
 /**
+ * Whether someone came to Begin to join a team. The onboarding choice is kept on the device, so
+ * on another device "Open to join" on their page stands in for it.
+ */
+export function cameToJoin(
+  start: ProfileExtras['start'],
+  availability: Availability | null,
+): boolean {
+  return start ? start === 'join' : availability === 'Open to join';
+}
+
+/**
  * Someone who came to join a team is shown ventures they could join; someone with an idea is
- * shown people to build it with. The onboarding choice is kept on the device, so on another
- * device "Open to join" on their page stands in for it.
+ * shown people to build it with.
  */
 export function meetMode(
   start: ProfileExtras['start'],
   availability: Availability | null,
 ): MeetMode {
-  if (start) return start === 'join' ? 'ventures' : 'people';
-  return availability === 'Open to join' ? 'ventures' : 'people';
+  return cameToJoin(start, availability) ? 'ventures' : 'people';
 }
 
 /**

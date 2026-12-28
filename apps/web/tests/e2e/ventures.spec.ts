@@ -8,7 +8,11 @@ test.describe('ventures, open calls and requests', () => {
     await signUpWithPage(owner, 'Kabir Shah');
     const helperCtx = await browser.newContext();
     const helper = await helperCtx.newPage();
-    const helperEmail = await signUpWithPage(helper, 'Tara Bose', { skills: ['figma'] });
+    const helperEmail = await signUpWithPage(helper, 'Tara Bose', {
+      skills: ['figma'],
+      // Came to join a team, so asks can be answered.
+      headline: 'CSE · 2nd year · Open to join',
+    });
 
     // Create the venture through the form.
     await owner.goto('/app/ventures/new');
@@ -28,6 +32,12 @@ test.describe('ventures, open calls and requests', () => {
     await dialog.getByRole('button', { name: 'Post the ask' }).click();
     await expect(owner).toHaveURL(/\/app\/open-calls/);
     await expect(owner.getByRole('heading', { name: 'Design the booking screen' })).toBeVisible();
+
+    // It is the owner's own ask: there is nothing to answer.
+    await expect(owner.getByRole('button', { name: 'Close this ask' })).toBeVisible();
+    await expect(owner.getByRole('button', { name: 'I can help' })).toHaveCount(0);
+    await expect(owner.getByRole('link', { name: 'See the venture' })).toHaveCount(0);
+    await expect(owner.getByRole('link', { name: 'Talk about it' })).toHaveCount(0);
 
     await owner.goto('/app/ventures');
 
