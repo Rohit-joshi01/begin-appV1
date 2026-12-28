@@ -283,10 +283,12 @@ function RequestAnswer({
   const qc = useQueryClient();
   const answer = useMutation({
     mutationFn: (verb: 'accept' | 'decline') => answerRequest(api, conversation.id, verb),
-    onSuccess: async (answered) => {
+    onSuccess: (answered) => {
+      // Move the chat at once (the answered conversation is in the cache), then refresh the
+      // Direct and Requests lists behind it instead of making the person wait for both.
       qc.setQueryData(qk.conversation(answered.id), answered);
-      await qc.invalidateQueries({ queryKey: qk.conversations });
       onAnswered?.(answered);
+      void qc.invalidateQueries({ queryKey: qk.conversations });
     },
   });
   return (
