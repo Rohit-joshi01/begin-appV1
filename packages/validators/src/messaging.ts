@@ -8,7 +8,13 @@
  */
 import { z } from 'zod';
 import { idSchema, searchQuerySchema } from './common';
-import { CONVERSATION_ROLES, CONVERSATION_TYPES, MESSAGE_TYPES } from './enums';
+import {
+  CONVERSATION_BOXES,
+  CONVERSATION_REQUEST_STATUSES,
+  CONVERSATION_ROLES,
+  CONVERSATION_TYPES,
+  MESSAGE_TYPES,
+} from './enums';
 
 // ---------------------------------------------------------------------------------------
 // Limits
@@ -117,6 +123,8 @@ export const addConversationMembersSchema = z.object({
 export type AddConversationMembersInput = z.infer<typeof addConversationMembersSchema>;
 
 export const listConversationsQuerySchema = z.object({
+  /** `direct`: accepted conversations (the default). `requests`: message requests. */
+  box: z.enum(CONVERSATION_BOXES).default('direct'),
   cursor: cursorSchema.optional(),
   limit: cursorLimitSchema,
 });
@@ -186,6 +194,14 @@ export const conversationViewSchema = z.object({
   /** The caller's own membership state. */
   lastReadAt: z.string().nullable(),
   mutedAt: z.string().nullable(),
+  /**
+   * Message request state. `requestedById` is who sent the request (null once accepted, or
+   * before its first message). A declined request still reads `pending` to its sender.
+   */
+  request: z.object({
+    status: z.enum(CONVERSATION_REQUEST_STATUSES),
+    requestedById: z.string().nullable(),
+  }),
 });
 export type ConversationView = z.infer<typeof conversationViewSchema>;
 
@@ -256,6 +272,8 @@ export const CONVERSATION_UPDATE_REASONS = [
   'members_added',
   'member_removed',
   'removed',
+  'request_accepted',
+  'request_declined',
 ] as const;
 export type ConversationUpdateReason = (typeof CONVERSATION_UPDATE_REASONS)[number];
 

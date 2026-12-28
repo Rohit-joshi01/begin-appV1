@@ -8,9 +8,17 @@
  *   unique index guarantees one direct conversation per pair, even under concurrent creates.
  * - `(senderId, clientMessageId)` is unique, so a retried send never creates a duplicate.
  * - Deleting a message is a soft delete: `deletedAt` is set and `content` is cleared.
+ * - A direct conversation between strangers is a message request (`requestStatus` pending)
+ *   until the recipient accepts; `requestedById` is who sent it. Defaults keep every older
+ *   conversation accepted.
  */
 import { index, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import { CONVERSATION_ROLES, CONVERSATION_TYPES, MESSAGE_TYPES } from '@begin/validators/enums';
+import {
+  CONVERSATION_REQUEST_STATUSES,
+  CONVERSATION_ROLES,
+  CONVERSATION_TYPES,
+  MESSAGE_TYPES,
+} from '@begin/validators/enums';
 import { createdAt, id, timestamp, updatedAt } from './_shared';
 import { user } from './auth';
 
@@ -24,6 +32,10 @@ export const conversation = sqliteTable(
     directKey: text('direct_key'),
     createdById: text('created_by_id').references(() => user.id, { onDelete: 'set null' }),
     lastMessageAt: timestamp('last_message_at'),
+    requestStatus: text('request_status', { enum: CONVERSATION_REQUEST_STATUSES })
+      .notNull()
+      .default('accepted'),
+    requestedById: text('requested_by_id').references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
