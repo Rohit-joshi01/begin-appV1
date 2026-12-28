@@ -37,6 +37,7 @@ describe('own profile', () => {
       name: 'Alice',
       headline: 'Founder',
       isPublic: true,
+      banner: 'coral',
       socialLinks: [],
       skills: [],
       interests: [],
@@ -59,6 +60,24 @@ describe('own profile', () => {
     });
     expect(status).toBe(200);
     expect(body.data).toMatchObject({ bio: 'Building things', headline: null });
+  });
+
+  it('changes the banner to a preset, shows it to others, and rejects anything else', async () => {
+    const patch = (body: unknown) =>
+      h.json('/api/v1/profiles/me', { method: 'PATCH', cookie: alice.cookie, body });
+    const changed = await patch({ banner: 'lagoon' });
+    expect(changed.status).toBe(200);
+    expect(changed.body.data.banner).toBe('lagoon');
+    const asBob = await h.json('/api/v1/profiles/alice_builds', { cookie: bob.cookie });
+    expect(asBob.body.data.banner).toBe('lagoon');
+
+    // Only the preset names: no other colours, no image URLs, no clearing it.
+    for (const banner of ['neon', 'Coral', 'https://example.com/me.png', '#ff0000', null, '']) {
+      expect((await patch({ banner })).status).toBe(400);
+    }
+    expect((await h.json('/api/v1/profiles/me', { cookie: alice.cookie })).body.data.banner).toBe(
+      'lagoon',
+    );
   });
 
   it('returns 404 when updating a profile that does not exist', async () => {

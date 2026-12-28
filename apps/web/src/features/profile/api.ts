@@ -1,5 +1,6 @@
 import type { ApiClient } from '~/lib/api';
 import { ApiError, unwrap } from '~/lib/api-error';
+import { bannerOrDefault, DEFAULT_PROFILE_BANNER, type ProfileBanner } from '~/lib/banners';
 import {
   composeBio,
   composeHeadline,
@@ -40,6 +41,8 @@ export interface ProfileDraft {
   hideYear: boolean;
   hideBranch: boolean;
   isPublic: boolean;
+  /** The preset gradient behind the character on their page. */
+  banner: ProfileBanner;
 }
 
 export const EMPTY_DRAFT: ProfileDraft = {
@@ -58,6 +61,7 @@ export const EMPTY_DRAFT: ProfileDraft = {
   hideYear: false,
   hideBranch: false,
   isPublic: true,
+  banner: DEFAULT_PROFILE_BANNER,
 };
 
 type LinkKey = keyof ProfileDraft['links'];
@@ -95,6 +99,7 @@ export function draftFromProfile(
     hideYear: local.hideYear,
     hideBranch: local.hideBranch,
     isPublic: profile.isPublic,
+    banner: bannerOrDefault(profile.banner),
   };
 }
 
@@ -144,6 +149,7 @@ function profileFields(d: ProfileDraft) {
     bio: composeBio(d.about, d.lookingFor),
     location: d.college.trim() || null,
     isPublic: d.isPublic,
+    banner: d.banner,
   };
 }
 

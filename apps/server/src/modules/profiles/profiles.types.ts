@@ -1,4 +1,4 @@
-import type { SocialPlatform } from '@begin/validators';
+import type { ProfileBanner, SocialPlatform } from '@begin/validators';
 
 export interface ProfileTag {
   id: string;
@@ -16,6 +16,7 @@ export interface ProfileView {
   isPublic: boolean;
   /** False when they turned intro requests off. */
   allowsIntros: boolean;
+  banner: ProfileBanner;
   createdAt: Date;
   updatedAt: Date;
   socialLinks: { id: string; platform: SocialPlatform; url: string }[];

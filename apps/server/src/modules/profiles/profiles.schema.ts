@@ -1,6 +1,7 @@
 import { z } from '@hono/zod-openapi';
 import {
   createProfileSchema,
+  PROFILE_BANNERS,
   SOCIAL_PLATFORMS,
   socialLinkSchema,
   tagSchema,
@@ -26,6 +27,7 @@ export const ProfileSchema = z
     location: z.string().nullable(),
     isPublic: z.boolean(),
     allowsIntros: z.boolean(),
+    banner: z.enum(PROFILE_BANNERS),
     createdAt: z.string(),
     updatedAt: z.string(),
     socialLinks: z.array(SocialLinkSchema),

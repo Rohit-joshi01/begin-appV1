@@ -1,5 +1,6 @@
 import { Chip } from '~/components/ui/Chip';
 import { PersonCharacter } from '~/components/shared/PersonAvatar';
+import { bannerBackground } from '~/lib/banners';
 import { cx } from '~/lib/cx';
 import type { ProfileDraft } from './api';
 import styles from './ProfilePreview.module.css';
@@ -37,7 +38,7 @@ export function ProfilePreview({
     <div className={className}>
       <section className={styles.card} aria-label="Live preview of your page">
         <p className={styles.kicker}>Your page, as people near you see it</p>
-        <div className={styles.art}>
+        <div className={styles.art} style={{ background: bannerBackground(draft.banner) }}>
           <PersonCharacter id={userId} skills={draft.skills} className={styles.character} />
         </div>
         <h3 className={cx(styles.name, !draft.name.trim() && styles.placeholder)}>

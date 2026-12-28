@@ -11,6 +11,7 @@ import {
 import { missingRequired, validateDraft } from '~/features/profile/schema';
 import { ventureDraftSchema } from '~/features/ventures/schema';
 import { describeAuthError } from '~/lib/auth-client';
+import { bannerBackground, bannerOrDefault, PROFILE_BANNERS } from '~/lib/banners';
 import { fieldErrors } from '~/lib/validation';
 import { createPeopleStore } from '~/stores/people';
 import { createUiStore } from '~/stores/ui';
@@ -263,5 +264,37 @@ describe('venture schema', () => {
         stageIndex: 3,
       }).success,
     ).toBe(true);
+  });
+});
+
+describe('profile banners', () => {
+  it('offers the eight preset gradients and starts every page on coral', () => {
+    expect(PROFILE_BANNERS).toEqual([
+      'coral',
+      'marigold',
+      'fern',
+      'lagoon',
+      'sky',
+      'iris',
+      'rose',
+      'slate',
+    ]);
+    expect(EMPTY_DRAFT.banner).toBe('coral');
+  });
+
+  it('reads the banner from the profile, falling back to coral for anything unknown', () => {
+    const local = { year: '', branch: '', hideYear: false, hideBranch: false };
+    const base = { name: 'M', skills: [], interests: [], socialLinks: [], isPublic: true };
+    const withBanner = (banner: unknown) => ({ ...base, banner }) as unknown as Profile;
+    expect(draftFromProfile({ name: 'M' }, withBanner('rose'), local).banner).toBe('rose');
+    expect(draftFromProfile({ name: 'M' }, withBanner('neon'), local).banner).toBe('coral');
+    expect(draftFromProfile({ name: 'M' }, withBanner(undefined), local).banner).toBe('coral');
+    expect(bannerOrDefault(null)).toBe('coral');
+  });
+
+  it('paints each banner from its start, main and end tokens', () => {
+    expect(bannerBackground('lagoon')).toBe(
+      'linear-gradient(135deg, var(--lagoon-start) 0%, var(--lagoon-main) 50%, var(--lagoon-end) 100%)',
+    );
   });
 });

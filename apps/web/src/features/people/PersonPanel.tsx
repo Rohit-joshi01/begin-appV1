@@ -7,6 +7,7 @@ import { Sheet } from '~/components/ui/Dialog';
 import { Button } from '~/components/ui/Button';
 import { LoadingRows, QueryError } from '~/components/ui/Feedback';
 import { PersonCharacter } from '~/components/shared/PersonAvatar';
+import { bannerBackground } from '~/lib/banners';
 import { firstName } from '~/lib/character';
 import { academicLine, parseHeadline } from '~/lib/profile-format';
 import { useSessionUser } from '~/hooks/useSessionUser';
@@ -66,6 +67,11 @@ export function PersonPanel() {
       label={`${name}'s page`}
       header={
         <div className={styles.header}>
+          <div
+            className={styles.banner}
+            style={p ? { background: bannerBackground(p.banner) } : undefined}
+            aria-hidden="true"
+          />
           <PersonCharacter
             id={userId}
             skills={p?.skills.map((s) => s.name)}

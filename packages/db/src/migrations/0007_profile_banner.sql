@@ -1,0 +1,1 @@
+ALTER TABLE `user_profile` ADD `banner` text DEFAULT 'coral' NOT NULL;
