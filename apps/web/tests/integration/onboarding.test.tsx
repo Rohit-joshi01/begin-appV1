@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { afterOnboarding, Onboarding, parseStart } from '~/features/onboarding/Onboarding';
 import { fetchMyProfile } from '~/features/profile/api';
+import { DEFAULT_EXTRAS } from '~/stores/local';
 import { startBackend, type Backend } from './support/backend';
 import { renderScreen } from './support/render';
 
@@ -37,10 +38,38 @@ describe('How are you starting?', () => {
   it('sends only "I have an idea" on to Start a venture', () => {
     expect(afterOnboarding('idea')).toBe('/app/ventures/new');
     expect(afterOnboarding('join')).toBe('/app');
-    expect(afterOnboarding('both')).toBe('/app');
     expect(parseStart('join')).toBe('join');
+    expect(parseStart('both')).toBeNull();
     expect(parseStart('venture')).toBeNull();
     expect(parseStart(null)).toBeNull();
+  });
+
+  it('offers exactly two choices, and one is picked even if "Both" was saved before', async () => {
+    const { user, api } = await backend.user('Both Before');
+    const me = { id: user.id, name: user.name, email: user.email };
+    localStorage.setItem(
+      'begin-local',
+      JSON.stringify({
+        state: {
+          saved: {},
+          extras: { [me.id]: { ...DEFAULT_EXTRAS, year: '3rd', start: 'both' } },
+        },
+        version: 1,
+      }),
+    );
+    renderScreen(<Onboarding user={{ id: me.id, name: me.name }} profile={null} />, {
+      api,
+      user: me,
+      path: '/app/onboarding',
+    });
+    const radios = await screen.findAllByRole('radio');
+    expect(radios.map((r) => (r as HTMLInputElement).value)).toEqual(['idea', 'join']);
+    const ui = userEvent.setup();
+    await ui.click(screen.getByRole('button', { name: 'Continue' }));
+    // The saved year is filled in, so the old choice was read too.
+    expect(await screen.findByRole('textbox', { name: 'Year' })).toHaveValue('3rd');
+    await ui.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('radio', { name: /I have an idea/ })).toBeChecked();
   });
 
   it('opens on the second step with the choice the first step sent before the app loaded', async () => {

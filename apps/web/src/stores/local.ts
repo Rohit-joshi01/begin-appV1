@@ -9,7 +9,7 @@ export interface ProfileExtras {
   hideYear: boolean;
   hideBranch: boolean;
   allowIntros: boolean;
-  start: 'idea' | 'join' | 'both' | null;
+  start: 'idea' | 'join' | null;
   desktopAlerts: boolean;
 }
 

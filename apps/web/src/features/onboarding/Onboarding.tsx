@@ -19,14 +19,17 @@ const STEPS = ['Your start', 'Your page', 'Your campus'] as const;
 
 type Start = NonNullable<ProfileExtras['start']>;
 
-const START_VALUES: readonly Start[] = ['idea', 'join', 'both'];
+const START_VALUES: readonly Start[] = ['idea', 'join'];
 
-/** A start choice from the URL (`?start=join`), or null for anything else. */
+/**
+ * A start choice from the URL (`?start=join`) or this device, or null for anything else (such as
+ * "both", which used to be a choice and may still be saved).
+ */
 export function parseStart(value: string | null): Start | null {
   return START_VALUES.find((s) => s === value) ?? null;
 }
 
-/** Only "I have an idea" goes on to Start a venture; joining (or both) lands on Today. */
+/** Only "I have an idea" goes on to Start a venture; joining lands on Today. */
 export function afterOnboarding(start: Start): string {
   return start === 'idea' ? '/app/ventures/new' : '/app';
 }
@@ -42,19 +45,13 @@ const STARTS: { value: Start; title: string; body: string }[] = [
     title: 'I want to join a team',
     body: 'Show what you make and find a venture to work on.',
   },
-  { value: 'both', title: 'Both', body: 'Run your own page and help on other ones.' },
 ];
 
 function StartArt({ value }: { value: Start }) {
-  if (value === 'idea')
-    return <Character hair="beanie" prop="circuit" className={styles.startCharacter} />;
-  if (value === 'join')
-    return <Character hair="bob" prop="notebook" className={styles.startCharacter} />;
-  return (
-    <span className={styles.pair}>
-      <Character hair="beanie" prop="circuit" className={styles.startCharacter} />
-      <Character hair="bun" prop="sketchpad" className={styles.startCharacter} />
-    </span>
+  return value === 'idea' ? (
+    <Character hair="beanie" prop="circuit" className={styles.startCharacter} />
+  ) : (
+    <Character hair="bob" prop="notebook" className={styles.startCharacter} />
   );
 }
 
@@ -77,8 +74,9 @@ export function Onboarding({
 }) {
   const extras = useExtras(user.id);
   const setExtras = useLocal((s) => s.setExtras);
+  const savedStart = parseStart(extras.start);
   const [step, setStep] = useState(initialStart ? 1 : 0);
-  const [start, setStart] = useState<Start>(initialStart ?? extras.start ?? 'idea');
+  const [start, setStart] = useState<Start>(initialStart ?? savedStart ?? 'idea');
   // Once the person picks (here or before the app loaded), a choice saved on an earlier visit
   // must not replace it when the device store loads.
   const [picked, setPicked] = useState(initialStart !== null);
@@ -108,7 +106,7 @@ export function Onboarding({
       hideYear: extras.hideYear,
       hideBranch: extras.hideBranch,
     }));
-    if (extras.start && !picked) setStart(extras.start);
+    if (savedStart && !picked) setStart(savedStart);
   }
 
   function pick(value: Start) {

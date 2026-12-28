@@ -17,7 +17,6 @@ describe("Today's Meet someone column", () => {
   it('shows ventures to people who came to join a team, and people to everyone else', () => {
     expect(meetMode('join', null)).toBe('ventures');
     expect(meetMode('idea', 'Open to join')).toBe('people');
-    expect(meetMode('both', null)).toBe('people');
     // On another device the onboarding choice is unknown: their status stands in for it.
     expect(meetMode(null, 'Open to join')).toBe('ventures');
     expect(meetMode(null, 'Looking for co-founder')).toBe('people');

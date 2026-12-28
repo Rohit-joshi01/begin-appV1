@@ -81,7 +81,7 @@ All `/…` paths above are under `/api/v1` unless they start with `/api/auth`.
   join a team" shows **Ventures to join**: the top three of `GET /ventures` page 1, without your
   own teams' ventures. Ventures with open calls come first, then ventures whose topics match
   your skills or interests. Each row links to the venture and has a Hello button to message its
-  lead. "I have an idea" and "Both" keep **Meet someone** (people). The choice is kept on the
+  lead. "I have an idea" keeps **Meet someone** (people). The choice is kept on the
   device (`begin-local` extras); when it is missing, an "Open to join" availability on the
   profile counts as joining.
 - **Contributing needs project membership.** The API lets only workspace owners/admins and

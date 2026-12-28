@@ -206,11 +206,10 @@ table illustration with a "Your seat" tag.
 Header: logo left and a three-step indicator centred (Your start · Your page · Your campus), with
 a coral bar above completed and current steps.
 
-1. "How are you starting?" / "This sets up your first page. You can change it later." Three
+1. "How are you starting?" / "This sets up your first page. You can change it later." Two
    selectable cards (illustration on a grey tile, coral when selected, ink border): "I have an
    idea" (Make a venture page and ask for the help you need), "I want to join a team" (Show
-   what you make and find a venture to work on), "Both" (Run your own page and help on other
-   ones). A full-width black Continue.
+   what you make and find a venture to work on). A full-width black Continue.
 2. "Make your page" / "People on your campus read this before they reply. Short answers are
    fine." Sections, each with a hairline: **About you** (Full name; College + Year; Branch +
    Weekly hours you can give; Bio), **What you bring** (Skills tag input; Interests tag input;
