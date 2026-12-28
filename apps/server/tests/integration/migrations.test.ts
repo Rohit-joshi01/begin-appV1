@@ -28,6 +28,7 @@ const EXPECTED_TABLES = [
   'project',
   'project_category',
   'project_member',
+  'saved_item',
   'session',
   'social_link',
   'task',
