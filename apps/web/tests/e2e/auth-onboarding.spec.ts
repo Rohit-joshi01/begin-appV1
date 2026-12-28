@@ -18,11 +18,19 @@ test.describe('sign up, log in and onboarding', () => {
     }).toPass();
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('heading', { name: 'Make your page' })).toBeVisible();
-    await page.getByLabel('College', { exact: true }).fill('Galotias University');
-    await page.getByLabel('Branch', { exact: true }).fill('ECE');
-    await page.getByLabel('Year', { exact: true }).fill('2nd');
+    // Finishing with required fields empty stays here and says what is missing.
+    await page.getByRole('button', { name: 'Finish my page' }).click();
+    await expect(page.getByText('Fill in College, Year, Branch, Bio and Skills.')).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'College' })).toBeFocused();
+
+    await page.getByRole('combobox', { name: 'College' }).fill('galgotias');
+    await page.getByRole('option', { name: 'Galgotias University', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Branch' }).fill('ECE');
+    await page.getByRole('textbox', { name: 'Year' }).fill('2nd');
+    await page.getByRole('textbox', { name: 'Bio' }).fill('Robots and small circuits.');
     await page.getByRole('textbox', { name: 'Skills' }).fill('arduino');
     await page.getByRole('textbox', { name: 'Skills' }).press('Enter');
+    await expect(page.getByText(/^Fill in/)).toHaveCount(0);
     await page.getByRole('button', { name: 'Finish my page' }).click();
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Riya');

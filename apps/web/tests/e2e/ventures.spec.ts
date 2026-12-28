@@ -142,10 +142,12 @@ test.describe('ventures, open calls and requests', () => {
   test('my page saves profile details @mobile', async ({ page }) => {
     await signUpWithPage(page, 'Neel Das');
     await page.goto('/app/me');
-    await page.getByLabel('College', { exact: true }).fill('Galotias University');
+    const college = page.getByRole('combobox', { name: 'College' });
+    await college.fill('iit bombay');
+    await page.getByRole('option', { name: /IIT Bombay/ }).click();
     await page.getByRole('button', { name: 'Save my page' }).click();
     await expect(page.getByText('Everything is saved.')).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel('College', { exact: true })).toHaveValue('Galotias University');
+    await expect(college).toHaveValue('Indian Institute of Technology Bombay (IIT Bombay)');
   });
 });
