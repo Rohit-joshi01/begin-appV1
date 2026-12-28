@@ -53,7 +53,7 @@ browser ──/api/*──▶ web Worker proxy route (/api/auth, /api/v1 only) �
 | Start a venture        | —                                                                                                                          | `POST /workspaces`, `POST /workspaces/:id/projects`, 4 × `POST /projects/:id/milestones` (+ `PATCH` earlier stages); on failure `DELETE /workspaces/:id`                    |
 | Open calls             | as Ventures                                                                                                                | `POST /projects/:id/tasks` (Post an ask), `POST /tasks/:id/assignees` (I can help), `DELETE /tasks/:id/assignees/:userId` (undo), `PATCH /tasks/:id` `status: done` (Close) |
 | Requests               | `GET /notifications` (`workspace_invitation`), `GET /workspaces/:id/invitations`                                           | `POST /invitations/accept` (needs the code), `POST /notifications/:id/read` (Decline), `DELETE /workspaces/:id/invitations/:id` (Withdraw)                                  |
-| Messages               | `GET /tasks/:id/comments`, `GET /notifications` (`task_commented`)                                                         | `POST /tasks/:id/comments`, `POST /notifications/:id/read`                                                                                                                  |
+| Messages               | `GET /conversations?box=direct\|requests`, `GET /tasks/:id/comments`, `GET /notifications` (`task_commented`)              | `POST /conversations/direct`, `POST /conversations/:id/accept\|decline`, `POST /tasks/:id/comments`, `POST /notifications/:id/read`                                         |
 | Updates                | ventures + `GET /notifications`                                                                                            | `POST /notifications/:id/read`, `POST /notifications/read-all`                                                                                                              |
 | Search                 | `GET /people?q`; `GET /ventures?q`; the caller's own ventures and asks are filtered on the client                          | —                                                                                                                                                                           |
 
@@ -66,6 +66,11 @@ All `/…` paths above are under `/api/v1` unless they start with `/api/auth`.
   milestones; the current stage is the first one not completed.
 - **Open call / ask** = a task on the venture's project in status `todo`, `in_progress` or
   `in_review`. "I can help" assigns the caller; clicking "You are helping" unassigns them.
+- **Message requests** = Messages → Requests (`/app/messages?tab=requests`). Clicking a person's
+  name on a feed post, or any "Message …" link, goes to `/app/messages?with=<userId>`: it opens
+  in Direct messages for connections and teammates, otherwise in Requests, where the first
+  message is the request. The sender then waits; the recipient sees Accept / Decline instead of
+  the composer, and accepting moves the chat to Direct messages for both.
 - **Explore** (`/app/ventures?tab=explore`) = `GET /ventures`: projects with `visibility: public`.
   New ventures are `workspace` (team only); "Show on Explore" switches between the two.
 - **Today timeline** (`/app`) = your teams' asks and updates merged with `GET /ventures/feed`,
