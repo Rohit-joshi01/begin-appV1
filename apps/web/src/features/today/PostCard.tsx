@@ -1,5 +1,6 @@
-import { Heart, MessageSquare, Pin } from 'lucide-react';
+import { Heart, Pin } from 'lucide-react';
 import { Link } from 'react-router';
+import { useOpenOnClick } from '~/components/cards/useOpenOnClick';
 import { ButtonLink } from '~/components/ui/Button';
 import { Chip } from '~/components/ui/Chip';
 import { PersonAvatar } from '~/components/shared/PersonAvatar';
@@ -33,6 +34,7 @@ export function PostCard({ post, viewerId, related, saved, onRelate, onSave }: P
   const lead = venture.leads[0];
   const contact = venture.leads.find((l) => l.userId !== viewerId);
   const href = exploreHref(venture.id);
+  const open = useOpenOnClick(href);
   const stage = STAGES[venture.stageIndex] ?? 'Idea';
   const body = openCall
     ? openCall.details.description
@@ -45,9 +47,11 @@ export function PostCard({ post, viewerId, related, saved, onRelate, onSave }: P
     : venture.text.topics;
 
   return (
+    // Pointer shortcut only: the venture name link is the keyboard and screen reader route.
     <article
       className={styles.post}
       aria-label={`${venture.name}: ${openCall?.title ?? 'new venture'}`}
+      onClick={open}
     >
       <PersonAvatar id={lead?.userId ?? venture.id} name={lead?.name} size={44} />
       <div className={styles.main}>
@@ -94,10 +98,6 @@ export function PostCard({ post, viewerId, related, saved, onRelate, onSave }: P
             <Heart aria-hidden="true" fill={related ? 'currentColor' : 'none'} />
             Relate
           </button>
-          <Link to={href} className={card.action}>
-            <MessageSquare aria-hidden="true" />
-            See venture
-          </Link>
           <button type="button" className={card.action} aria-pressed={saved} onClick={onSave}>
             <Pin aria-hidden="true" fill={saved ? 'currentColor' : 'none'} />
             {saved ? 'Saved' : 'Save'}

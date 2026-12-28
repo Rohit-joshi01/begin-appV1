@@ -3,6 +3,14 @@
   gap: 12px;
   padding: 20px 0;
   border-bottom: 1px solid var(--color-line);
+  cursor: pointer;
+}
+
+/* The whole post opens the venture; underline its name so the hover says where to. */
+.post:hover .venture {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .main {
