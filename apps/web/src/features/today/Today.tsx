@@ -129,9 +129,12 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
           )
         }
         action={
-          <ButtonLink to={`/app/messages?thread=${ask.id}`} variant="pop" size="sm">
-            Say hello
-          </ButtonLink>
+          // Saying hello is for people answering an ask, not for the person who posted it.
+          ask.createdById === me.id ? undefined : (
+            <ButtonLink to={`/app/messages?thread=${ask.id}`} variant="pop" size="sm">
+              Say hello
+            </ButtonLink>
+          )
         }
       />
     );
