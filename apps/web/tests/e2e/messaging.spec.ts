@@ -20,11 +20,23 @@ async function person(browser: Browser, name: string) {
 
 const thread = (page: Page) => page.getByRole('list', { name: /Messages with/ });
 
+type Person = Awaited<ReturnType<typeof person>>;
+
+/** Connects two people, so their chat is an ordinary conversation rather than a request. */
+async function connect(a: Person, b: Person) {
+  const sent = await a.page.request.post('/api/v1/connections', { data: { userId: b.id } });
+  expect(sent.ok()).toBeTruthy();
+  const { data } = (await sent.json()) as { data: { id: string } };
+  const accepted = await b.page.request.post(`/api/v1/connections/${data.id}/accept`);
+  expect(accepted.ok()).toBeTruthy();
+}
+
 test('two people chat live: send, receive, reply, typing, receipts and reconnect', async ({
   browser,
 }) => {
   const alice = await person(browser, 'Alice Live');
   const bob = await person(browser, 'Bob Live');
+  await connect(alice, bob);
 
   // Bob waits on his (empty) Messages page.
   await bob.page.goto('/app/messages');
@@ -88,6 +100,7 @@ test('a sender edits and deletes a message, and the other side updates live', as
 }) => {
   const alice = await person(browser, 'Alice Edit');
   const bob = await person(browser, 'Bob Edit');
+  await connect(alice, bob);
   await alice.page.goto(`/app/messages?with=${bob.id}`);
   const box = alice.page.getByRole('textbox', { name: 'Write a message' });
   await expect(box).toBeEnabled();
@@ -113,4 +126,40 @@ test('a sender edits and deletes a message, and the other side updates live', as
 
   await alice.context.close();
   await bob.context.close();
+});
+
+test('a stranger sends one message as a request; accepting moves it to Direct', async ({
+  browser,
+}) => {
+  const asha = await person(browser, 'Asha Request');
+  const ravi = await person(browser, 'Ravi Request');
+
+  // Asha isn't connected with Ravi: the chat opens in Requests, and one message goes out.
+  await asha.page.goto(`/app/messages?with=${ravi.id}`);
+  await expect(asha.page.getByText(/your first message goes as a request/)).toBeVisible();
+  await expect(asha.page).toHaveURL(/tab=requests/);
+  await asha.page.getByRole('textbox', { name: 'Write a message' }).fill('Hi Ravi, can I help?');
+  await asha.page.getByRole('button', { name: 'Send' }).click();
+  await expect(asha.page.getByText(/Message request sent/)).toBeVisible();
+  await expect(asha.page.getByRole('textbox', { name: 'Write a message' })).toHaveCount(0);
+
+  // Ravi finds it under Requests, not Direct messages, and accepts.
+  await ravi.page.goto('/app/messages');
+  await expect(ravi.page.getByText('No conversations yet')).toBeVisible();
+  await ravi.page.getByRole('radio', { name: 'Requests (1)' }).click();
+  await ravi.page.getByRole('button', { name: /Asha Request/ }).click();
+  await expect(thread(ravi.page).getByText('Hi Ravi, can I help?')).toBeVisible();
+  await ravi.page.getByRole('button', { name: 'Accept' }).click();
+
+  // Now in Direct messages for both: Ravi replies and Asha sees it live.
+  const raviBox = ravi.page.getByRole('textbox', { name: 'Write a message' });
+  await expect(raviBox).toBeEnabled();
+  await expect(ravi.page).not.toHaveURL(/tab=requests/);
+  await raviBox.fill('Yes please!');
+  await ravi.page.getByRole('button', { name: 'Send' }).click();
+  await expect(thread(asha.page).getByText('Yes please!')).toBeVisible();
+  await expect(asha.page.getByRole('textbox', { name: 'Write a message' })).toBeEnabled();
+
+  await asha.context.close();
+  await ravi.context.close();
 });
