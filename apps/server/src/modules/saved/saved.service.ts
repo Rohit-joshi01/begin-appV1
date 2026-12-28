@@ -31,7 +31,12 @@ interface VisibleProject {
   name: string;
   description: string | null;
   workspaceId: string | null;
+  createdById: string | null;
+  teamId: string;
 }
+
+/** A post the caller can see, with who made it and its team (never sent to clients). */
+export type PostView = SavedItemView & { ownerId: string | null; teamId: string };
 
 /** The projects among `ids` the caller may see, as a teammate or from Explore. */
 async function visibleProjects(
@@ -54,6 +59,8 @@ async function visibleProjects(
       name: project.name,
       description: project.description,
       workspaceId: teammate ? project.workspaceId : null,
+      createdById: project.createdById,
+      teamId: project.workspaceId,
     });
   }
   return visible;
@@ -66,7 +73,7 @@ async function toViews(
   db: Database,
   userId: string,
   rows: { kind: SavedKind; targetId: string; createdAt: Date }[],
-): Promise<SavedItemView[]> {
+): Promise<PostView[]> {
   const tasks = await repo.tasksByIds(
     db,
     rows.filter((r) => r.kind === 'ask').map((r) => r.targetId),
@@ -77,7 +84,7 @@ async function toViews(
     ...tasks.map((t) => t.projectId),
   ]);
 
-  return rows.flatMap((r): SavedItemView[] => {
+  return rows.flatMap((r): PostView[] => {
     const savedAt = r.createdAt.toISOString();
     if (r.kind === 'venture') {
       const venture = projects.get(r.targetId);
@@ -93,6 +100,8 @@ async function toViews(
           ventureName: venture.name,
           workspaceId: venture.workspaceId,
           open: null,
+          ownerId: venture.createdById,
+          teamId: venture.teamId,
         },
       ];
     }
@@ -113,13 +122,27 @@ async function toViews(
         ventureName: venture.name,
         workspaceId: venture.workspaceId,
         open,
+        ownerId: ask.createdById,
+        teamId: venture.teamId,
       },
     ];
   });
 }
 
+const publicView = ({ ownerId: _o, teamId: _t, ...view }: PostView): SavedItemView => view;
+
+/** The post `target` points at, if the caller can see it (as a teammate or on Explore). */
+export async function findVisiblePost(
+  db: Database,
+  userId: string,
+  target: SaveItemInput,
+): Promise<PostView | null> {
+  const [view] = await toViews(db, userId, [{ ...target, createdAt: new Date() }]);
+  return view ?? null;
+}
+
 export async function listSaved(db: Database, userId: string): Promise<SavedItemView[]> {
-  return toViews(db, userId, await repo.listForUser(db, userId));
+  return (await toViews(db, userId, await repo.listForUser(db, userId))).map(publicView);
 }
 
 /** Saves a post you can see; anything else is a 404, so ids cannot be probed. */
@@ -128,13 +151,14 @@ export async function saveItem(
   userId: string,
   input: SaveItemInput,
 ): Promise<SavedItemView> {
-  const probe = await toViews(db, userId, [{ ...input, createdAt: new Date() }]);
-  if (probe.length === 0) throw notFound(input.kind === 'ask' ? 'Ask' : 'Venture');
+  if (!(await findVisiblePost(db, userId, input))) {
+    throw notFound(input.kind === 'ask' ? 'Ask' : 'Venture');
+  }
   await repo.insert(db, userId, input.kind, input.targetId);
   const row = await repo.find(db, userId, input.kind, input.targetId);
   const [view] = row ? await toViews(db, userId, [row]) : [];
   if (!view) throw notFound(input.kind === 'ask' ? 'Ask' : 'Venture');
-  return view;
+  return publicView(view);
 }
 
 /** Removes a save. Idempotent: removing what isn't saved succeeds too. */

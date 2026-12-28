@@ -86,6 +86,7 @@ export async function tasksByIds(db: Executor, ids: readonly string[]) {
       title: task.title,
       description: task.description,
       status: task.status,
+      createdById: task.createdById,
     })
     .from(task)
     .where(inArray(task.id, [...ids]));
