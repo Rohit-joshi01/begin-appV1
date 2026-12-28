@@ -170,21 +170,21 @@ test('the whole chat scrolls, with the name and the composer pinned', async ({ b
   await connect(alice, bob);
   await alice.page.goto(`/app/messages?with=${bob.id}`);
   const box = alice.page.getByRole('textbox', { name: 'Write a message' });
-  // Opening a chat glides the page to it, until the composer is clear of the floating nav.
+  // Opening a chat glides the page to it, until the whole card is well clear of the floating nav.
+  const chat = alice.page.getByRole('region', { name: 'Bob Scroll' });
   const nav = alice.page.getByRole('navigation', { name: 'Main' });
   await expect
     .poll(async () => {
-      const [composer, pill] = [await box.boundingBox(), await nav.boundingBox()];
-      return composer && pill ? pill.y - (composer.y + composer.height) : -1;
+      const [open, pill] = [await chat.boundingBox(), await nav.boundingBox()];
+      return open && pill ? pill.y - (open.y + open.height) : -1;
     })
-    .toBeGreaterThanOrEqual(0);
+    .toBeGreaterThanOrEqual(20);
   const lines = Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`).join('\n');
   for (const text of [`First\n${lines}`, 'The newest message']) {
     await box.fill(text);
     await alice.page.getByRole('button', { name: 'Send' }).click();
     await expect(box).toHaveValue('');
   }
-  const chat = alice.page.getByRole('region', { name: 'Bob Scroll' });
   const name = chat.getByRole('heading', { name: 'Bob Scroll' });
   const newest = thread(alice.page).getByText('The newest message');
   const top = () => chat.evaluate((el) => el.scrollTop);

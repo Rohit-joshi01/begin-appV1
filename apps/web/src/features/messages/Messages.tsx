@@ -45,20 +45,26 @@ export function Messages() {
 
   return (
     <div className={cx(md.page, styles.page)}>
-      <PageHeader title="Messages" subtitle={SUBTITLES[tab]} />
-      <Segmented
-        label="Show"
-        hideLabel
-        className={styles.tabs}
-        options={tabs}
-        value={tab}
-        onChange={(next) => {
-          setParams(next === 'direct' ? {} : { tab: next }, {
-            replace: true,
-            preventScrollReset: true,
-          });
-        }}
-      />
+      <div className={styles.heading}>
+        <PageHeader
+          title="Messages"
+          subtitle={SUBTITLES[tab]}
+          action={
+            <Segmented
+              label="Show"
+              hideLabel
+              options={tabs}
+              value={tab}
+              onChange={(next) => {
+                setParams(next === 'direct' ? {} : { tab: next }, {
+                  replace: true,
+                  preventScrollReset: true,
+                });
+              }}
+            />
+          }
+        />
+      </div>
       {tab === 'threads' ? <OpenCallThreads /> : <DirectMessages key={tab} box={tab} />}
     </div>
   );

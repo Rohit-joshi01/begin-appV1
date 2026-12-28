@@ -94,8 +94,8 @@ section.chat {
      them ("section" outranks the padding of the shared .detail card, whichever loads last). */
   height: var(--chat-height);
   overflow-y: auto;
-  /* Where the page stops when a chat opens: under the top bar, composer above the floating pill. */
-  scroll-margin-block: calc(var(--topbar-h) + var(--space-4)) 56px;
+  /* Where the page stops when a chat opens: under the top bar, the card clear of the floating pill. */
+  scroll-margin-block: calc(var(--topbar-h) + var(--space-4)) var(--pill-room);
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;
   padding: 0 var(--space-6);
