@@ -130,7 +130,6 @@ describe('Saved posts', () => {
       JSON.stringify({
         state: {
           saved: { [`ask:${askId}`]: true, 'ask:gone-forever': true, 'person:someone': true },
-          related: {},
           extras: {},
         },
         version: 1,

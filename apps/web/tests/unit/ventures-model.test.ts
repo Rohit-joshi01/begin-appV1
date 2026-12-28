@@ -155,6 +155,20 @@ describe('notification text', () => {
       describeNotification(n('task_commented', 'New comment on Logo', { taskId: 't1' })),
     ).toEqual({ text: 'New message on Logo', href: '/app/messages?thread=t1' });
     expect(describeNotification(n('task_commented', '?')).text).toBe('New message on an open call');
+    expect(
+      describeNotification(
+        n('post_liked', 'Dev liked your ask: Logo', {
+          kind: 'ask',
+          targetId: 't1',
+          workspaceId: 'w1',
+        }),
+      ),
+    ).toEqual({ text: 'Dev liked your ask: Logo', href: '/app/open-calls?ask=t1' });
+    expect(
+      describeNotification(
+        n('post_liked', 'Dev liked Washr', { kind: 'venture', targetId: 'p1', workspaceId: 'w1' }),
+      ).href,
+    ).toBe('/app/ventures?v=w1');
     expect(describeNotification(n('something_else', 'Raw title'))).toEqual({
       text: 'Raw title',
       href: null,

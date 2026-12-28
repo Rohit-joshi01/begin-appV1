@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { signUpWithPage } from './support/helpers';
 
-test.describe('saved posts and deleting', () => {
-  test("a stranger saves a team's ask, and the owner deletes it and the venture", async ({
+test.describe('likes, saved posts and deleting', () => {
+  test("a stranger likes and saves a team's ask; the owner is told, then deletes it", async ({
     browser,
   }) => {
     const ownerCtx = await browser.newContext();
@@ -35,9 +35,17 @@ test.describe('saved posts and deleting', () => {
     const post = stranger.getByRole('article', { name: `${name}: ${call}` });
     await post.getByRole('button', { name: 'Save' }).click();
     await expect(post.getByRole('button', { name: 'Saved' })).toBeVisible();
+    await post.getByRole('button', { name: 'Like' }).click();
+    await expect(post.getByRole('button', { name: 'Liked' })).toBeVisible();
     await stranger.goto('/app/settings');
     const saved = stranger.getByRole('region', { name: 'Saved' });
     await expect(saved.getByRole('link', { name: new RegExp(call) })).toBeVisible();
+
+    // The owner hears about the like in Updates, and the link opens the ask.
+    await owner.goto('/app/updates');
+    await owner.getByRole('link', { name: `Lena Fox liked your ask: ${call}` }).click();
+    await expect(owner).toHaveURL(/\/app\/open-calls\?ask=/);
+    await expect(owner.getByRole('heading', { name: call })).toBeVisible();
 
     // The owner deletes the ask from the ⋯ menu on its card in Today.
     await owner.goto('/app');
