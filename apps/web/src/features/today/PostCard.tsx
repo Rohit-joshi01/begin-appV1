@@ -20,6 +20,11 @@ export interface PostCardProps {
   onSave: () => void;
 }
 
+/** Opens (or starts) a chat with someone; a message request if you aren't connected. */
+function messageHref(userId: string): string {
+  return `/app/messages?with=${encodeURIComponent(userId)}`;
+}
+
 /** The public page of a venture, where anyone signed in can read it. */
 export function exploreHref(ventureId: string): string {
   return `/app/ventures?tab=explore&v=${encodeURIComponent(ventureId)}`;
@@ -57,7 +62,20 @@ export function PostCard({ post, viewerId, related, saved, onRelate, onSave }: P
       <div className={styles.main}>
         <header className={styles.head}>
           <span className={styles.byline}>
-            {lead && <strong className={styles.author}>{lead.name}</strong>}
+            {lead &&
+              (lead.userId === viewerId ? (
+                <strong className={styles.author}>{lead.name}</strong>
+              ) : (
+                // Opens a chat with them: Direct messages if you're connected or teammates,
+                // otherwise a message request.
+                <Link
+                  to={messageHref(lead.userId)}
+                  className={styles.author}
+                  aria-label={`Message ${lead.name}`}
+                >
+                  {lead.name}
+                </Link>
+              ))}
             <Link to={href} className={styles.venture}>
               {venture.name}
             </Link>
@@ -105,7 +123,7 @@ export function PostCard({ post, viewerId, related, saved, onRelate, onSave }: P
           {contact && (
             <span className={card.primary}>
               <ButtonLink
-                to={`/app/messages?with=${encodeURIComponent(contact.userId)}`}
+                to={messageHref(contact.userId)}
                 variant={openCall ? 'pop' : 'secondary'}
                 size="sm"
               >

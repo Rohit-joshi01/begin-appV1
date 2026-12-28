@@ -166,4 +166,14 @@ describe('Today timeline', () => {
     expect(await feed().findAllByRole('article')).not.toHaveLength(0);
     expect(feed().queryByRole('link', { name: 'Say hello' })).not.toBeInTheDocument();
   });
+
+  it('opens a chat with the person when their name on a post is clicked', async () => {
+    const user = userEvent.setup();
+    const { router } = await today(dev);
+    const post = (await feed().findByText('Call number 20')).closest('article')!;
+    await user.click(within(post).getByRole('link', { name: 'Message Meera Iyer' }));
+    expect(await screen.findByTestId('elsewhere')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/app/messages');
+    expect(new URLSearchParams(router.state.location.search).get('with')).toBe(meera.user.id);
+  });
 });

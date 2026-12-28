@@ -37,7 +37,14 @@
 }
 
 .author {
+  color: inherit;
   font-weight: 600;
+  text-decoration: none;
+}
+
+a.author:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .venture {
