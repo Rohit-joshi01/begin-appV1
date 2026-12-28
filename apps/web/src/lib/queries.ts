@@ -2,6 +2,7 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import { fetchMe, fetchMyProfile } from '~/features/profile/api';
 import { fetchPeople, fetchPerson } from '~/features/people/api';
 import { fetchNotifications } from '~/features/requests/api';
+import { fetchSaved } from '~/features/saved/api';
 import { fetchVentures } from '~/features/ventures/api';
 import {
   fetchPublicVenture,
@@ -48,4 +49,5 @@ export const queries = {
       queryFn: () => fetchNotifications(api),
       refetchInterval: 60_000,
     }),
+  saved: (api: ApiClient) => queryOptions({ queryKey: qk.saved, queryFn: () => fetchSaved(api) }),
 };

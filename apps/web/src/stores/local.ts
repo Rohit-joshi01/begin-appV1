@@ -24,11 +24,16 @@ export const DEFAULT_EXTRAS: ProfileExtras = {
 };
 
 export interface LocalState {
-  /** Saved people, asks and feed items, keyed like `person:<id>` or `ask:<id>`. */
+  /**
+   * Saved people, keyed `person:<id>`. Posts used to be saved here too (`ask:`, `venture:`,
+   * `post:` keys); they now live on the account and old ones are moved there once.
+   */
   saved: Record<string, true>;
   related: Record<string, true>;
   extras: Record<string, ProfileExtras>;
   toggleSaved: (key: string) => boolean;
+  /** Drops saves once they have moved to the account (see features/saved). */
+  forgetSaved: (keys: readonly string[]) => void;
   toggleRelated: (key: string) => boolean;
   setExtras: (userId: string, patch: Partial<ProfileExtras>) => void;
 }
@@ -58,6 +63,10 @@ export function createLocalStore() {
           set({ saved });
           return on;
         },
+        forgetSaved: (keys) =>
+          set((s) => ({
+            saved: Object.fromEntries(Object.entries(s.saved).filter(([k]) => !keys.includes(k))),
+          })),
         toggleRelated: (key) => {
           const [related, on] = toggle(get().related, key);
           set({ related });

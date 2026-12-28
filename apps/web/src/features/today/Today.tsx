@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
 import { ActivityCard } from '~/components/cards/ActivityCard';
 import { MenuRow } from '~/components/cards/MenuRow';
+import { PostMenu } from '~/components/cards/PostMenu';
 import { Monogram } from '~/components/cards/Monogram';
 import { Button, ButtonLink } from '~/components/ui/Button';
 import { Bullet } from '~/components/ui/Chip';
@@ -21,9 +22,12 @@ import { STAGES } from '~/lib/venture-format';
 import { useLocal, usePeopleState, useUi } from '~/stores/StoresProvider';
 import { helloNote, rankPeople, whyYouTwo } from '../people/api';
 import { receivedRequests } from '../requests/api';
+import type { SaveTarget } from '../saved/api';
+import { useMoveLocalSaves, useSaved } from '../saved/useSaved';
 import { buildUpdates } from '../updates/model';
-import { openAsks, type Ask } from '../ventures/api';
+import { canManageAsk, openAsks, type Ask } from '../ventures/api';
 import type { FeedPost } from '../ventures/public-ventures';
+import { useDeletePost } from '../ventures/useDeletePost';
 import { exploreHref, PostCard } from './PostCard';
 import styles from './Today.module.css';
 
@@ -42,15 +46,15 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
   const openPerson = useUi((s) => s.openPerson);
   const openSayHello = useUi((s) => s.openSayHello);
   const openPostAsk = useUi((s) => s.openPostAsk);
-  const toast = useUi((s) => s.toast);
-  const saved = useLocal((s) => s.saved);
   const related = useLocal((s) => s.related);
-  const toggleSaved = useLocal((s) => s.toggleSaved);
+  const saves = useSaved();
+  const removal = useDeletePost();
   const toggleRelated = useLocal((s) => s.toggleRelated);
   const [tab, setTab] = useState<Tab>('for-you');
   const [quickAsk, setQuickAsk] = useState('');
   const more = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = timeline;
+  useMoveLocalSaves(ventures.data);
 
   // Load the next page as the end of the feed scrolls into view, like a timeline. The
   // "Show more" button stays as the fallback (no IntersectionObserver, keyboard users).
@@ -98,6 +102,37 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
     setQuickAsk('');
   }
 
+  function saveProps(target: SaveTarget | null) {
+    return {
+      saved: target ? saves.isSaved(target) : false,
+      onSave: target
+        ? () => {
+            saves.toggle(target);
+          }
+        : undefined,
+    };
+  }
+
+  /** The ⋯ menu on an ask you posted, or one in a venture you run. */
+  function askMenu(ask: Ask) {
+    const venture = list.find((v) => v.id === ask.ventureId);
+    if (!canManageAsk(ask, venture, me.id)) return undefined;
+    return (
+      <PostMenu
+        label={`More for the ask ${ask.title}`}
+        items={[
+          {
+            label: 'Delete ask',
+            danger: true,
+            onSelect: () => {
+              removal.request({ kind: 'ask', id: ask.id, title: ask.title });
+            },
+          },
+        ]}
+      />
+    );
+  }
+
   function askCard(ask: Ask) {
     const tags = [
       { label: STAGES[ask.stageIndex] ?? 'Idea', strong: true },
@@ -118,16 +153,9 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
         body={sentence}
         tags={tags}
         related={Boolean(related[`ask:${ask.id}`])}
-        saved={Boolean(saved[`ask:${ask.id}`])}
         onRelate={() => toggleRelated(`ask:${ask.id}`)}
-        onSave={() =>
-          toast(
-            toggleSaved(`ask:${ask.id}`)
-              ? 'Saved on this device. Find it in Settings, under Saved.'
-              : 'Removed from saved',
-            'info',
-          )
-        }
+        {...saveProps({ kind: 'ask', targetId: ask.id })}
+        menu={askMenu(ask)}
         action={
           // Saying hello is for people answering an ask, not for the person who posted it.
           ask.createdById === me.id ? undefined : (
@@ -138,6 +166,35 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
         }
       />
     );
+  }
+
+  function updateMenu(u: (typeof updates)[number]) {
+    const venture = list.find((v) => v.id === u.ventureId);
+    if (u.kind === 'ask') {
+      const ask = venture?.asks.find((a) => a.id === u.askId);
+      return ask ? askMenu(ask) : undefined;
+    }
+    if (venture?.role !== 'owner') return undefined;
+    return (
+      <PostMenu
+        label={`More for ${venture.name}`}
+        items={[
+          {
+            label: 'Delete venture',
+            danger: true,
+            onSelect: () => {
+              removal.request({ kind: 'venture', id: venture.id, name: venture.name });
+            },
+          },
+        ]}
+      />
+    );
+  }
+
+  function updateTarget(u: (typeof updates)[number]): SaveTarget | null {
+    if (u.kind === 'ask') return u.askId ? { kind: 'ask', targetId: u.askId } : null;
+    const projectId = list.find((v) => v.id === u.ventureId)?.projectId;
+    return projectId ? { kind: 'venture', targetId: projectId } : null;
   }
 
   const updateCards = updates.map((u) => (
@@ -152,27 +209,28 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
       headline
       meta={u.meta}
       related={Boolean(related[u.id])}
-      saved={Boolean(saved[u.id])}
       onRelate={() => toggleRelated(u.id)}
-      onSave={() =>
-        toast(toggleSaved(u.id) ? 'Saved on this device' : 'Removed from saved', 'info')
-      }
+      {...saveProps(updateTarget(u))}
+      menu={updateMenu(u)}
     />
   ));
 
   function postCard(post: FeedPost) {
     const key = `post:${post.id}`;
+    const target: SaveTarget = post.openCall
+      ? { kind: 'ask', targetId: post.openCall.id }
+      : { kind: 'venture', targetId: post.venture.id };
     return (
       <PostCard
         key={key}
         post={post}
         viewerId={me.id}
         related={Boolean(related[key])}
-        saved={Boolean(saved[key])}
+        saved={saves.isSaved(target)}
         onRelate={() => toggleRelated(key)}
-        onSave={() =>
-          toast(toggleSaved(key) ? 'Saved on this device' : 'Removed from saved', 'info')
-        }
+        onSave={() => {
+          saves.toggle(target);
+        }}
       />
     );
   }
@@ -444,6 +502,7 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
           </ul>
         </aside>
       </div>
+      {removal.dialog}
     </div>
   );
 }

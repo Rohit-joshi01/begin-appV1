@@ -20,8 +20,11 @@ export interface ActivityCardProps {
   related: boolean;
   saved: boolean;
   onRelate: () => void;
-  onSave: () => void;
+  /** Left out when there is nothing to save yet (a venture without a page). */
+  onSave?: () => void;
   action?: ReactNode;
+  /** The ⋯ menu on a post you can manage (Delete…). */
+  menu?: ReactNode;
 }
 
 /**
@@ -44,6 +47,7 @@ export function ActivityCard(p: ActivityCardProps) {
         <span className={styles.badges}>
           <Chip tone={p.badge.tone}>{p.badge.label}</Chip>
           <time className={styles.date}>{p.date}</time>
+          {p.menu}
         </span>
       </header>
       {p.headline ? (
@@ -71,10 +75,12 @@ export function ActivityCard(p: ActivityCardProps) {
           <Heart aria-hidden="true" fill={p.related ? 'currentColor' : 'none'} />
           Relate
         </button>
-        <button type="button" className={styles.action} aria-pressed={p.saved} onClick={p.onSave}>
-          <Pin aria-hidden="true" fill={p.saved ? 'currentColor' : 'none'} />
-          {p.saved ? 'Saved' : 'Save'}
-        </button>
+        {p.onSave && (
+          <button type="button" className={styles.action} aria-pressed={p.saved} onClick={p.onSave}>
+            <Pin aria-hidden="true" fill={p.saved ? 'currentColor' : 'none'} />
+            {p.saved ? 'Saved' : 'Save'}
+          </button>
+        )}
         {p.action && <span className={styles.primary}>{p.action}</span>}
       </footer>
     </article>

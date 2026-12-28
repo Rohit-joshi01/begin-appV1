@@ -12,6 +12,8 @@ export const qk = {
   /** Under the same prefix, so publishing or unpublishing a venture refreshes the timeline too. */
   ventureFeed: ['public-ventures', 'feed'] as const,
   notifications: ['notifications'] as const,
+  /** Posts saved to your account (Settings, Saved). */
+  saved: ['saved'] as const,
   sentInvitations: ['invitations', 'sent'] as const,
   threads: ['threads'] as const,
   comments: (taskId: string) => ['comments', taskId] as const,

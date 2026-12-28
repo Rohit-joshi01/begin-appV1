@@ -26,3 +26,4 @@ export type Place = Item<Out<V1['places']['$get']>>;
 export type Campus = Item<Out<V1['campuses']['$get']>>;
 export type Connection = Item<Out<V1['connections']['$get']>>;
 export type BlockedPerson = Item<Out<V1['blocks']['$get']>>;
+export type SavedItem = Item<Out<V1['saved']['$get']>>;
