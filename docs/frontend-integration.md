@@ -77,6 +77,13 @@ All `/…` paths above are under `/api/v1` unless they start with `/api/auth`.
   the public posts of other teams, newest first. More pages load as the end scrolls into view
   (with a "Show more" button as the fallback). While older pages are still to come, your own
   items older than the last loaded post wait, so the order stays right as the feed grows.
+- **Today's side column follows the onboarding choice** (`features/today/meet.ts`). "I want to
+  join a team" shows **Ventures to join**: the top three of `GET /ventures` page 1, without your
+  own teams' ventures. Ventures with open calls come first, then ventures whose topics match
+  your skills or interests. Each row links to the venture and has a Hello button to message its
+  lead. "I have an idea" and "Both" keep **Meet someone** (people). The choice is kept on the
+  device (`begin-local` extras); when it is missing, an "Open to join" availability on the
+  profile counts as joining.
 - **Contributing needs project membership.** The API lets only workspace owners/admins and
   project members take a task or comment on it. Accepting an invitation makes someone a
   workspace member only, so owners and admins get an **Add to the page** button, and members who
