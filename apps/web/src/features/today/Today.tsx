@@ -16,10 +16,10 @@ import { useSessionUser } from '~/hooks/useSessionUser';
 import { firstName } from '~/lib/character';
 import { cx } from '~/lib/cx';
 import { shortDate } from '~/lib/dates';
-import { academicLine, hoursLabel } from '~/lib/profile-format';
+import { academicLine, hoursLabel, parseHeadline } from '~/lib/profile-format';
 import { queries } from '~/lib/queries';
 import { STAGES } from '~/lib/venture-format';
-import { usePeopleState, useUi } from '~/stores/StoresProvider';
+import { useExtras, usePeopleState, useUi } from '~/stores/StoresProvider';
 import { helloNote, rankPeople, whyYouTwo } from '../people/api';
 import { receivedRequests } from '../requests/api';
 import type { SaveTarget } from '../saved/api';
@@ -29,7 +29,9 @@ import { useLikes } from '../likes/useLikes';
 import { canManageAsk, openAsks, type Ask } from '../ventures/api';
 import type { FeedPost } from '../ventures/public-ventures';
 import { useDeletePost } from '../ventures/useDeletePost';
+import { meetMode } from './meet';
 import { exploreHref, PostCard } from './PostCard';
+import { VenturesToJoin } from './VenturesToJoin';
 import styles from './Today.module.css';
 
 type Tab = 'for-you' | 'asks';
@@ -38,6 +40,9 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
   const api = useApi();
   const me = useSessionUser();
   const profile = useQuery(queries.myProfile(api));
+  // Came to join a team: suggest ventures to join instead of people (see meet.ts).
+  const start = useExtras(me.id).start;
+  const mode = meetMode(start, parseHeadline(profile.data?.headline).availability);
   const people = useQuery(queries.people(api));
   const ventures = useQuery(queries.ventures(api));
   const notifications = useQuery(queries.notifications(api));
@@ -427,53 +432,59 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
         </section>
 
         <aside className={styles.discover} aria-label="Discover">
-          <h2 className={styles.colTitle}>Meet someone</h2>
-          {people.isPending && <LoadingRows rows={3} height={56} label="Loading people" />}
-          {people.isError && <QueryError error={people.error} />}
-          {people.isSuccess && matches.length === 0 && (
-            <p className={styles.muted}>
-              No one else has made a page yet. Invite a friend from your campus.
-            </p>
+          {mode === 'ventures' ? (
+            <VenturesToJoin selfId={me.id} />
+          ) : (
+            <>
+              <h2 className={styles.colTitle}>Meet someone</h2>
+              {people.isPending && <LoadingRows rows={3} height={56} label="Loading people" />}
+              {people.isError && <QueryError error={people.error} />}
+              {people.isSuccess && matches.length === 0 && (
+                <p className={styles.muted}>
+                  No one else has made a page yet. Invite a friend from your campus.
+                </p>
+              )}
+              <ul className={styles.meet}>
+                {matches.slice(0, 3).map((m) => (
+                  <li key={m.person.userId} className={styles.meetRow}>
+                    <button
+                      type="button"
+                      className={styles.meetPerson}
+                      onClick={() => {
+                        openPerson(m.person.userId);
+                      }}
+                    >
+                      <PersonAvatar id={m.person.userId} size={44} />
+                      <span className={styles.meetText}>
+                        <span className={styles.meetName}>{m.person.name}</span>
+                        <span className={styles.muted}>
+                          {academicLine(m.person.head) || m.person.location || 'On Begin'}
+                        </span>
+                        {m.person.skills.length > 0 && (
+                          <Bullet>Can help with {m.reason ?? m.person.skills[0]}</Bullet>
+                        )}
+                      </span>
+                    </button>
+                    <Button
+                      variant="pop"
+                      size="sm"
+                      aria-label={`Say hello to ${m.person.name}`}
+                      title={whyYouTwo(m)}
+                      onClick={() => {
+                        openSayHello({
+                          userId: m.person.userId,
+                          name: m.person.name,
+                          note: helloNote(m.person.name, need, hours, null),
+                        });
+                      }}
+                    >
+                      Hello
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
-          <ul className={styles.meet}>
-            {matches.slice(0, 3).map((m) => (
-              <li key={m.person.userId} className={styles.meetRow}>
-                <button
-                  type="button"
-                  className={styles.meetPerson}
-                  onClick={() => {
-                    openPerson(m.person.userId);
-                  }}
-                >
-                  <PersonAvatar id={m.person.userId} size={44} />
-                  <span className={styles.meetText}>
-                    <span className={styles.meetName}>{m.person.name}</span>
-                    <span className={styles.muted}>
-                      {academicLine(m.person.head) || m.person.location || 'On Begin'}
-                    </span>
-                    {m.person.skills.length > 0 && (
-                      <Bullet>Can help with {m.reason ?? m.person.skills[0]}</Bullet>
-                    )}
-                  </span>
-                </button>
-                <Button
-                  variant="pop"
-                  size="sm"
-                  aria-label={`Say hello to ${m.person.name}`}
-                  title={whyYouTwo(m)}
-                  onClick={() => {
-                    openSayHello({
-                      userId: m.person.userId,
-                      name: m.person.name,
-                      note: helloNote(m.person.name, need, hours, null),
-                    });
-                  }}
-                >
-                  Hello
-                </Button>
-              </li>
-            ))}
-          </ul>
           <h2 className={cx(styles.colTitle, styles.spaced, styles.rule)}>Open calls near you</h2>
           {asks.length === 0 && publicCalls.length === 0 && ventures.isSuccess && (
             <p className={styles.muted}>Asks from your ventures and others on Begin appear here.</p>
