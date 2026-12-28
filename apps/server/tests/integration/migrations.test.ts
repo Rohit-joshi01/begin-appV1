@@ -25,6 +25,7 @@ const EXPECTED_TABLES = [
   'notification',
   'notification_preference',
   'place',
+  'post_like',
   'project',
   'project_category',
   'project_member',
