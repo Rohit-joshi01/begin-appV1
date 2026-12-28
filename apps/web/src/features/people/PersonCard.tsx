@@ -1,6 +1,7 @@
 import { Button } from '~/components/ui/Button';
 import { Bullet, Chip } from '~/components/ui/Chip';
 import { PersonCharacter } from '~/components/shared/PersonAvatar';
+import { bannerBackground, type ProfileBanner } from '~/lib/banners';
 import { academicLine, hoursLabel } from '~/lib/profile-format';
 import type { Match } from './api';
 import { whyYouTwo } from './api';
@@ -15,6 +16,7 @@ export function PersonCard({
   place,
   why,
   primary,
+  banner,
 }: {
   match: Match;
   oneLiner: string | null;
@@ -26,6 +28,8 @@ export function PersonCard({
   why?: string;
   /** Replaces "Say hello" once there is a connection (Requested, Accept, Message). */
   primary?: { label: string; onClick: () => void; disabled?: boolean };
+  /** Their chosen banner, once their full profile has loaded; plain until then. */
+  banner?: ProfileBanner | undefined;
 }) {
   const p = match.person;
   const hours = hoursLabel(p.head.hours);
@@ -37,7 +41,10 @@ export function PersonCard({
         onClick={onOpen}
         aria-label={`Open ${p.name}'s page`}
       >
-        <span className={styles.stage}>
+        <span
+          className={styles.stage}
+          style={banner ? { background: bannerBackground(banner) } : undefined}
+        >
           <PersonCharacter id={p.userId} skills={p.skills} className={styles.character} />
         </span>
         <span className={styles.body}>

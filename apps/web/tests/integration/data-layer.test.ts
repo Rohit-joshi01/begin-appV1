@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fetchComments, fetchThreads, sendComment } from '~/features/messages/api';
 import { fetchPeople, fetchPerson, rankPeople } from '~/features/people/api';
 import {
+  draftFromProfile,
   EMPTY_DRAFT,
   fetchMe,
   fetchMyProfile,
@@ -51,6 +52,7 @@ afterAll(() => {
 });
 
 const draft = (over: Partial<ProfileDraft>): ProfileDraft => ({ ...EMPTY_DRAFT, ...over });
+const LOCAL = { year: '', branch: '', hideYear: false, hideBranch: false };
 
 describe('profile', () => {
   it('has no profile before onboarding', async () => {
@@ -100,6 +102,34 @@ describe('profile', () => {
     expect(second.headline).toBe('Design · 6 h a week · Open to join');
     expect(second.skills.map((s) => s.name).sort()).toEqual(['figma', 'motion']);
     expect(second.socialLinks.map((l) => l.platform)).toEqual(['other']);
+  });
+
+  it('saves the chosen banner, reads it back, and shows it to other people', async () => {
+    const { api, user } = await backend.user('Banner Person');
+    const created = await saveProfile(api, draft({ name: 'Banner Person', banner: 'iris' }), {
+      user: { name: 'Banner Person' },
+      profile: null,
+    });
+    expect(created.banner).toBe('iris');
+    expect(draftFromProfile(user, created, LOCAL).banner).toBe('iris');
+
+    const changed = await saveProfile(
+      api,
+      { ...draftFromProfile(user, created, LOCAL), banner: 'fern' },
+      { user: { name: 'Banner Person' }, profile: created },
+    );
+    expect(changed.banner).toBe('fern');
+    expect((await fetchPerson(dev.api, user.id)).banner).toBe('fern');
+  });
+
+  it('gives a page made without a choice the default banner', async () => {
+    const { api } = await backend.user('Default Banner');
+    const saved = await saveProfile(
+      api,
+      { ...EMPTY_DRAFT, name: 'Default Banner' },
+      { user: { name: 'Default Banner' }, profile: null },
+    );
+    expect(saved.banner).toBe('coral');
   });
 
   it('picks another username when the first is taken', async () => {

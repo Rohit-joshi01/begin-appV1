@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { requireAtLeastOneField } from './common';
-import { SOCIAL_PLATFORMS } from './enums';
+import { PROFILE_BANNERS, SOCIAL_PLATFORMS } from './enums';
 
 /** Usernames that would collide with routes or impersonate the platform. */
 export const RESERVED_USERNAMES = ['me', 'admin', 'api', 'begin', 'root', 'support', 'system'];
@@ -19,6 +19,7 @@ const profileFields = {
   bio: z.string().trim().max(2000).nullable().optional(),
   location: z.string().trim().max(100).nullable().optional(),
   isPublic: z.boolean().optional(),
+  banner: z.enum(PROFILE_BANNERS).optional(),
 };
 
 export const createProfileSchema = z.object({ username: usernameSchema, ...profileFields });

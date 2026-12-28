@@ -17,6 +17,32 @@
   --color-scrim: rgb(20 20 20 / 0.38);
   --color-success: #2f7d4f;
 
+  /* Profile banners: preset gradients people pick for their page (PROFILE_BANNERS). */
+  --coral-start: #f28b46;
+  --coral-main: #e06648;
+  --coral-end: #da4f4e;
+  --marigold-start: #f3c238;
+  --marigold-main: #eea023;
+  --marigold-end: #e57b24;
+  --fern-start: #81bf62;
+  --fern-main: #4ba964;
+  --fern-end: #27956d;
+  --lagoon-start: #42c5b6;
+  --lagoon-main: #19a9b0;
+  --lagoon-end: #0590b1;
+  --sky-start: #51b8f0;
+  --sky-main: #4895e8;
+  --sky-end: #4f7de5;
+  --iris-start: #97a1f7;
+  --iris-main: #947de4;
+  --iris-end: #a164d8;
+  --rose-start: #f68897;
+  --rose-main: #e26395;
+  --rose-end: #cc4fa5;
+  --slate-start: #9aaebc;
+  --slate-main: #8392a6;
+  --slate-end: #75809c;
+
   --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', system-ui, sans-serif;
   --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 

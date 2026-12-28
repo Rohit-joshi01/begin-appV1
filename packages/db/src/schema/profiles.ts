@@ -1,7 +1,7 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import { createdAt, id, updatedAt } from './_shared';
 import { user } from './auth';
-import { SOCIAL_PLATFORMS } from '@begin/validators/enums';
+import { DEFAULT_PROFILE_BANNER, PROFILE_BANNERS, SOCIAL_PLATFORMS } from '@begin/validators/enums';
 
 export const userProfile = sqliteTable(
   'user_profile',
@@ -16,6 +16,8 @@ export const userProfile = sqliteTable(
     bio: text('bio'),
     location: text('location'),
     isPublic: integer('is_public', { mode: 'boolean' }).notNull().default(true),
+    /** One of PROFILE_BANNERS: a preset gradient, never an uploaded image. */
+    banner: text('banner', { enum: PROFILE_BANNERS }).notNull().default(DEFAULT_PROFILE_BANNER),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
