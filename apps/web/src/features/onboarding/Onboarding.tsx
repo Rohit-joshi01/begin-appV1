@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Logo } from '~/components/navigation/Logo';
 import { Character } from '~/components/illustrations/Character';
 import { Button } from '~/components/ui/Button';
@@ -11,7 +11,7 @@ import type { Profile } from '~/types/api';
 import { draftFromProfile, type ProfileDraft } from '../profile/api';
 import { ProfileForm } from '../profile/ProfileForm';
 import { ProfilePreview } from '../profile/ProfilePreview';
-import { validateDraft } from '../profile/schema';
+import { missingRequired, validateDraft } from '../profile/schema';
 import { useSaveProfile } from '../profile/useSaveProfile';
 import styles from './Onboarding.module.css';
 
@@ -46,6 +46,13 @@ function StartArt({ value }: { value: Start }) {
   );
 }
 
+/** "College, Year and Bio". */
+function listOf(items: readonly string[]): string {
+  return items.length < 2
+    ? (items[0] ?? '')
+    : `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}`;
+}
+
 export function Onboarding({
   user,
   profile,
@@ -58,7 +65,10 @@ export function Onboarding({
   const [step, setStep] = useState(0);
   const [start, setStart] = useState<Start>(extras.start ?? 'idea');
   const [draft, setDraft] = useState<ProfileDraft>(() => draftFromProfile(user, profile, extras));
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  // Errors show once "Finish my page" was pressed, then update as fields are filled in.
+  const [attempts, setAttempts] = useState(0);
+  const errors = attempts > 0 ? validateDraft(draft, { required: true }) : {};
+  const missing = attempts > 0 ? missingRequired(draft) : [];
   const save = useSaveProfile(user.id);
 
   // Device-only details load after hydration; fold them in when they change (adjusting state
@@ -83,13 +93,17 @@ export function Onboarding({
     if (extras.start) setStart(extras.start);
   }
 
+  // After a blocked attempt, take the person to the first field that needs them.
+  useEffect(() => {
+    if (attempts === 0) return;
+    document
+      .querySelector<HTMLElement>('input[aria-invalid="true"], textarea[aria-invalid="true"]')
+      ?.focus();
+  }, [attempts]);
+
   function finish() {
-    const problems = validateDraft(draft);
-    setErrors(problems);
-    if (Object.keys(problems).length) {
-      document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-      return;
-    }
+    setAttempts((n) => n + 1);
+    if (Object.keys(validateDraft(draft, { required: true })).length) return;
     save.mutate(
       { draft, user, profile },
       {
@@ -163,19 +177,26 @@ export function Onboarding({
           <div className={styles.formCol}>
             <h1 className={styles.makeTitle}>Make your page</h1>
             <p className={styles.muted}>
-              People on your campus read this before they reply. Short answers are fine.
+              People on your campus read this before they reply. Short answers are fine. Fields
+              marked <span className={styles.star}>*</span> are required.
             </p>
             <div className={styles.formBody}>
               <ProfileForm
                 draft={draft}
                 onChange={setDraft}
                 errors={errors}
+                markRequired
                 allowIntros={extras.allowIntros}
                 onAllowIntros={(on) => {
                   setExtras(user.id, { allowIntros: on });
                 }}
               />
             </div>
+            {missing.length > 0 && (
+              <Notice tone="error" title="A few things before your page goes up">
+                Fill in {listOf(missing)}.
+              </Notice>
+            )}
             {save.isError && <Notice tone="error">{describeError(save.error)}</Notice>}
             <div className={styles.footer}>
               <Button

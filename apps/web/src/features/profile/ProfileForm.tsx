@@ -5,6 +5,7 @@ import { Toggle } from '~/components/ui/Toggle';
 import { cx } from '~/lib/cx';
 import { AVAILABILITY, type Availability } from '~/lib/profile-format';
 import type { ProfileDraft } from './api';
+import { CollegeField } from './CollegeField';
 import styles from './ProfileForm.module.css';
 
 export interface ProfileFormProps {
@@ -15,6 +16,8 @@ export interface ProfileFormProps {
   onAllowIntros: (on: boolean) => void;
   /** `cards` is the My page layout; `sections` is the onboarding layout. */
   layout?: 'sections' | 'cards';
+  /** Mark the fields "Finish my page" needs (see REQUIRED_FIELDS in schema.ts). */
+  markRequired?: boolean;
 }
 
 /** The fields of "Make your page" and "My page", grouped as in the recording. */
@@ -25,6 +28,7 @@ export function ProfileForm({
   allowIntros,
   onAllowIntros,
   layout = 'sections',
+  markRequired = false,
 }: ProfileFormProps) {
   const set = <K extends keyof ProfileDraft>(key: K, value: ProfileDraft[K]) => {
     onChange({ ...draft, [key]: value });
@@ -45,6 +49,7 @@ export function ProfileForm({
         <div className={styles.grid}>
           <TextField
             label="Full name"
+            fieldClassName={styles.span2}
             value={draft.name}
             onChange={(e) => {
               set('name', e.target.value);
@@ -52,16 +57,15 @@ export function ProfileForm({
             error={errors.name}
             autoComplete="name"
             maxLength={100}
+            required={markRequired}
           />
-          <TextField
-            label="College"
+          <CollegeField
             value={draft.college}
-            onChange={(e) => {
-              set('college', e.target.value);
+            onChange={(college) => {
+              set('college', college);
             }}
             error={errors.college}
-            placeholder="Your college name"
-            maxLength={100}
+            required={markRequired}
           />
           <TextField
             label="Year"
@@ -72,6 +76,7 @@ export function ProfileForm({
             error={errors.year}
             placeholder="Second year"
             maxLength={20}
+            required={markRequired}
           />
           <TextField
             label="Branch"
@@ -82,6 +87,7 @@ export function ProfileForm({
             error={errors.branch}
             placeholder="Computer science"
             maxLength={40}
+            required={markRequired}
           />
           <TextField
             label="Weekly hours you can give"
@@ -99,7 +105,6 @@ export function ProfileForm({
               );
             }}
             error={errors.hours}
-            placeholder="6"
           />
           <TextField
             label={layout === 'cards' ? 'Short bio, up to 280 characters' : 'Bio'}
@@ -111,6 +116,7 @@ export function ProfileForm({
             error={errors.about}
             placeholder="What are you working on or curious about?"
             maxLength={280}
+            required={markRequired}
             showCount={layout === 'cards'}
           />
         </div>
@@ -128,6 +134,8 @@ export function ProfileForm({
               set('skills', v);
             }}
             placeholder="Add a skill and press enter"
+            error={errors.skills}
+            required={markRequired}
           />
           <TagInput
             label="Interests"

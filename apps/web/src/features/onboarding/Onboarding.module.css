@@ -173,3 +173,7 @@
     grid-template-columns: 1fr;
   }
 }
+
+.star {
+  color: var(--color-coral-ink);
+}
