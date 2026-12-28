@@ -129,6 +129,7 @@ describe('middleware', () => {
     const request = new Request(url, { headers: { ...headers, ...(cookie ? { cookie } : {}) } });
     const args = {
       request,
+      url: new URL(url),
       context,
       params: {},
       unstable_pattern: '',

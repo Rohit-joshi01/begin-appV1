@@ -20,11 +20,10 @@ export class GeoFailure extends Error {
 export const GEO_MESSAGES: Record<Exclude<GeoStatus, 'idle' | 'granted'>, string> = {
   asking: 'Waiting for your browser…',
   denied:
-    'Location permission is turned off for Begin. Allow it in your browser’s site settings, or choose your area from the list instead.',
-  unavailable:
-    'Your device could not work out where you are. Try again near a window or on Wi-Fi, or choose your area from the list.',
-  timeout: 'Finding your location took too long. Try again, or choose your area from the list.',
-  unsupported: 'This browser cannot share a location. Choose your area from the list instead.',
+    'Location permission is turned off for Begin. Allow it in your browser’s site settings, then try again.',
+  unavailable: 'Your device could not work out where you are. Try again near a window or on Wi-Fi.',
+  timeout: 'Finding your location took too long. Try again.',
+  unsupported: 'This browser cannot share a location. Try another browser or device.',
 };
 
 /** Maps a GeolocationPositionError code (1, 2, 3) to a status. */

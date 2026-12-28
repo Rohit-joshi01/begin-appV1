@@ -205,6 +205,16 @@ export const conversationViewSchema = z.object({
 });
 export type ConversationView = z.infer<typeof conversationViewSchema>;
 
+/** What a chat with someone would be, before anything is written. */
+export const directLookupViewSchema = z.object({
+  /** The chat you already have, or null: it is created with its first message. */
+  conversation: conversationViewSchema.nullable(),
+  person: conversationMemberViewSchema.pick({ userId: true, name: true, image: true }),
+  /** False when you two aren't connected: the first message goes as a request. */
+  trusted: z.boolean(),
+});
+export type DirectLookupView = z.infer<typeof directLookupViewSchema>;
+
 // ---------------------------------------------------------------------------------------
 // Realtime: client → server
 // ---------------------------------------------------------------------------------------

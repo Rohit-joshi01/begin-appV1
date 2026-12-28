@@ -1,3 +1,5 @@
+import { conversation } from '@begin/db';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { messagingService } from '../../src/modules/messaging';
 import { createTestHarness, type TestHarness, type TestUser } from '../helpers/app';
@@ -101,6 +103,62 @@ describe('direct conversations', () => {
       body: { userId: bob.id },
     });
     expect(anonymous.status).toBe(401);
+  });
+});
+
+describe('looking at a chat before writing', () => {
+  const lookUp = (from: TestUser, userId: string) =>
+    h.json(`/api/v1/conversations/direct/${userId}`, { cookie: from.cookie });
+  const direct = async (who: TestUser) =>
+    (await h.json('/api/v1/conversations', { cookie: who.cookie })).body.data as { id: string }[];
+
+  it('says who it is with and creates nothing', async () => {
+    const [ann, ben] = [await createPerson(h, 'Ann'), await createPerson(h, 'Ben')];
+    const stranger = await lookUp(ann, ben.id);
+    expect(stranger.status).toBe(200);
+    expect(stranger.body.data).toEqual({
+      conversation: null,
+      person: { userId: ben.id, name: 'Ben', image: null },
+      trusted: false,
+    });
+    await connect(h, ann, ben);
+    expect((await lookUp(ann, ben.id)).body.data).toMatchObject({
+      conversation: null,
+      trusted: true,
+    });
+    const rows = await h.db
+      .select({ id: conversation.id })
+      .from(conversation)
+      .where(eq(conversation.createdById, ann.id));
+    expect(rows).toEqual([]);
+  });
+
+  it('keeps a chat nobody has written in with the person who opened it', async () => {
+    const [cat, dan] = [await createPerson(h, 'Cat'), await createPerson(h, 'Dan')];
+    const id = await openDirect(h, cat, dan);
+    expect(await direct(cat)).toHaveLength(1);
+    expect((await lookUp(cat, dan.id)).body.data.conversation.id).toBe(id);
+    expect(await direct(dan)).toEqual([]);
+    expect((await lookUp(dan, cat.id)).body.data.conversation).toBeNull();
+
+    await send(cat, id, 'Hello Dan');
+    expect((await direct(dan)).map((c) => c.id)).toEqual([id]);
+    expect((await lookUp(dan, cat.id)).body.data.conversation.id).toBe(id);
+  });
+
+  it('refuses the same people as starting one does', async () => {
+    const [eve, fin] = [await createPerson(h, 'Eve'), await createPerson(h, 'Fin')];
+    expect((await lookUp(eve, eve.id)).status).toBe(400);
+    expect((await lookUp(eve, 'no-such-user')).status).toBe(404);
+    expect((await lookUp(eve, (await h.signUp()).id)).status).toBe(404);
+    expect((await h.json(`/api/v1/conversations/direct/${fin.id}`)).status).toBe(401);
+    const blocked = await h.json('/api/v1/blocks', {
+      method: 'POST',
+      cookie: fin.cookie,
+      body: { userId: eve.id },
+    });
+    expect(blocked.status).toBe(201);
+    expect((await lookUp(eve, fin.id)).status).toBe(403);
   });
 });
 
@@ -271,6 +329,24 @@ describe('groups and members', () => {
       res.body.data.members.map((m: { userId: string; role: string }) => [m.userId, m.role]),
     );
     expect(roles).toEqual({ [alice.id]: 'owner', [bob.id]: 'member', [carol.id]: 'member' });
+  });
+
+  it('creates one group when the same request arrives several times', async () => {
+    const make = (who: TestUser, name: string) =>
+      h.json('/api/v1/conversations/groups', {
+        method: 'POST',
+        cookie: who.cookie,
+        body: { name, memberIds: [who.id === alice.id ? bob.id : alice.id] },
+      });
+    const atOnce = await Promise.all(Array.from({ length: 5 }, () => make(alice, 'Only once')));
+    expect(atOnce.map((r) => r.status).sort()).toEqual([201, 409, 409, 409, 409]);
+    expect((await make(alice, 'Another name')).status).toBe(201);
+    expect((await make(bob, 'Only once')).status).toBe(201);
+    await h.db
+      .update(conversation)
+      .set({ createdAt: new Date(Date.now() - 61_000) })
+      .where(eq(conversation.name, 'Only once'));
+    expect((await make(alice, 'Only once')).status).toBe(201);
   });
 
   it('validates group input', async () => {
@@ -499,6 +575,7 @@ describe('message requests', () => {
     const workspaceId = await createWorkspace(h, a, 'Team');
     await addMember(h, a, workspaceId, c);
     const teammates = await openRequest(h, c, a);
+    await send(c, teammates, 'Hi team');
     for (const id of [connected, teammates]) {
       const res = await h.json(`/api/v1/conversations/${id}`, { cookie: a.cookie });
       expect(res.body.data.request.status).toBe('accepted');

@@ -25,6 +25,7 @@ export const ProfileSchema = z
     bio: z.string().nullable(),
     location: z.string().nullable(),
     isPublic: z.boolean(),
+    allowsIntros: z.boolean(),
     createdAt: z.string(),
     updatedAt: z.string(),
     socialLinks: z.array(SocialLinkSchema),

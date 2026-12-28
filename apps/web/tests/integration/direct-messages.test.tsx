@@ -5,12 +5,13 @@
  * be delivered deterministically. Real end-to-end sockets are covered by the server's
  * realtime-ws tests and the Playwright two-browser test.
  */
-import { screen, waitFor, within } from '@testing-library/react';
+import { conversation } from '@begin/db';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Messages } from '~/features/messages/Messages';
 import { openDirectConversation } from '~/features/messages/conversations';
-import { acceptConnection, requestConnection } from '~/features/people/discovery';
+import { acceptConnection, blockPerson, requestConnection } from '~/features/people/discovery';
 import { EMPTY_DRAFT, saveProfile } from '~/features/profile/api';
 import { messagingService } from '../../../server/src/modules/messaging';
 import { startBackend, type Backend } from './support/backend';
@@ -80,6 +81,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+async function person(name: string) {
+  const who = await backend.user(name);
+  await saveProfile(
+    who.api,
+    { ...EMPTY_DRAFT, name: who.user.name },
+    { user: who.user, profile: null },
+  );
+  return who;
+}
+
+const conversationCount = async () =>
+  (await backend.harness.db.select({ id: conversation.id }).from(conversation)).length;
+
 function renderAsAlice(url = '/app/messages') {
   return renderAs(alice, url);
 }
@@ -126,14 +140,19 @@ describe('Direct messages', () => {
     });
 
     const box = screen.getByRole('textbox', { name: 'Write a message' });
-    // Enter is a new line, never a send.
-    await user.type(box, 'Line one{Enter}line two');
+    // Enter with nothing written does nothing; Shift+Enter is a new line.
+    await user.type(box, '{Enter}');
+    expect(box).toHaveValue('');
+    await user.type(box, 'Line one{Shift>}{Enter}{/Shift}line two');
     expect(box).toHaveValue('Line one\nline two');
+    // Enter that only confirms a word in an input method does not send.
+    fireEvent.keyDown(box, { key: 'Enter', isComposing: true });
     expect(socket().sent.some((e) => e.type === 'message:send')).toBe(false);
     expect(socket().sent.some((e) => e.type === 'typing:start')).toBe(true);
-    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await user.type(box, '{Enter}');
     expect(box).toHaveValue('');
     expect(box).toHaveFocus();
+    expect(socket().sent.filter((e) => e.type === 'message:send')).toHaveLength(1);
 
     const sent = socket().sent.find((e) => e.type === 'message:send');
     expect(sent?.data).toMatchObject({ conversationId, content: 'Line one\nline two' });
@@ -237,21 +256,64 @@ describe('Direct messages', () => {
     expect(resends[1]?.data?.clientMessageId).toBe(resends[0]?.data?.clientMessageId);
   });
 
-  it('opens a conversation from a profile link (?with=)', async () => {
+  it('shows a new chat from a profile link (?with=) without creating anything', async () => {
     const carol = await backend.user('Carol Realtime');
     await saveProfile(
       carol.api,
       { ...EMPTY_DRAFT, name: carol.user.name },
       { user: carol.user, profile: null },
     );
+    const before = await conversationCount();
     const { router } = renderAsAlice(`/app/messages?with=${carol.user.id}`);
     expect(await screen.findByRole('heading', { name: 'Carol Realtime' })).toBeInTheDocument();
-    // Not connected: the chat opens as a message request.
-    const params = new URLSearchParams(router.state.location.search);
-    expect(params.get('tab')).toBe('requests');
-    expect(params.get('c')).toBeTruthy();
-    expect(await screen.findByText('No messages yet. Say hello.')).toBeInTheDocument();
+    expect(screen.getByText('No messages yet. Say hello.')).toBeInTheDocument();
+    // Not connected: the first message will be a request.
     expect(screen.getByText(/your first message goes as a request/)).toBeInTheDocument();
+    // The list stays beside it, and leaving the chat leaves nothing behind.
+    await userEvent.click(screen.getByRole('button', { name: /Bob Realtime/ }));
+    expect(await screen.findByRole('heading', { name: 'Bob Realtime' })).toBeInTheDocument();
+    expect(new URLSearchParams(router.state.location.search).get('with')).toBeNull();
+    expect(await conversationCount()).toBe(before);
+  });
+
+  it('opens the chat you already have from a profile link', async () => {
+    const { router } = renderAsAlice(`/app/messages?with=${bob.user.id}`);
+    expect((await screen.findAllByText('Hey Alice, got a minute?')).length).toBeGreaterThan(0);
+    await waitFor(() => {
+      expect(new URLSearchParams(router.state.location.search).get('c')).toBe(conversationId);
+    });
+  });
+
+  it('starts a chat with someone you are connected with by sending the first message', async () => {
+    const user = userEvent.setup();
+    const finn = await person('Finn Realtime');
+    const asked = await requestConnection(finn.api, alice.user.id);
+    await acceptConnection(alice.api, asked.id);
+    const { router } = renderAs(finn, `/app/messages?with=${alice.user.id}`);
+    const box = await screen.findByLabelText('Write a message');
+    expect(screen.queryByText(/goes as a request/)).not.toBeInTheDocument();
+    await user.type(box, 'Hi Alice{Enter}');
+    expect(await screen.findByText('Sending…')).toBeInTheDocument();
+    const id = new URLSearchParams(router.state.location.search).get('c');
+    expect(id).toBeTruthy();
+    const sent = socket().sent.filter((e) => e.type === 'message:send');
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.data).toMatchObject({ conversationId: id, content: 'Hi Alice' });
+    // Ready for the next message without a click.
+    expect(screen.getByLabelText('Write a message')).toHaveFocus();
+    expect(screen.getByLabelText('Write a message')).toHaveValue('');
+  });
+
+  it('keeps what you wrote when the chat could not be started', async () => {
+    const user = userEvent.setup();
+    const gwen = await person('Gwen Realtime');
+    renderAsAlice(`/app/messages?with=${gwen.user.id}`);
+    const box = await screen.findByLabelText('Write a message');
+    await blockPerson(gwen.api, alice.user.id);
+    await user.type(box, 'Hi Gwen{Enter}');
+    expect(await screen.findByText("Couldn't send your message")).toBeInTheDocument();
+    expect(box).toHaveValue('Hi Gwen');
+    expect(socket().sent.some((e) => e.type === 'message:send')).toBe(false);
   });
 
   it('sends one message as a request, then waits for an answer', async () => {
@@ -262,7 +324,7 @@ describe('Direct messages', () => {
       { ...EMPTY_DRAFT, name: dave.user.name },
       { user: dave.user, profile: null },
     );
-    renderAs(dave, `/app/messages?with=${alice.user.id}`);
+    const { router } = renderAs(dave, `/app/messages?with=${alice.user.id}`);
     await screen.findByText(/your first message goes as a request/);
     await user.type(screen.getByLabelText('Write a message'), 'Hi Alice, loved your venture!');
     await user.click(screen.getByRole('button', { name: 'Send' }));
@@ -270,6 +332,10 @@ describe('Direct messages', () => {
       await screen.findByText(/Message request sent. You can send more once Alice accepts./),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('Write a message')).not.toBeInTheDocument();
+    // Not connected: it now waits under Requests.
+    const params = new URLSearchParams(router.state.location.search);
+    expect(params.get('tab')).toBe('requests');
+    expect(params.get('c')).toBeTruthy();
   });
 
   it('lets the recipient accept a request, which moves it to Direct messages', async () => {

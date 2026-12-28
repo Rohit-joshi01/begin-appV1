@@ -2,7 +2,8 @@ import type { Database } from '@begin/db';
 import type { CreateMilestoneInput, TaskStatus, UpdateMilestoneInput } from '@begin/validators';
 import { requireMilestoneAccess, requireProjectAccess } from '../../lib/access';
 import { toDate } from '../../lib/dates';
-import { notFound, withUniqueConflict } from '../../lib/errors';
+import { duplicateSince } from '../../lib/duplicates';
+import { conflict, notFound, withUniqueConflict } from '../../lib/errors';
 import * as repo from './milestones.repository';
 import type {
   MilestoneDetail,
@@ -56,12 +57,17 @@ export async function createMilestone(
   input: CreateMilestoneInput,
 ): Promise<MilestoneDetail> {
   await requireProjectAccess(db, projectId, userId, 'contribute');
-  const row = await repo.insert(db, {
-    projectId,
-    title: input.title,
-    description: input.description ?? null,
-    dueDate: toDate(input.dueDate) ?? null,
-  });
+  const row = await repo.insertUnlessRecent(
+    db,
+    {
+      projectId,
+      title: input.title,
+      description: input.description ?? null,
+      dueDate: toDate(input.dueDate) ?? null,
+    },
+    duplicateSince(),
+  );
+  if (!row) throw conflict('This project got a milestone with this title a moment ago.');
   return detail(db, row);
 }
 

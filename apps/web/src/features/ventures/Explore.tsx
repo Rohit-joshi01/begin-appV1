@@ -8,8 +8,9 @@ import { PersonAvatar, PersonCharacter } from '~/components/shared/PersonAvatar'
 import { Button, ButtonLink } from '~/components/ui/Button';
 import { Chip, ChipList } from '~/components/ui/Chip';
 import { EmptyState, LoadingRows, Notice, QueryError } from '~/components/ui/Feedback';
-import { TextField } from '~/components/ui/Field';
+import { FieldShell, fieldStyles } from '~/components/ui/Field';
 import { StageProgress } from '~/components/ui/StageProgress';
+import { SuggestInput } from '~/components/ui/SuggestInput';
 import { useSessionUser } from '~/hooks/useSessionUser';
 import { ApiError } from '~/lib/api-error';
 import { firstName } from '~/lib/character';
@@ -17,6 +18,7 @@ import { cx } from '~/lib/cx';
 import { queries } from '~/lib/queries';
 import { STAGES } from '~/lib/venture-format';
 import { useUi } from '~/stores/StoresProvider';
+import { useSuggestions } from '../search/useSuggestions';
 import { exploreSearch, type PublicOpenCall, type PublicVenture } from './public-ventures';
 import styles from './Ventures.module.css';
 
@@ -36,6 +38,7 @@ function callMeta({ details }: PublicOpenCall) {
 export function Explore() {
   const api = useApi();
   const [params, setParams] = useSearchParams();
+  const { start, suggest } = useSuggestions('ventures');
   const q = exploreSearch(params);
   const selectedId = params.get('v');
   const found = useInfiniteQuery(queries.publicVentures(api, q));
@@ -60,16 +63,19 @@ export function Explore() {
   return (
     <div className={selectedId ? md.hasSelection : md.noSelection}>
       <form role="search" className={styles.search} onSubmit={search}>
-        <TextField
-          key={q}
-          label="Search ventures"
-          type="search"
-          name="q"
-          defaultValue={q}
-          maxLength={100}
-          placeholder="A name, a problem or a topic"
-          autoComplete="off"
-        />
+        <FieldShell id="explore-search" label="Search ventures">
+          <SuggestInput
+            key={q}
+            id="explore-search"
+            name="q"
+            suggest={suggest}
+            onFocus={start}
+            className={fieldStyles.control}
+            defaultValue={q}
+            maxLength={100}
+            placeholder="A name, a problem or a topic"
+          />
+        </FieldShell>
         <Button type="submit" variant="secondary" icon={<SearchIcon size={16} />}>
           Search
         </Button>

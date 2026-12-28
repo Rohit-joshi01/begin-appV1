@@ -16,12 +16,12 @@ import { useSessionUser } from '~/hooks/useSessionUser';
 import { firstName } from '~/lib/character';
 import { cx } from '~/lib/cx';
 import { shortDate } from '~/lib/dates';
-import { academicLine, hoursLabel, parseHeadline } from '~/lib/profile-format';
+import { academicLine, parseHeadline } from '~/lib/profile-format';
 import { queries } from '~/lib/queries';
 import { STAGES } from '~/lib/venture-format';
 import { useExtras, usePeopleState, useUi } from '~/stores/StoresProvider';
 import { helloNote, rankPeople, whyYouTwo } from '../people/api';
-import { receivedRequests } from '../requests/api';
+import { useWaitingRequests } from '../requests/useWaitingRequests';
 import type { SaveTarget } from '../saved/api';
 import { useMoveLocalSaves, useSaved } from '../saved/useSaved';
 import { buildUpdates } from '../updates/model';
@@ -30,7 +30,7 @@ import { canManageAsk, openAsks, type Ask } from '../ventures/api';
 import type { FeedPost } from '../ventures/public-ventures';
 import { useDeletePost } from '../ventures/useDeletePost';
 import { meetMode } from './meet';
-import { exploreHref, PostCard } from './PostCard';
+import { PostCard } from './PostCard';
 import { VenturesToJoin } from './VenturesToJoin';
 import styles from './Today.module.css';
 
@@ -46,6 +46,7 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
   const people = useQuery(queries.people(api));
   const ventures = useQuery(queries.ventures(api));
   const notifications = useQuery(queries.notifications(api));
+  const waiting = useWaitingRequests();
   const timeline = useInfiniteQuery(queries.ventureFeed(api));
   const need = usePeopleState((s) => s.need);
   const hours = usePeopleState((s) => s.hours);
@@ -97,8 +98,6 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
   // loaded, so the feed stays in time order as it grows.
   const horizon = hasNextPage ? (loaded.at(-1)?.at ?? null) : null;
   const inView = (at: string) => horizon === null || at >= horizon;
-  const publicCalls = posts.filter((p) => p.openCall);
-  const waiting = receivedRequests((notifications.data ?? []).filter((n) => !n.readAt)).length;
   const unreadMessages = (notifications.data ?? []).filter(
     (n) => n.type === 'task_commented' && !n.readAt,
   ).length;
@@ -465,54 +464,37 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
                         )}
                       </span>
                     </button>
-                    <Button
-                      variant="pop"
-                      size="sm"
-                      aria-label={`Say hello to ${m.person.name}`}
-                      title={whyYouTwo(m)}
-                      onClick={() => {
-                        openSayHello({
-                          userId: m.person.userId,
-                          name: m.person.name,
-                          note: helloNote(m.person.name, need, hours, null),
-                        });
-                      }}
-                    >
-                      Hello
-                    </Button>
+                    {m.person.allowsIntros ? (
+                      <Button
+                        variant="pop"
+                        size="sm"
+                        aria-label={`Say hello to ${m.person.name}`}
+                        title={whyYouTwo(m)}
+                        onClick={() => {
+                          openSayHello({
+                            userId: m.person.userId,
+                            name: m.person.name,
+                            note: helloNote(m.person.name, need, hours, null),
+                          });
+                        }}
+                      >
+                        Hello
+                      </Button>
+                    ) : (
+                      <ButtonLink
+                        variant="pop"
+                        size="sm"
+                        to={`/app/messages?with=${encodeURIComponent(m.person.userId)}`}
+                        aria-label={`Message ${m.person.name}`}
+                      >
+                        Message
+                      </ButtonLink>
+                    )}
                   </li>
                 ))}
               </ul>
             </>
           )}
-          <h2 className={cx(styles.colTitle, styles.spaced, styles.rule)}>Open calls near you</h2>
-          {asks.length === 0 && publicCalls.length === 0 && ventures.isSuccess && (
-            <p className={styles.muted}>Asks from your ventures and others on Begin appear here.</p>
-          )}
-          <ul className={styles.calls}>
-            {asks.slice(0, 4).map((a) => (
-              <li key={a.id}>
-                <Link to={`/app/open-calls?ask=${a.id}`} className={styles.call}>
-                  <span className={styles.callTitle}>{a.title}</span>
-                  <span className={styles.muted}>
-                    {[a.ventureName, hoursLabel(a.details.hours)].filter(Boolean).join(', ')}
-                  </span>
-                </Link>
-              </li>
-            ))}
-            {publicCalls.slice(0, Math.max(0, 4 - asks.length)).map((p) => (
-              <li key={p.id}>
-                <Link to={exploreHref(p.venture.id)} className={styles.call}>
-                  <span className={styles.callTitle}>{p.openCall?.title}</span>
-                  <span className={styles.muted}>
-                    {[p.venture.name, hoursLabel(p.openCall?.details.hours ?? null)]
-                      .filter(Boolean)
-                      .join(', ')}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
         </aside>
       </div>
       {removal.dialog}

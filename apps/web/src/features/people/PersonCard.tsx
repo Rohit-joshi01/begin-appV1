@@ -10,20 +10,16 @@ import styles from './PersonCard.module.css';
 export function PersonCard({
   match,
   oneLiner,
-  saved,
   onOpen,
   onHello,
-  onSave,
   place,
   why,
   primary,
 }: {
   match: Match;
   oneLiner: string | null;
-  saved: boolean;
   onOpen: () => void;
   onHello: () => void;
-  onSave: () => void;
   /** "About 3 km away · Galotias University": only what they chose to share. */
   place?: string | null;
   /** The server's explanation; defaults to the skill-based sentence. */
@@ -69,9 +65,6 @@ export function PersonCard({
             className={styles.hello}
           >
             {primary?.label ?? 'Say hello'}
-          </Button>
-          <Button variant="secondary" onClick={onSave} aria-pressed={saved}>
-            {saved ? 'Saved' : 'Save'}
           </Button>
         </div>
       </div>

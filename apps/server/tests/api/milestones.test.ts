@@ -1,3 +1,5 @@
+import { milestone } from '@begin/db';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestHarness, type TestHarness, type TestUser } from '../helpers/app';
 import { addMember, createProject, createTask, createWorkspace } from '../helpers/fixtures';
@@ -32,6 +34,29 @@ const create = (cookie: string, body: Record<string, unknown> = { title: 'MVP' }
   h.json(`/api/v1/projects/${projectId}/milestones`, { method: 'POST', cookie, body });
 
 describe('milestones', () => {
+  it('creates one when the same request arrives several times', async () => {
+    const body = { title: 'Only once', description: 'x', dueDate: '2027-03-01T00:00:00Z' };
+    const atOnce = await Promise.all(
+      Array.from({ length: 5 }, () => create(contributor.cookie, body)),
+    );
+    expect(atOnce.map((r) => r.status).sort()).toEqual([201, 409, 409, 409, 409]);
+    const made = atOnce.find((r) => r.status === 201);
+    expect(made?.body.data).toMatchObject({
+      projectId,
+      title: 'Only once',
+      description: 'x',
+      status: 'open',
+      dueDate: '2027-03-01T00:00:00.000Z',
+    });
+    await h.db
+      .update(milestone)
+      .set({ createdAt: new Date(Date.now() - 61_000) })
+      .where(eq(milestone.title, 'Only once'));
+    const later = await create(contributor.cookie, { title: 'Only once' });
+    expect(later.status).toBe(201);
+    expect(later.body.data).toMatchObject({ description: null, dueDate: null });
+  });
+
   it('tracks progress as tasks are linked and completed', async () => {
     const m = await create(contributor.cookie, { title: 'MVP', dueDate: '2027-03-01T00:00:00Z' });
     expect(m.status).toBe(201);
@@ -72,7 +97,8 @@ describe('milestones', () => {
     const list = await h.json(`/api/v1/projects/${projectId}/milestones`, {
       cookie: viewer.cookie,
     });
-    expect(list.body.data[0].progress.percentComplete).toBe(100);
+    const listed = (list.body.data as { id: string }[]).find((x) => x.id === mid);
+    expect(listed).toMatchObject({ progress: { percentComplete: 100 } });
 
     const unlink = await h.json(`/api/v1/milestones/${mid}/tasks/${t1}`, {
       method: 'DELETE',

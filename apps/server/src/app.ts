@@ -7,7 +7,8 @@ import { secureHeaders } from 'hono/secure-headers';
 import type { AppEnv } from './lib/context';
 import { contextMiddleware, type DatabaseFactory } from './middleware/context';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
-import { userRateLimit } from './middleware/rate-limit';
+import { apiRateLimit, userRateLimit } from './middleware/rate-limit';
+import { sameOrigin } from './middleware/same-origin';
 import { requireAuth, sessionMiddleware } from './middleware/session';
 import { authRouter } from './routes/auth';
 import { membershipsRouter } from './modules/memberships';
@@ -25,6 +26,7 @@ import { placesRouter } from './modules/places';
 import { safetyRouter } from './modules/safety';
 import { likesRouter } from './modules/likes';
 import { savedRouter } from './modules/saved';
+import { searchRouter } from './modules/search';
 import { venturesRouter } from './modules/ventures';
 import { workspacesRouter } from './modules/workspaces';
 import type { RealtimeFactory } from './realtime/types';
@@ -66,18 +68,25 @@ export function createApp(options: CreateAppOptions = {}) {
 
   app.route('/api/auth', authRouter);
 
+  // Better Auth checks origins itself; this covers the rest of the API.
+  app.use(`${API_PREFIX}/*`, sameOrigin);
   app.use(`${API_PREFIX}/*`, sessionMiddleware);
   app.use(`${API_PREFIX}/*`, requireAuth(PUBLIC_API_PATHS));
+
+  // Per-user limits on every request, and tighter ones on writes (no-ops without the bindings).
+  app.use(`${API_PREFIX}/*`, apiRateLimit);
 
   // Per-user limits on discovery searches and social actions (no-op without the binding).
   for (const group of [
     'discover',
+    'people',
     'places',
     'campuses',
     'connections',
     'blocks',
     'reports',
     'ventures',
+    'search',
   ]) {
     // `/group/*` also matches `/group` itself in Hono, so one registration covers both.
     app.use(`${API_PREFIX}/${group}/*`, userRateLimit);
@@ -104,7 +113,8 @@ export function createApp(options: CreateAppOptions = {}) {
     .route(API_PREFIX, safetyRouter)
     .route(API_PREFIX, venturesRouter)
     .route(API_PREFIX, savedRouter)
-    .route(API_PREFIX, likesRouter);
+    .route(API_PREFIX, likesRouter)
+    .route(API_PREFIX, searchRouter);
 
   app.doc31(`${API_PREFIX}/openapi.json`, {
     openapi: '3.1.0',

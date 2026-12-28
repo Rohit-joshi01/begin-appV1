@@ -4,6 +4,7 @@ import { TagInput } from '~/components/ui/TagInput';
 import { Toggle } from '~/components/ui/Toggle';
 import { cx } from '~/lib/cx';
 import { AVAILABILITY, type Availability } from '~/lib/profile-format';
+import { AllowIntrosToggle } from '../settings/AllowIntrosToggle';
 import type { ProfileDraft } from './api';
 import { CollegeField } from './CollegeField';
 import styles from './ProfileForm.module.css';
@@ -12,8 +13,6 @@ export interface ProfileFormProps {
   draft: ProfileDraft;
   onChange: (next: ProfileDraft) => void;
   errors: Record<string, string>;
-  allowIntros: boolean;
-  onAllowIntros: (on: boolean) => void;
   /** `cards` is the My page layout; `sections` is the onboarding layout. */
   layout?: 'sections' | 'cards';
   /** Mark the fields "Finish my page" needs (see REQUIRED_FIELDS in schema.ts). */
@@ -25,8 +24,6 @@ export function ProfileForm({
   draft,
   onChange,
   errors,
-  allowIntros,
-  onAllowIntros,
   layout = 'sections',
   markRequired = false,
 }: ProfileFormProps) {
@@ -253,12 +250,7 @@ export function ProfileForm({
               set('hideBranch', v);
             }}
           />
-          <Toggle
-            label="Allow intro requests"
-            description="People can ask to be introduced to you. Kept on this device until the server supports requests."
-            checked={allowIntros}
-            onChange={onAllowIntros}
-          />
+          <AllowIntrosToggle />
           <Toggle
             label="Show my page on campus"
             description="When off, you are left out of People and search."

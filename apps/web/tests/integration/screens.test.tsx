@@ -161,6 +161,59 @@ describe('Open calls', () => {
     expect(await screen.findByRole('button', { name: 'You are helping' })).toBeInTheDocument();
   });
 
+  it('offers the answer buttons only to people who came to join, on asks by others', async () => {
+    const open = async (who: typeof owner, id: string, start?: 'idea' | 'join') => {
+      localStorage.setItem(
+        'begin-local',
+        JSON.stringify({
+          state: { extras: start ? { [who.user.id]: { start } } : {} },
+          version: 1,
+        }),
+      );
+      const view = renderScreen(<OpenCalls />, {
+        ...who,
+        path: '/app/open-calls',
+        url: `/app/open-calls?ask=${id}`,
+      });
+      const detail = within(await screen.findByRole('article'));
+      // The device's onboarding choice and the profile load after the first render.
+      await waitFor(() => {
+        expect(view.queryClient.isFetching()).toBe(0);
+      });
+      const names = ['I can help', 'You are helping', 'See the venture', 'Talk about it'];
+      const shown = [...detail.queryAllByRole('button'), ...detail.queryAllByRole('link')]
+        .map((el) => el.textContent)
+        .filter((text) => names.includes(text));
+      const manage = detail.queryByRole('button', { name: 'Close this ask' }) !== null;
+      view.unmount();
+      return { shown, manage };
+    };
+
+    try {
+      // Your own ask: nothing to answer, whichever way you started. You can still manage it.
+      expect(await open(owner, askId, 'idea')).toEqual({ shown: [], manage: true });
+      expect(await open(owner, askId, 'join')).toEqual({ shown: [], manage: true });
+
+      const venture = (await fetchVentures(member.api))[0]!;
+      const ask = { description: '', skills: [], hours: null, role: 'teammate', gets: '' };
+      const own = await createAsk(member.api, venture, { ...ask, title: 'Record the demo' });
+      expect(await open(member, own, 'join')).toEqual({ shown: [], manage: true });
+
+      // Someone else's ask: only for people who came to join a team.
+      expect((await open(owner, own, 'idea')).shown).toEqual([]);
+      expect((await open(owner, own, 'join')).shown).toEqual([
+        'I can help',
+        'See the venture',
+        'Talk about it',
+      ]);
+
+      // Dev already took this one, so undoing it stays possible.
+      expect((await open(member, askId, 'idea')).shown).toEqual(['You are helping']);
+    } finally {
+      localStorage.clear();
+    }
+  });
+
   it('offers to start a venture when there are no asks', async () => {
     const fresh = await signUp('Fresh Student');
     renderScreen(<OpenCalls />, { ...fresh, path: '/app/open-calls' });

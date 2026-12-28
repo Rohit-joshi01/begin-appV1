@@ -55,6 +55,23 @@
   background: var(--color-surface);
 }
 
+/* SuggestInput: what is typed stays quiet, the suggested word stands out. */
+.suggestion {
+  overflow: hidden;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.suggestion[aria-selected='true'] {
+  font-weight: inherit;
+}
+
+.suggestion strong {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
 .extra {
   margin-top: 4px;
   border-top: 1px solid var(--color-line);

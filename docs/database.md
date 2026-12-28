@@ -85,15 +85,15 @@ Details and the reasoning behind high-water read marks: [realtime-messaging.md](
 
 ### Discovery
 
-| Table                  | Purpose                                | Constraints                                                                                           |
-| ---------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `place`                | User-added regions, cities, localities | unique `(kind, scope_key, normalized_name)`; `parent_id` → `place` CASCADE                            |
-| `campus`               | Colleges in a city                     | unique `(city_id, normalized_name)`; index `(latitude, longitude)`                                    |
-| `user_location`        | One location per person (optional)     | unique `user_id`; indexes `(latitude, longitude)`, `geohash`, `city_id`, `locality_id`, `campus_id`   |
-| `discovery_preference` | Discoverable, visibility, radius       | unique `user_id`; missing row = defaults                                                              |
-| `user_block`           | Blocks                                 | unique `(blocker_id, blocked_id)`; index `blocked_id`                                                 |
-| `user_report`          | Reports                                | unique `(reporter_id, reported_id)`; `reporter_id` SET NULL                                           |
-| `connection`           | Connection requests and connections    | unique `pair_key`; indexes `(addressee_id, status, created_at)`, `(requester_id, status, created_at)` |
+| Table                  | Purpose                                  | Constraints                                                                                           |
+| ---------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `place`                | User-added regions, cities, localities   | unique `(kind, scope_key, normalized_name)`; `parent_id` → `place` CASCADE                            |
+| `campus`               | Colleges in a city                       | unique `(city_id, normalized_name)`; index `(latitude, longitude)`                                    |
+| `user_location`        | One location per person (optional)       | unique `user_id`; indexes `(latitude, longitude)`, `geohash`, `city_id`, `locality_id`, `campus_id`   |
+| `discovery_preference` | Discoverable, intros, visibility, radius | unique `user_id`; missing row = defaults                                                              |
+| `user_block`           | Blocks                                   | unique `(blocker_id, blocked_id)`; index `blocked_id`                                                 |
+| `user_report`          | Reports                                  | unique `(reporter_id, reported_id)`; `reporter_id` SET NULL                                           |
+| `connection`           | Connection requests and connections      | unique `pair_key`; indexes `(addressee_id, status, created_at)`, `(requester_id, status, created_at)` |
 
 Added in migration `0002_discovery.sql`. Details: [discovery.md](discovery.md).
 

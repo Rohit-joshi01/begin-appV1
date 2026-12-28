@@ -82,6 +82,44 @@ describe('connections', () => {
     expect(back.body.data.status).toBe('accepted');
   });
 
+  it('takes no new requests for someone who turned intro requests off', async () => {
+    const asker = await createPerson(h, 'Asker');
+    const quiet = await createPerson(h, 'Quiet');
+    const known = await createPerson(h, 'Known');
+    const allow = (allowIntros: boolean) =>
+      h.json('/api/v1/users/me/discovery', {
+        method: 'PATCH',
+        cookie: quiet.cookie,
+        body: { allowIntros },
+      });
+    const seen = async () => {
+      const [list, page, found] = await Promise.all([
+        h.json('/api/v1/people?q=quiet', { cookie: asker.cookie }),
+        h.json(`/api/v1/people/${quiet.id}`, { cookie: asker.cookie }),
+        h.json('/api/v1/discover?scope=everywhere&limit=50', { cookie: asker.cookie }),
+      ]);
+      const of = (items: { userId: string; allowsIntros: boolean }[]) =>
+        items.find((p) => p.userId === quiet.id)?.allowsIntros;
+      return [of(list.body.data), page.body.data.allowsIntros, of(found.body.data)];
+    };
+    expect(await seen()).toEqual([true, true, true]);
+    await connect(known, quiet);
+
+    expect((await allow(false)).body.data.allowIntros).toBe(false);
+    expect(await seen()).toEqual([false, false, false]);
+    const refused = await connect(asker, quiet);
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.message).toBe("They aren't taking intro requests right now");
+    expect((await notificationsOf(quiet)).map((n) => n.title)).toEqual(['Known wants to connect']);
+
+    // Quiet can still ask others, and answer whoever asked before.
+    expect((await connect(quiet, known)).body.data.status).toBe('accepted');
+    expect((await connect(quiet, asker)).status).toBe(201);
+
+    await allow(true);
+    expect(await seen()).toEqual([true, true, true]);
+  });
+
   it('never tells the sender that a request was declined', async () => {
     const a = await createPerson(h, 'Hopeful');
     const b = await createPerson(h, 'Busy');

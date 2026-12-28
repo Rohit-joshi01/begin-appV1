@@ -40,11 +40,13 @@ export function safeNext(value: string | null | undefined, fallback = '/app'): s
   return value;
 }
 
-/** Redirects anonymous visitors to log in, remembering where they were going. */
-export const requireSession: MiddlewareFunction<Response> = async ({ request, context }) => {
+/**
+ * Redirects anonymous visitors to log in, remembering where they were going. `url` is the
+ * page's address; on a click inside the app, `request.url` is its data file (`/app/people.data`).
+ */
+export const requireSession: MiddlewareFunction<Response> = async ({ url, context }) => {
   const session = await context.get(servicesContext).getSession();
   if (!session) {
-    const url = new URL(request.url);
     const next = safeNext(url.pathname + url.search);
     throw redirect(`/login?next=${encodeURIComponent(next)}`);
   }

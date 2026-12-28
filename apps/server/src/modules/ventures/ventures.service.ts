@@ -1,13 +1,14 @@
 import type { Database } from '@begin/db';
 import {
   currentStageIndex,
+  searchByText,
   VENTURE_STAGES,
   type ListVenturesQuery,
   type VentureFeedQuery,
 } from '@begin/validators';
 import { decodeCursor, toCursorPage, type CursorPage } from '../../lib/cursor';
 import { notFound } from '../../lib/errors';
-import { buildPageMeta, type Page } from '../../lib/pagination';
+import { buildPageMeta, MAX_SEARCH_CANDIDATES, pageOffset, type Page } from '../../lib/pagination';
 import * as repo from './ventures.repository';
 import type { VentureDetail, VentureFeedItem, VentureSummary } from './ventures.types';
 
@@ -49,10 +50,23 @@ export async function listVentures(
   viewerId: string,
   query: ListVenturesQuery,
 ): Promise<Page<VentureSummary>> {
-  const { items, total } = await repo.listPublic(db, viewerId, query);
+  const { q, page, pageSize } = query;
+  if (!q) {
+    const { items, total } = await repo.listPublic(db, viewerId, query);
+    return {
+      items: await summarize(db, viewerId, items),
+      meta: buildPageMeta(page, pageSize, total),
+    };
+  }
+  const candidates = await repo.searchCandidates(db, viewerId, q, MAX_SEARCH_CANDIDATES);
+  const found = searchByText(q, candidates, (v) => [
+    { text: v.name, weight: 3 },
+    { text: v.description, weight: 1 },
+  ]);
+  const start = pageOffset(page, pageSize);
   return {
-    items: await summarize(db, viewerId, items),
-    meta: buildPageMeta(query.page, query.pageSize, total),
+    items: await summarize(db, viewerId, found.slice(start, start + pageSize)),
+    meta: buildPageMeta(page, pageSize, found.length),
   };
 }
 

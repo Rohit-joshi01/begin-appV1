@@ -7,7 +7,7 @@ import {
   workspaceMember,
   type Executor,
 } from '@begin/db';
-import { VENTURE_STAGES, type ListVenturesQuery, type TaskStatus } from '@begin/validators';
+import { VENTURE_STAGES, type PaginationQuery, type TaskStatus } from '@begin/validators';
 import {
   and,
   asc,
@@ -67,13 +67,8 @@ export function visibleTo(db: Executor, viewerId: string): SQL | undefined {
   );
 }
 
-export async function listPublic(db: Executor, viewerId: string, query: ListVenturesQuery) {
-  const where = and(
-    visibleTo(db, viewerId),
-    query.q
-      ? or(containsText(project.name, query.q), containsText(project.description, query.q))
-      : undefined,
-  );
+export async function listPublic(db: Executor, viewerId: string, query: PaginationQuery) {
+  const where = visibleTo(db, viewerId);
   const [items, [totalRow]] = await Promise.all([
     db
       .select(ventureColumns)
@@ -85,6 +80,20 @@ export async function listPublic(db: Executor, viewerId: string, query: ListVent
     db.select({ total: count() }).from(project).where(where),
   ]);
   return { items, total: totalRow?.total ?? 0 };
+}
+
+/**
+ * Every public venture a search compares, newest first. Past `limit`, those that contain `q` as
+ * typed come first, so they are never the ones left out.
+ */
+export function searchCandidates(db: Executor, viewerId: string, q: string, limit: number) {
+  const asTyped = or(containsText(project.name, q), containsText(project.description, q));
+  return db
+    .select(ventureColumns)
+    .from(project)
+    .where(visibleTo(db, viewerId))
+    .orderBy(desc(sql`coalesce(${asTyped}, 0)`), desc(project.createdAt), desc(project.id))
+    .limit(limit);
 }
 
 /** Rows strictly after `cursor` in `(createdAt DESC, id DESC)` order. */

@@ -15,11 +15,44 @@
   -webkit-box-orient: vertical;
 }
 
-.conversation {
+section.conversation {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-6);
+  /* The card is the scroller; its padding moves to the pinned top and foot so nothing shows past
+     them ("section" outranks the padding of the shared .detail card, whichever loads last). */
+  max-height: var(--chat-height);
+  overflow-y: auto;
+  /* Where the page stops when a chat opens: under the top bar, the card clear of the floating pill. */
+  scroll-margin-block: calc(var(--topbar-h) + var(--space-4)) var(--pill-room);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+  padding: 0 var(--space-6);
+}
+
+/* Pinned while the messages scroll between them. */
+.top,
+.foot {
+  position: sticky;
+  z-index: 1;
+  flex: none;
+  background: var(--color-paper);
+}
+
+.top {
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-6);
+}
+
+.foot {
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-6);
 }
 
 .head {
@@ -32,8 +65,7 @@
 }
 
 .messages {
-  max-height: min(52vh, 520px);
-  overflow-y: auto;
+  flex: 1 0 auto;
 }
 
 .empty {
@@ -124,6 +156,86 @@
   font-size: var(--text-sm);
 }
 
-.tabs {
-  margin-bottom: var(--space-6);
+/* The chat card fills the window from the heading to a clear step above the floating pill, with the
+   page still at its top. On a short window the card keeps a usable height instead, and opening a
+   chat scrolls the page to it (useBringIntoView). */
+.page {
+  --heading-h: 62px;
+  --pill-room: 96px; /* the pill, the room under it, and a gap above it */
+  --chat-height: clamp(
+    400px,
+    calc(100dvh - var(--topbar-h) - var(--heading-h) - var(--pill-room)),
+    720px
+  );
+}
+
+/* Title, subtitle and tabs in one slim row: the height is worth more to the chat. */
+.heading > header {
+  height: var(--heading-h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.heading > header > div:first-child {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.heading p {
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+
+@media (min-width: 861px) and (max-width: 1100px) {
+  .heading p {
+    display: none; /* no room beside the tabs */
+  }
+}
+
+/* Drawn in from the sides, so the list of people sits nearer the middle; a slimmer list than
+   elsewhere leaves the room to the chat. */
+@media (min-width: 861px) {
+  main:has(.page) {
+    width: min(1180px, calc(100% - 2 * clamp(24px, 6vw, 96px)));
+  }
+
+  div.page {
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  div.grid {
+    grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .page {
+    --chat-height: max(420px, calc(100svh - 170px));
+  }
+
+  .heading > header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    height: auto;
+    padding: 18px 0 12px;
+  }
+
+  .heading > header > div:first-child {
+    flex-wrap: wrap;
+  }
+
+  section.conversation {
+    padding-inline: var(--space-4);
+  }
+
+  .top {
+    padding-top: var(--space-4);
+  }
+
+  .foot {
+    padding-bottom: var(--space-4);
+  }
 }

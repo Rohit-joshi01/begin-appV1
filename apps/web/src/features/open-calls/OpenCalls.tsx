@@ -13,9 +13,11 @@ import { Character } from '~/components/illustrations/Character';
 import { useSessionUser } from '~/hooks/useSessionUser';
 import { describeError } from '~/lib/api-error';
 import { cx } from '~/lib/cx';
+import { parseHeadline } from '~/lib/profile-format';
 import { queries } from '~/lib/queries';
 import { qk } from '~/lib/query-keys';
-import { useUi } from '~/stores/StoresProvider';
+import { useExtras, useUi } from '~/stores/StoresProvider';
+import { cameToJoin } from '../today/meet';
 import {
   canContribute,
   canManageAsk,
@@ -45,6 +47,9 @@ export function OpenCalls() {
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
   const ventures = useQuery(queries.ventures(api));
+  const profile = useQuery(queries.myProfile(api));
+  const start = useExtras(me.id).start;
+  const joiner = cameToJoin(start, parseHeadline(profile.data?.headline).availability);
   const openPostAsk = useUi((s) => s.openPostAsk);
   const toast = useUi((s) => s.toast);
 
@@ -163,6 +168,7 @@ export function OpenCalls() {
               ask={shown}
               venture={venture}
               selfId={me.id}
+              joiner={joiner}
               onBack={() => {
                 select(null);
               }}
@@ -184,6 +190,7 @@ function AskDetail({
   ask,
   venture,
   selfId,
+  joiner,
   onBack,
   help,
   close,
@@ -192,6 +199,8 @@ function AskDetail({
   ask: Ask;
   venture: Venture | undefined;
   selfId: string;
+  /** Came to Begin to join a team. */
+  joiner: boolean;
   onBack: () => void;
   help: {
     mutate: (change: HelpChange) => void;
@@ -204,6 +213,8 @@ function AskDetail({
   const helping = ask.assignees.some((a) => a.userId === selfId);
   const canClose = canManageAsk(ask, venture, selfId);
   const contributor = venture ? canContribute(venture, selfId) : false;
+  // Taking an ask is for people who came to join a team, and never for your own ask.
+  const canAnswer = joiner && ask.createdById !== selfId;
   const owner = venture?.members.find((m) => m.role === 'owner');
   return (
     <article className={md.detail} aria-labelledby="ask-title">
@@ -281,7 +292,7 @@ function AskDetail({
           </div>
         )}
       </dl>
-      {!contributor && (
+      {canAnswer && !contributor && (
         <Notice tone="info" className={md.notice}>
           You are on the {ask.ventureName} team but not on its page yet. Ask{' '}
           {owner?.name ?? 'the owner'} to add you from the venture&apos;s Team list, then you can
@@ -289,7 +300,8 @@ function AskDetail({
         </Notice>
       )}
       <div className={md.actions}>
-        {contributor && (
+        {/* Whoever is already helping can always undo it. */}
+        {contributor && (canAnswer || helping) && (
           <Button
             onClick={() => {
               help.mutate({ ask, undo: helping });
@@ -302,12 +314,16 @@ function AskDetail({
             {helping ? 'You are helping' : 'I can help'}
           </Button>
         )}
-        <ButtonLink variant="secondary" to={`/app/ventures?v=${ask.ventureId}`}>
-          See the venture
-        </ButtonLink>
-        <ButtonLink variant="ghost" to={`/app/messages?thread=${ask.id}`}>
-          Talk about it
-        </ButtonLink>
+        {canAnswer && (
+          <>
+            <ButtonLink variant="secondary" to={`/app/ventures?v=${ask.ventureId}`}>
+              See the venture
+            </ButtonLink>
+            <ButtonLink variant="ghost" to={`/app/messages?thread=${ask.id}`}>
+              Talk about it
+            </ButtonLink>
+          </>
+        )}
         {canClose && (
           <Button
             variant="link"

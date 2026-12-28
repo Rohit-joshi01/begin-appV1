@@ -2,6 +2,7 @@ import { OpenAPIHono, z } from '@hono/zod-openapi';
 import type { PageMeta } from './pagination';
 import type { AppEnv } from './context';
 import { ERROR_CODES, type ErrorDetail } from './errors';
+import './validation-messages';
 
 export function formatZodIssues(issues: readonly z.core.$ZodIssue[]): ErrorDetail[] {
   return issues.map((issue) => ({

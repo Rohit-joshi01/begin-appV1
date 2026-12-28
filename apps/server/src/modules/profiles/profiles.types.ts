@@ -14,6 +14,8 @@ export interface ProfileView {
   bio: string | null;
   location: string | null;
   isPublic: boolean;
+  /** False when they turned intro requests off. */
+  allowsIntros: boolean;
   createdAt: Date;
   updatedAt: Date;
   socialLinks: { id: string; platform: SocialPlatform; url: string }[];

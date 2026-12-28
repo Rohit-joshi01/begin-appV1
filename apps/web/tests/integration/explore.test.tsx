@@ -131,7 +131,7 @@ describe('Explore', () => {
     const user = userEvent.setup();
     const { router } = explore(visitor);
     await screen.findByRole('article', { name: 'Washr' });
-    await user.type(screen.getByRole('searchbox', { name: 'Search ventures' }), 'rockets');
+    await user.type(screen.getByRole('combobox', { name: 'Search ventures' }), 'rockets');
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByText('No ventures match')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?tab=explore&q=rockets');

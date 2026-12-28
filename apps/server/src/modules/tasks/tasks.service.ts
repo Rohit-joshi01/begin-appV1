@@ -8,7 +8,14 @@ import type {
 } from '@begin/validators';
 import { requireProjectAccess, requireTaskAccess, type ProjectRow } from '../../lib/access';
 import { toDate } from '../../lib/dates';
-import { forbidden, notFound, validationError, withUniqueConflict } from '../../lib/errors';
+import { duplicateSince } from '../../lib/duplicates';
+import {
+  conflict,
+  forbidden,
+  notFound,
+  validationError,
+  withUniqueConflict,
+} from '../../lib/errors';
 import { buildPageMeta, type Page } from '../../lib/pagination';
 import { canDeleteAuthoredItem } from '../../lib/permissions';
 import { notify } from '../notifications/notifications.service';
@@ -66,17 +73,23 @@ export async function createTask(
   const assigneeIds = await assertAssignable(db, project, input.assigneeIds ?? []);
   const status = input.status ?? 'todo';
 
+  const values = {
+    projectId,
+    title: input.title,
+    description: input.description ?? null,
+    status,
+    priority: input.priority,
+    dueDate: toDate(input.dueDate) ?? null,
+    completedAt: completedAtFor(status, null, now),
+    createdById: actorId,
+  };
+
+  // Write transactions run one after the other, so the same request sent twice creates one.
   const row = await db.transaction(async (tx) => {
-    const created = await repo.insert(tx, {
-      projectId,
-      title: input.title,
-      description: input.description ?? null,
-      status,
-      priority: input.priority,
-      dueDate: toDate(input.dueDate) ?? null,
-      completedAt: completedAtFor(status, null, now),
-      createdById: actorId,
-    });
+    if (await repo.createdSince(tx, values, duplicateSince())) {
+      throw conflict('You already posted this a moment ago.');
+    }
+    const created = await repo.insert(tx, values);
     await repo.insertAssignees(tx, created.id, assigneeIds, actorId);
     await repo.insertActivity(tx, { taskId: created.id, actorId, type: 'created' });
     return created;

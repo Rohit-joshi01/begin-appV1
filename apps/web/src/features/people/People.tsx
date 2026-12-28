@@ -15,7 +15,7 @@ import { cx } from '~/lib/cx';
 import { parseBio } from '~/lib/profile-format';
 import { queries } from '~/lib/queries';
 import { BUILDINGS, HOUR_OPTIONS, NEEDS, type BuildingKey, type NeedKey } from '~/stores/people';
-import { useLocal, usePeopleState, useUi } from '~/stores/StoresProvider';
+import { usePeopleState, useUi } from '~/stores/StoresProvider';
 import { qk } from '~/lib/query-keys';
 import type { DiscoveredPerson } from '~/types/api';
 import { isOpen } from '../ventures/api';
@@ -35,7 +35,7 @@ import {
   updateDiscoveryPreferences,
   type SetupNeeded,
 } from './discovery';
-import { LocationDialog, type LocationTab } from './LocationDialog';
+import { LocationDialog } from './LocationDialog';
 import { PersonCard } from './PersonCard';
 import styles from './People.module.css';
 
@@ -121,9 +121,7 @@ export function People() {
   const openPerson = useUi((s) => s.openPerson);
   const openSayHello = useUi((s) => s.openSayHello);
   const toast = useUi((s) => s.toast);
-  const saved = useLocal((s) => s.saved);
-  const toggleSaved = useLocal((s) => s.toggleSaved);
-  const [dialog, setDialog] = useState<LocationTab | null>(null);
+  const [locating, setLocating] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
   const ventureOptions = [
@@ -163,7 +161,15 @@ export function People() {
   const more = rest.filter((m) => m.person.head.availability !== 'Open to join');
   const setup = setupNeeded(discovery.error);
   const where = locationSummary(location.data);
-  const hasLocation = Boolean(where);
+  // Campus, locality and city only work once one is saved, and people can no longer pick one here.
+  const area: Partial<Record<DiscoveryScope | 'auto', unknown>> = {
+    campus: location.data?.campus,
+    locality: location.data?.locality,
+    city: location.data?.city,
+  };
+  const scopeOptions = SCOPE_OPTIONS.filter(
+    (o) => !(o.value in area) || Boolean(area[o.value]) || o.value === state.scope,
+  );
   const radius = state.radiusKm ?? preferences.data?.radiusKm ?? 10;
   const showsRadius = state.scope === 'nearby' || meta?.scope === 'nearby';
 
@@ -173,11 +179,6 @@ export function People() {
       name: p.name,
       note: helloNote(p.name, need, hours, venture?.name ?? null),
     });
-  }
-
-  function save(p: Person) {
-    const on = toggleSaved(`person:${p.userId}`);
-    toast(on ? `${p.name} saved on this device.` : `${p.name} removed from saved.`, 'info');
   }
 
   async function accept(p: Person) {
@@ -195,13 +196,22 @@ export function People() {
     }
   }
 
-  /** The card's main button follows the connection: Say hello → Requested → Message. */
+  function message(p: Person) {
+    void navigate(`/app/messages?with=${encodeURIComponent(p.userId)}`);
+  }
+
+  /**
+   * The card's main button follows the connection: Say hello → Requested → Message. People who
+   * turned intro requests off can only be messaged.
+   */
   function primaryFor(p: Person) {
     const state = byId.get(p.userId)?.connection ?? 'none';
-    if (state === 'connected') {
+    if (state === 'connected' || (state === 'none' && !p.allowsIntros)) {
       return {
         label: 'Message',
-        onClick: () => void navigate(`/app/messages?with=${encodeURIComponent(p.userId)}`),
+        onClick: () => {
+          message(p);
+        },
       };
     }
     if (state === 'outgoing')
@@ -326,27 +336,19 @@ export function People() {
                 )}
               </>
             ) : (
-              'Add your area to see who is around you.'
+              'Share your location to see who is around you.'
             )}
           </p>
           <div className={styles.whereActions}>
             <Button
               size="sm"
               variant="secondary"
+              icon={<LocateFixed size={16} aria-hidden="true" />}
               onClick={() => {
-                setDialog('gps');
+                setLocating(true);
               }}
             >
-              <LocateFixed size={16} aria-hidden="true" /> Use my location
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setDialog('manual');
-              }}
-            >
-              {hasLocation ? 'Change area' : 'Choose on a list'}
+              Use my location
             </Button>
           </div>
         </div>
@@ -359,7 +361,7 @@ export function People() {
             onChange={(scope) => {
               state.setDiscovery({ scope });
             }}
-            options={SCOPE_OPTIONS}
+            options={scopeOptions}
             className={styles.scopes}
           />
           {showsRadius && (
@@ -447,10 +449,7 @@ export function People() {
           need={setup.need}
           message={setup.message}
           onLocate={() => {
-            setDialog('gps');
-          }}
-          onChoose={() => {
-            setDialog('manual');
+            setLocating(true);
           }}
           onShareDistance={() => void shareDistance()}
           onEverywhere={() => {
@@ -487,7 +486,6 @@ export function People() {
                     key={m.person.userId}
                     match={m}
                     oneLiner={parseBio(fiveProfiles[i]?.data?.bio).about.split('\n')[0] || null}
-                    saved={Boolean(saved[`person:${m.person.userId}`])}
                     place={found ? placeLine(found) : null}
                     {...(found ? { why: reasonsLine(found) } : {})}
                     {...(primaryFor(m.person) ? { primary: primaryFor(m.person) } : {})}
@@ -496,9 +494,6 @@ export function People() {
                     }}
                     onHello={() => {
                       hello(m.person);
-                    }}
-                    onSave={() => {
-                      save(m.person);
                     }}
                   />
                 );
@@ -601,10 +596,11 @@ export function People() {
                     <Button
                       size="sm"
                       onClick={() => {
-                        hello(p);
+                        if (p.allowsIntros) hello(p);
+                        else message(p);
                       }}
                     >
-                      Say hello
+                      {p.allowsIntros ? 'Say hello' : 'Message'}
                     </Button>
                   </li>
                 ))}
@@ -614,13 +610,11 @@ export function People() {
           </aside>
         </section>
       )}
-      {dialog && (
+      {locating && (
         <LocationDialog
-          key={dialog}
           open
-          initialTab={dialog}
           onClose={() => {
-            setDialog(null);
+            setLocating(false);
           }}
         />
       )}
@@ -631,9 +625,9 @@ export function People() {
 const SETUP_TITLE: Record<SetupNeeded, string> = {
   location: 'Share where you are to see people nearby',
   visibility: 'Share your distance to see how far people are',
-  campus: 'Choose your campus',
-  locality: 'Choose your locality',
-  city: 'Choose your city',
+  campus: 'You have no campus saved',
+  locality: 'You have no locality saved',
+  city: 'You have no city saved',
 };
 
 /** Shown instead of results when the chosen scope needs something set up first. */
@@ -641,14 +635,12 @@ function SetupPrompt({
   need,
   message,
   onLocate,
-  onChoose,
   onShareDistance,
   onEverywhere,
 }: {
   need: SetupNeeded;
   message: string;
   onLocate: () => void;
-  onChoose: () => void;
   onShareDistance: () => void;
   onEverywhere: () => void;
 }) {
@@ -657,22 +649,18 @@ function SetupPrompt({
       <h2 id="setup-title" className={styles.sectionTitle}>
         {SETUP_TITLE[need]}
       </h2>
-      <p className={styles.muted}>{message}.</p>
+      {(need === 'location' || need === 'visibility') && <p className={styles.muted}>{message}.</p>}
       <p className={styles.muted}>
-        Others only ever see a rough distance like “about 3 km” or your campus name, never your
-        exact location.
+        Others only ever see a rough distance like “about 3 km”, never your exact location.
       </p>
       <div className={styles.whereActions}>
         {need === 'visibility' ? (
           <Button onClick={onShareDistance}>Share my approximate distance</Button>
         ) : need === 'location' ? (
-          <Button onClick={onLocate}>
-            <LocateFixed size={16} aria-hidden="true" /> Use my location
+          <Button icon={<LocateFixed size={16} aria-hidden="true" />} onClick={onLocate}>
+            Use my location
           </Button>
         ) : null}
-        <Button variant="secondary" onClick={onChoose}>
-          Choose on a list
-        </Button>
         <Button variant="ghost" onClick={onEverywhere}>
           Look everywhere instead
         </Button>

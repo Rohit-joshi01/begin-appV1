@@ -48,15 +48,16 @@ Errors:
 }
 ```
 
-| Code                    | Status | When                                                                |
-| ----------------------- | ------ | ------------------------------------------------------------------- |
-| `VALIDATION_ERROR`      | 400    | Invalid body, query, path parameter, or malformed JSON              |
-| `UNAUTHORIZED`          | 401    | No valid session                                                    |
-| `FORBIDDEN`             | 403    | Caller can see the resource but lacks permission                    |
-| `RESOURCE_NOT_FOUND`    | 404    | Missing, or not visible to the caller (no existence leak)           |
-| `CONFLICT`              | 409    | Duplicate, or the change would break an invariant (last owner)      |
-| `RATE_LIMITED`          | 429    | Too many sensitive requests from one IP, or discovery from one user |
-| `INTERNAL_SERVER_ERROR` | 500    | Anything unexpected (details are logged, never returned)            |
+| Code                    | Status | When                                                               |
+| ----------------------- | ------ | ------------------------------------------------------------------ |
+| `VALIDATION_ERROR`      | 400    | Invalid body, query, path parameter, or malformed JSON             |
+| `VALIDATION_ERROR`      | 415    | The body isn't `application/json`                                  |
+| `UNAUTHORIZED`          | 401    | No valid session                                                   |
+| `FORBIDDEN`             | 403    | Lacks permission, or a change sent from another website            |
+| `RESOURCE_NOT_FOUND`    | 404    | Missing, or not visible to the caller (no existence leak)          |
+| `CONFLICT`              | 409    | Duplicate, or the change would break an invariant (last owner)     |
+| `RATE_LIMITED`          | 429    | Too many sensitive requests from one IP, or requests from one user |
+| `INTERNAL_SERVER_ERROR` | 500    | Anything unexpected (details are logged, never returned)           |
 
 ## Pagination, filtering, sorting
 
@@ -66,11 +67,16 @@ List endpoints accept `page` (≥ 1, default 1) and `pageSize` (1–100, default
 | -------------------------------------- | ------------------------------------------- | ------------------------------------------------- |
 | `GET /workspaces/{id}/projects` | `status`, `categoryId`, `q` (name/description) | `name`, `createdAt` (default), `updatedAt` |
 | `GET /projects/{id}/tasks` | `status`, `priority`, `assigneeId`, `q` (title) | `createdAt` (default), `updatedAt`, `dueDate`, `priority` |
-| `GET /people` | `q`, `skills`, `interests` (comma-separated, all must match) | name |
-| `GET /ventures` | `q` (name/description) | newest first |
+| `GET /people` | `q`, `skills`, `interests` (comma-separated, all must match) | name; best match first with `q` |
+| `GET /ventures` | `q` (name/description) | newest first; best match first with `q` |
 | `GET /notifications` | `unreadOnly=true` | newest first |
 
-Search (`q`) is a literal, case-insensitive substring match (`%` and `_` are not wildcards).
+Search (`q`) on `/people` and `/ventures` forgives typos, accents, unfinished words, other forms of a
+word and word order. The API reads what the caller may see (at most 2000 rows, those that contain
+`q` as typed first) and compares it with `searchByText` (`packages/validators/src/text-search.ts`),
+which has no word list: it counts the letters that differ. The web app uses the same function for
+your own ventures and asks. Everywhere else `q` is a literal, case-insensitive substring match (`%`
+and `_` are not wildcards).
 
 ## Endpoints
 
@@ -112,6 +118,17 @@ Paths below are relative to `/api/v1`. The table is generated from the OpenAPI d
 | GET    | `/people`          | Browse and search public profiles |
 | GET    | `/people/{userId}` | Get a person's public profile     |
 
+### Search
+
+| Method | Path            | Description                                   |
+| ------ | --------------- | --------------------------------------------- |
+| GET    | `/search/terms` | Terms to suggest while someone types a search |
+
+Names, skills, interests and fields of study of the people the caller can find, and names and topics
+of public ventures, most common first (at most 2000 of each). The web app loads them once, when a
+search field gets the focus, and completes words in the browser
+(`apps/web/src/features/search/suggest.ts`).
+
 ### Discovery, places, connections and safety
 
 | Method | Path                                  | Description                                                  |
@@ -120,7 +137,7 @@ Paths below are relative to `/api/v1`. The table is generated from the OpenAPI d
 | PATCH  | `/users/me/location`                  | Set GPS coordinates and/or a manual area                     |
 | DELETE | `/users/me/location`                  | Remove the location                                          |
 | GET    | `/users/me/discovery`                 | Discovery preferences                                        |
-| PATCH  | `/users/me/discovery`                 | Discoverable, location visibility, default radius            |
+| PATCH  | `/users/me/discovery`                 | Discoverable, intro requests, location visibility, radius    |
 | GET    | `/discover`                           | Ranked, cursor-paginated discovery feed (`scope=…`)          |
 | GET    | `/discover/nearby`                    | Nearby people within `radiusKm`                              |
 | GET    | `/discover/campus`                    | People on the caller's campus                                |
@@ -285,6 +302,7 @@ pagination: `meta: { nextCursor }` instead of page numbers.
 | GET    | `/conversations`                                   | The caller's conversations, latest activity first     |
 | POST   | `/conversations/{conversationId}/accept`           | Accept a message request sent to you                  |
 | POST   | `/conversations/{conversationId}/decline`          | Decline a message request (its sender isn't told)     |
+| GET    | `/conversations/direct/{userId}`                   | The chat with someone, or null; creates nothing       |
 | POST   | `/conversations/direct`                            | Open (200) or create (201) a direct conversation      |
 | POST   | `/conversations/groups`                            | Create a group conversation                           |
 | GET    | `/conversations/{conversationId}`                  | One conversation with members and unread count        |
@@ -302,7 +320,8 @@ accepts, and the recipient gets 403 replying until they accept (`POST …/accept
 teammates skip the request, and connecting or joining the same team later accepts any pending
 one. `GET /conversations?box=requests` lists requests (pending ones sent to the caller once they
 have a message, and the caller's own); the default `box=direct` lists only accepted
-conversations. Groups, and every conversation made before requests existed, are `accepted`.
+conversations. A direct conversation nobody has written in is listed only for the person who
+opened it. Groups, and every conversation made before requests existed, are `accepted`.
 
 ## Typed client (Hono RPC)
 

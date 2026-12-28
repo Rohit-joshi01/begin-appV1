@@ -155,13 +155,16 @@ describe('public venture directory', () => {
     expect(inWorkspace.body.data.map((p: Listed) => p.name).sort()).toEqual(['Team only', 'Washr']);
   });
 
-  it('searches name and description literally, and paginates newest first', async () => {
+  it('searches name and description, and paginates newest first', async () => {
     const other = await createWorkspace(h, owner, 'Others');
     await createProject(h, owner, other, { name: 'Bench', visibility: 'public' });
     await createProject(h, owner, other, { name: 'Zed 100%', visibility: 'public' });
     expect(await names(outsider, '?q=LAUNDRY')).toEqual(['Washr']);
     expect(await names(outsider, `?q=${encodeURIComponent('%')}`)).toEqual(['Zed 100%']);
+    expect(await names(outsider, '?q=laundyr')).toEqual(['Washr']);
+    expect(await names(outsider, '?q=bnech')).toEqual(['Bench']);
     expect(await names(outsider, '?q=secret')).toEqual([]);
+    expect(await names(outsider, '?q=secert')).toEqual([]);
     const first = await list(outsider, '?pageSize=2');
     const second = await list(outsider, '?pageSize=2&page=2');
     expect(first.meta).toMatchObject({ total: 3, totalPages: 2 });

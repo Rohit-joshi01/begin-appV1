@@ -1,0 +1,1 @@
+ALTER TABLE `discovery_preference` ADD `allow_intros` integer DEFAULT true NOT NULL;

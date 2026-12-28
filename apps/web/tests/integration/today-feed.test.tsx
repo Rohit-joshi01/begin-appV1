@@ -74,7 +74,7 @@ afterAll(() => {
 });
 
 /** The onboarding choice, as the browser keeps it. */
-function startedWith(who: Person, start: 'idea' | 'join' | 'both') {
+function startedWith(who: Person, start: 'idea' | 'join') {
   localStorage.setItem(
     'begin-local',
     JSON.stringify({

@@ -89,6 +89,8 @@ export type UpdateLocationInput = z.infer<typeof updateLocationSchema>;
 export const updateDiscoveryPreferencesSchema = requireAtLeastOneField(
   z.object({
     discoverable: z.boolean().optional(),
+    /** Whether others can send you an intro (connection) request. */
+    allowIntros: z.boolean().optional(),
     locationVisibility: z.enum(LOCATION_VISIBILITIES).optional(),
     radiusKm: radiusKmSchema.optional(),
   }),
@@ -221,6 +223,7 @@ export type MyLocationView = z.infer<typeof myLocationViewSchema>;
 
 export const discoveryPreferencesViewSchema = z.object({
   discoverable: z.boolean(),
+  allowIntros: z.boolean(),
   locationVisibility: z.enum(LOCATION_VISIBILITIES),
   radiusKm: z.number().int(),
 });
@@ -246,6 +249,8 @@ export const discoveredPersonViewSchema = z.object({
   /** Why they were suggested, e.g. `same_campus`, `skill:figma`, `interest:film`. */
   reasons: z.array(z.string()),
   connection: z.enum(CONNECTION_STATES),
+  /** False when they turned intro requests off. */
+  allowsIntros: z.boolean(),
 });
 export type DiscoveredPersonView = z.infer<typeof discoveredPersonViewSchema>;
 

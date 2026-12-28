@@ -1,12 +1,18 @@
 import { socialLink, user, userInterest, userProfile, userSkill, type Executor } from '@begin/db';
 import type { SocialPlatform } from '@begin/validators';
 import { and, asc, eq, getTableColumns, type SQL } from 'drizzle-orm';
+import { allowsIntros } from '../discovery/discovery.repository';
 import type { ProfileTag, ProfileView } from './profiles.types';
 
 async function loadProfile(db: Executor, where: SQL): Promise<ProfileView | undefined> {
   const { id: _id, ...profileColumns } = getTableColumns(userProfile);
   const [row] = await db
-    .select({ ...profileColumns, name: user.name, image: user.image })
+    .select({
+      ...profileColumns,
+      name: user.name,
+      image: user.image,
+      allowsIntros: allowsIntros(userProfile.userId),
+    })
     .from(userProfile)
     .innerJoin(user, eq(user.id, userProfile.userId))
     .where(where)

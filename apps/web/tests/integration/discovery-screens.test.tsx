@@ -6,7 +6,6 @@ import {
   blockPerson,
   createCampus,
   createPlace,
-  fetchDiscoverPage,
   requestConnection,
   updateDiscoveryPreferences,
   updateMyLocation,
@@ -21,7 +20,7 @@ import { renderScreen, type ScreenUser } from './support/render';
 
 /**
  * Hyperlocal discovery through the real screens and the real API (isolated test database):
- * location setup without GPS, GPS permission states, connection requests and privacy settings.
+ * GPS location setup and its permission states, connection requests and privacy settings.
  */
 
 let backend: Backend;
@@ -88,16 +87,28 @@ function fakeGeolocation(result: { code: number } | { latitude: number; longitud
 }
 
 describe('People without a location', () => {
-  it('still works, and asks for a campus only when the campus scope is chosen', async () => {
+  it('still works, and offers only the scopes that can be used', async () => {
     const user = userEvent.setup();
     renderScreen(<People />, { ...newcomer, path: '/app/people' });
-    expect(await screen.findByText('Add your area to see who is around you.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Share your location to see who is around you.'),
+    ).toBeInTheDocument();
     // "Best match" without a location falls back to everyone who is discoverable.
     expect(await screen.findByText(/people everywhere on Begin/)).toBeInTheDocument();
     expect(await screen.findAllByText('Tara Nair')).not.toHaveLength(0);
 
-    await user.click(screen.getByRole('radio', { name: 'Campus' }));
-    expect(await screen.findByRole('heading', { name: 'Choose your campus' })).toBeInTheDocument();
+    // No area can be picked from a list, so scopes that need one are not offered.
+    const scopes = within(screen.getByRole('radiogroup', { name: 'Where to look' }));
+    expect(scopes.getAllByRole('radio').map((r) => r.textContent)).toEqual([
+      'Best match',
+      'Nearby',
+      'Everywhere',
+    ]);
+    expect(screen.queryByRole('button', { name: /list|area/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Nearby' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Share where you are to see people nearby' }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/never your exact location/)).toBeInTheDocument();
   });
 
@@ -121,31 +132,16 @@ describe('People without a location', () => {
   });
 });
 
-describe('Manual location', () => {
-  it('picks country, state, city and campus from what others added, then shows the campus', async () => {
-    const user = userEvent.setup();
+describe('A saved location', () => {
+  it('still shows the campus, and its people, to someone who saved one before', async () => {
+    await updateMyLocation(newcomer.api, { campusId });
     renderScreen(<People />, { ...newcomer, path: '/app/people' });
     const where = await screen.findByRole('region', { name: 'Where to look' });
-    await user.click(within(where).getByRole('button', { name: 'Choose on a list' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Find people around you' });
-
-    await user.selectOptions(within(dialog).getByLabelText('Country'), 'IN');
-    await user.type(within(dialog).getByLabelText('State or region'), 'Karn');
-    await user.click(await within(dialog).findByRole('button', { name: 'Karnataka' }));
-    await user.type(within(dialog).getByLabelText('City'), 'Beng');
-    await user.click(await within(dialog).findByRole('button', { name: 'Bengaluru' }));
-    await user.type(within(dialog).getByLabelText('Campus (optional)'), 'Galo');
-    await user.click(await within(dialog).findByRole('button', { name: 'Galotias University' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Save area' }));
-
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
     expect(await within(where).findByText('Galotias University, Bengaluru')).toBeInTheDocument();
+    expect(within(where).getByRole('radio', { name: 'Campus' })).toBeInTheDocument();
+    expect(within(where).queryByRole('radio', { name: 'Locality' })).not.toBeInTheDocument();
     expect(await screen.findByText(/people on your campus/)).toBeInTheDocument();
     expect(await screen.findAllByText('Kabir Shah')).not.toHaveLength(0);
-    // Exact coordinates never reach the page; there are none for a manual area anyway.
-    expect(document.body.textContent).not.toMatch(/\d+\.\d{3,}/);
   });
 
   it('saves a GPS reading only after the person asks, and shows a rough distance', async () => {
@@ -196,21 +192,10 @@ describe('Connections', () => {
 });
 
 describe('Discovery settings', () => {
-  it('turns discovery off, which hides the person from everyone else', async () => {
-    const user = userEvent.setup();
-    const before = await fetchDiscoverPage(tara.api, { scope: 'campus', limit: '20' }, null);
-    expect(before.items.map((p) => p.name)).toContain('Kabir Shah');
-
+  it('has no switch for being discovered', async () => {
     renderScreen(<DiscoverySettings />, { ...kabir, path: '/app/settings' });
-    const toggle = await screen.findByRole('switch', { name: /Let people discover me/ });
-    expect(toggle).toBeChecked();
-    await user.click(toggle);
-    await waitFor(() => {
-      expect(toggle).not.toBeChecked();
-    });
-
-    const after = await fetchDiscoverPage(tara.api, { scope: 'campus', limit: '20' }, null);
-    expect(after.items.map((p) => p.name)).not.toContain('Kabir Shah');
+    expect(await screen.findByLabelText(/What others see about my location/)).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
   it('lists blocked people and unblocks them', async () => {

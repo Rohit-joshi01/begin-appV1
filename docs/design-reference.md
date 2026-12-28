@@ -206,11 +206,10 @@ table illustration with a "Your seat" tag.
 Header: logo left and a three-step indicator centred (Your start · Your page · Your campus), with
 a coral bar above completed and current steps.
 
-1. "How are you starting?" / "This sets up your first page. You can change it later." Three
+1. "How are you starting?" / "This sets up your first page. You can change it later." Two
    selectable cards (illustration on a grey tile, coral when selected, ink border): "I have an
    idea" (Make a venture page and ask for the help you need), "I want to join a team" (Show
-   what you make and find a venture to work on), "Both" (Run your own page and help on other
-   ones). A full-width black Continue.
+   what you make and find a venture to work on). A full-width black Continue.
 2. "Make your page" / "People on your campus read this before they reply. Short answers are
    fine." Sections, each with a hairline: **About you** (Full name; College + Year; Branch +
    Weekly hours you can give; Bio), **What you bring** (Skills tag input; Interests tag input;
@@ -236,7 +235,7 @@ campus / 13 people to meet" + an overlapping row of avatar heads (coral rings). 
   soft / "Update" grey) and a date; the body; tags (the stage chip is black, then skills, then
   hours); actions Relate (heart), See venture (speech icon), Save (pin) and a pop "Say hello".
 - **Discovery:** "Meet someone" rows (avatar, name, academic line, coral bullet "Can help with
-  X", outline Hello pop button); "Open calls near you" (title + "Venture, N h a week").
+  X", outline Hello pop button).
 
 ### People (`/app/people`)
 
@@ -267,7 +266,8 @@ campus / 13 people to meet" + an overlapping row of avatar heads (coral rings). 
 ask". Left list cards (avatar, title, venture, "8 hours a week"); the selected one has a 2 px
 ink border. Right detail card: character, title, venture name, description; Skills needed
 (chips); How far the venture is (stage progress + "Step 1 of 4"); Time each week; Kind of role;
-What you get; actions "I can help" (black) + "See the venture". Once
+What you get; actions "I can help" (black) + "See the venture" + "Talk about it", only on other
+people's asks and only for people who came to join a team. Once
 taken the button reads "You are helping"; clicking it again undoes it.
 
 ### Ventures (`/app/ventures`, `/app/ventures/new`)
@@ -302,7 +302,7 @@ the page").
   Cards: About you (Name, College, Short bio up to 280 characters with 13/280, Year, Branch,
   Hours each week), What you bring (Skills, Interests), What you want (Looking for, Status),
   Links (LinkedIn, GitHub, Portfolio, Twitter), Past work ("A poster, a script or a half-built
-  page all count."; Title, Link, Add past work; "0 added"). A sticky save bar "Everything is
+  page all count."; Title, Link, Add past work; "0 added"). A save bar after the last card "Everything is
   saved." / "Save changes". Right: a completeness ring "90% · Your page is taking shape · Add one
   piece of past work", the preview card, and "Next steps" (Add one piece of past work, Add a
   link to your work).
@@ -342,3 +342,4 @@ The recording shows desktop only. Assumptions, following the same visual identit
   (list cards, detail cards, dialogs, chips).
 - "Relate" and "Save" have no visible result in the recording. Here Relate became "Like" (a heart
   that fills coral and notifies the post's creator) and Save keeps the post in Settings → Saved.
+  People cannot be saved, so their card and side panel have no Save button.

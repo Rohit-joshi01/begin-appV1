@@ -1,3 +1,5 @@
+import { task } from '@begin/db';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestHarness, type TestHarness, type TestUser } from '../helpers/app';
 import { addMember, createProject, createTask, createWorkspace } from '../helpers/fixtures';
@@ -31,6 +33,29 @@ afterAll(() => {
 const tasks = () => `/api/v1/projects/${projectId}/tasks`;
 
 describe('creating tasks', () => {
+  it('creates one when the same request arrives several times', async () => {
+    const post = (who: TestUser, body: Record<string, unknown>) =>
+      h.json(tasks(), { method: 'POST', cookie: who.cookie, body });
+    const ask = { title: 'Need a designer', description: '3 hrs a week' };
+    const atOnce = await Promise.all(Array.from({ length: 5 }, () => post(owner, ask)));
+    expect(atOnce.map((r) => r.status).sort()).toEqual([201, 409, 409, 409, 409]);
+    expect(atOnce.find((r) => r.status === 409)?.body.error.message).toBe(
+      'You already posted this a moment ago.',
+    );
+    // Other words, another person, or a minute later: a new one as usual.
+    expect((await post(owner, { ...ask, description: 'Remote' })).status).toBe(201);
+    const bare = { title: ask.title };
+    expect((await post(owner, bare)).status).toBe(201);
+    expect((await post(owner, bare)).status).toBe(409);
+    expect((await post(dev, ask)).status).toBe(201);
+    await h.db
+      .update(task)
+      .set({ createdAt: new Date(Date.now() - 61_000) })
+      .where(eq(task.title, ask.title));
+    expect((await post(owner, ask)).status).toBe(201);
+    await h.db.delete(task).where(eq(task.title, ask.title));
+  });
+
   it('creates a task with multiple assignees and records activity', async () => {
     const { status, body } = await h.json(tasks(), {
       method: 'POST',

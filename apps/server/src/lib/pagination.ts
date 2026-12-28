@@ -10,6 +10,12 @@ export interface Page<T> {
   meta: PageMeta;
 }
 
+/**
+ * Most rows one search compares in memory. Rows that contain the search as typed are read first,
+ * so past this size only looser matches can be missed.
+ */
+export const MAX_SEARCH_CANDIDATES = 2000;
+
 export function pageOffset(page: number, pageSize: number): number {
   return (page - 1) * pageSize;
 }

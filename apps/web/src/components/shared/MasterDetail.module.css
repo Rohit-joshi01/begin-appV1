@@ -133,6 +133,10 @@
   margin-top: var(--space-8);
 }
 
+.actions:empty {
+  display: none;
+}
+
 .back {
   display: none;
 }

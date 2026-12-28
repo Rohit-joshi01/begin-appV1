@@ -72,6 +72,27 @@ describe('people discovery', () => {
     expect(await usernames('?q=hopper')).toEqual(['grace']);
   });
 
+  it('searches skills, interests and bio too, forgiving typos, best match first', async () => {
+    expect(await usernames('?q=loevlace')).toEqual(['ada']);
+    expect(await usernames('?q=desgin')).toEqual(['ada']);
+    expect(await usernames('?q=climte')).toEqual(['grace']);
+    expect(await usernames('?q=grace%20raect')).toEqual(['grace']);
+    expect(await usernames('?q=fintehc&skills=c')).toEqual(['linus']);
+    expect(await usernames('?q=nobodyhere')).toEqual([]);
+  });
+
+  it('never finds hidden people, and pages through what it finds', async () => {
+    expect(await usernames('?q=hidden')).toEqual([]);
+    expect(await usernames('?q=hiden%20persn')).toEqual([]);
+    const page = (n: number) =>
+      h.json(`/api/v1/people?q=raect&pageSize=1&page=${n}`, { cookie: viewer.cookie });
+    const [first, second, third] = await Promise.all([page(1), page(2), page(3)]);
+    expect(first.body.meta).toEqual({ page: 1, pageSize: 1, total: 2, totalPages: 2 });
+    expect(first.body.data[0]).toMatchObject({ username: 'ada', skills: ['design', 'react'] });
+    expect(second.body.data[0].username).toBe('grace');
+    expect(third.body.data).toEqual([]);
+  });
+
   it('paginates and includes skills and interests in summaries', async () => {
     const res = await h.json('/api/v1/people?pageSize=1&page=2', { cookie: viewer.cookie });
     expect(res.body.meta).toEqual({ page: 2, pageSize: 1, total: 3, totalPages: 3 });

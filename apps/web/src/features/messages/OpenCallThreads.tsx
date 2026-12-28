@@ -18,7 +18,9 @@ import { qk } from '~/lib/query-keys';
 import { markRead } from '../requests/api';
 import { canContribute, openAsks, type Ask } from '../ventures/api';
 import { fetchComments, fetchThreads, sendComment } from './api';
+import { isSendKey } from './enter-to-send';
 import styles from './Messages.module.css';
+import { useBringIntoView, useStickToBottom } from './useStickToBottom';
 
 /** Conversations on open calls (task comments), shown under Messages → Open call threads. */
 export function OpenCallThreads() {
@@ -69,7 +71,7 @@ export function OpenCallThreads() {
   } else {
     const shown = selected ?? list[0]?.ask ?? null;
     content = (
-      <div className={md.grid}>
+      <div className={cx(md.grid, styles.grid)}>
         <ul className={md.list} aria-label="Conversations">
           {selected && !list.some((t) => t.ask.id === selected.id) && (
             <li>
@@ -143,13 +145,17 @@ function Conversation({
   const qc = useQueryClient();
   const [body, setBody] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  // The whole conversation scrolls; its title and the composer stay put.
+  const scrollRef = useRef<HTMLElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
+  const stickRef = useStickToBottom(scrollRef, footRef);
   const comments = useQuery({
     queryKey: qk.comments(ask.id),
     queryFn: () => fetchComments(api, ask.id),
     refetchInterval: 15_000,
   });
   const notifications = useQuery(queries.notifications(api));
+  useBringIntoView(scrollRef, comments.isSuccess);
 
   // Opening a conversation reads its "new comment" notifications.
   const unreadIds = (notifications.data ?? [])
@@ -164,14 +170,16 @@ function Conversation({
   }, [api, qc, unreadIds]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [comments.data?.length]);
+    const el = scrollRef.current;
+    if (el && stickRef.current) el.scrollTop = el.scrollHeight;
+  }, [comments.data?.length, stickRef]);
 
   const send = useMutation({
     mutationFn: () => sendComment(api, ask.id, body),
     onSuccess: async () => {
       setBody('');
       box.current?.focus();
+      stickRef.current = true; // Your own message always comes into view.
       await Promise.all([
         qc.invalidateQueries({ queryKey: qk.comments(ask.id) }),
         qc.invalidateQueries({ queryKey: qk.threads }),
@@ -179,30 +187,36 @@ function Conversation({
     },
   });
 
-  function submit(e: SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (body.trim()) send.mutate();
+  function submit() {
+    // Enter again while it is still on its way must not send it twice.
+    if (body.trim() && !send.isPending) send.mutate();
   }
 
   return (
-    <section className={cx(md.detail, styles.conversation)} aria-labelledby="thread-title">
-      <Button
-        variant="ghost"
-        size="sm"
-        className={md.back}
-        icon={<ArrowLeft size={16} />}
-        onClick={onBack}
-      >
-        All conversations
-      </Button>
-      <header className={styles.head}>
-        <h2 id="thread-title" className={md.detailTitle}>
-          {ask.title}
-        </h2>
-        <p className={md.detailSub}>
-          <Link to={`/app/open-calls?ask=${ask.id}`}>{ask.ventureName}</Link>
-        </p>
-      </header>
+    <section
+      ref={scrollRef}
+      className={cx(md.detail, styles.conversation)}
+      aria-labelledby="thread-title"
+    >
+      <div className={styles.top}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={md.back}
+          icon={<ArrowLeft size={16} />}
+          onClick={onBack}
+        >
+          All conversations
+        </Button>
+        <header className={styles.head}>
+          <h2 id="thread-title" className={md.detailTitle}>
+            {ask.title}
+          </h2>
+          <p className={md.detailSub}>
+            <Link to={`/app/open-calls?ask=${ask.id}`}>{ask.ventureName}</Link>
+          </p>
+        </header>
+      </div>
       <div className={styles.messages} aria-live="polite">
         {comments.isPending ? (
           <LoadingRows rows={2} height={48} label="Loading messages" />
@@ -228,45 +242,58 @@ function Conversation({
             })}
           </ol>
         )}
-        <div ref={endRef} />
       </div>
-      {!canWrite ? (
-        <p className={styles.readOnly}>
-          You can read this conversation. Ask the venture owner to add you to its page to reply.
-        </p>
-      ) : (
-        <form className={styles.compose} onSubmit={submit}>
-          <label htmlFor="compose" className="visually-hidden">
-            Write a message
-          </label>
-          <textarea
-            ref={box}
-            id="compose"
-            className={styles.input}
-            rows={2}
-            value={body}
-            maxLength={5000}
-            placeholder="Write a message"
-            onChange={(e) => {
-              setBody(e.target.value);
+      <div ref={footRef} className={styles.foot}>
+        {!canWrite ? (
+          <p className={styles.readOnly}>
+            You can read this conversation. Ask the venture owner to add you to its page to reply.
+          </p>
+        ) : (
+          <form
+            className={styles.compose}
+            onSubmit={(e: SubmitEvent<HTMLFormElement>) => {
+              e.preventDefault();
+              submit();
             }}
-          />
-          <Button
-            type="submit"
-            icon={<Send size={16} />}
-            disabled={!body.trim()}
-            loading={send.isPending}
-            loadingLabel="Sending"
           >
-            Send
-          </Button>
-        </form>
-      )}
-      {send.isError && (
-        <p role="alert" className={styles.error}>
-          {describeError(send.error)}
-        </p>
-      )}
+            <label htmlFor="compose" className="visually-hidden">
+              Write a message
+            </label>
+            <textarea
+              ref={box}
+              id="compose"
+              className={styles.input}
+              rows={2}
+              value={body}
+              maxLength={5000}
+              placeholder="Write a message"
+              onChange={(e) => {
+                setBody(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if (isSendKey(e)) {
+                  e.preventDefault();
+                  submit();
+                }
+              }}
+            />
+            <Button
+              type="submit"
+              icon={<Send size={16} />}
+              disabled={!body.trim()}
+              loading={send.isPending}
+              loadingLabel="Sending"
+            >
+              Send
+            </Button>
+          </form>
+        )}
+        {send.isError && (
+          <p role="alert" className={styles.error}>
+            {describeError(send.error)}
+          </p>
+        )}
+      </div>
     </section>
   );
 }

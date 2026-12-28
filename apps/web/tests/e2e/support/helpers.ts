@@ -20,7 +20,11 @@ export async function signUpInUi(page: Page, name: string, email = uniqueEmail('
 }
 
 /** Fast path for tests that are not about onboarding: account + minimal page via the API. */
-export async function signUpWithPage(page: Page, name: string, extra: { skills?: string[] } = {}) {
+export async function signUpWithPage(
+  page: Page,
+  name: string,
+  extra: { skills?: string[]; headline?: string } = {},
+) {
   const email = uniqueEmail('member');
   const request: APIRequestContext = page.request;
   const res = await request.post('/api/auth/sign-up/email', {
@@ -34,7 +38,7 @@ export async function signUpWithPage(page: Page, name: string, extra: { skills?:
   expect(
     (
       await request.post('/api/v1/profiles/me', {
-        data: { username, headline: 'CSE · 2nd year', isPublic: true },
+        data: { username, headline: extra.headline ?? 'CSE · 2nd year', isPublic: true },
       })
     ).ok(),
   ).toBeTruthy();

@@ -7,6 +7,7 @@ import type {
 } from '@begin/validators';
 import { decodeCursor, toCursorPage, type CursorPage } from '../../lib/cursor';
 import { conflict, notFound, validationError } from '../../lib/errors';
+import { findPreferences } from '../discovery/discovery.repository';
 import { notify } from '../notifications/notifications.service';
 import { isBlockedEitherWay, pairKeyFor } from '../safety/safety.service';
 import { hasProfile } from '../safety/safety.repository';
@@ -68,9 +69,18 @@ async function notifyAccepted(db: Database, actor: Actor, row: repo.ConnectionRo
   });
 }
 
+/** A new request needs the other person to take intro requests; answering one does not. */
+async function requireAllowsIntros(db: Database, userId: string) {
+  const preferences = await findPreferences(db, userId);
+  if (preferences && !preferences.allowIntros) {
+    throw conflict("They aren't taking intro requests right now");
+  }
+}
+
 /**
  * Sends a connection request. Asking someone who already asked you connects you both;
- * asking again while pending returns the same request. Blocked or unknown people are a 404.
+ * asking again while pending returns the same request. Blocked or unknown people are a 404;
+ * someone who turned intro requests off is a 409.
  */
 export async function requestConnection(
   db: Database,
@@ -100,6 +110,7 @@ export async function requestConnection(
     }
     if (theyAsked && existing.status === 'declined') {
       // The viewer once declined them and now asks: a fresh request in the other direction.
+      await requireAllowsIntros(db, otherId);
       const row = await repo.update(db, existing.id, {
         requesterId: actor.id,
         addresseeId: otherId,
@@ -115,6 +126,7 @@ export async function requestConnection(
     return { connection: await view(db, existing, actor.id), created: false };
   }
 
+  await requireAllowsIntros(db, otherId);
   const row = await repo.insert(db, { requesterId: actor.id, addresseeId: otherId, pairKey, note });
   if (!row) {
     // Lost a race with a simultaneous request between the same two people.

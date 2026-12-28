@@ -1,39 +1,67 @@
 import { useEffect, useRef } from 'react';
-import { describeNotification } from '~/features/updates/notification-text';
-import type { Notification } from '~/types/api';
+
+/** Something worth a pop-up: a Begin notification, or a conversation's latest message. */
+export interface DesktopAlert {
+  /** Same id with a later `at` alerts again (a conversation's next message). */
+  id: string;
+  /** When it happened, as an ISO time from the server. */
+  at: string;
+  text: string;
+  href: string | null;
+}
 
 export function desktopAlertsSupported(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window;
 }
 
+/** Whether the browser still lets Begin show alerts; people can take that back at any time. */
+export function desktopAlertsAllowed(): boolean {
+  return desktopAlertsSupported() && window.Notification.permission === 'granted';
+}
+
 /**
- * Shows a browser notification for each new Begin notification that arrives while this tab is
- * in the background. Opt-in from Settings; the browser's own permission is asked for there.
- * Notifications already present when the page loaded are never re-announced.
+ * Shows one pop-up; clicking it brings Begin's tab forward. False when the browser cannot
+ * (phones have the Notification API but refuse to show one this way).
+ */
+export function showDesktopAlert(body: string, tag: string, onClick?: () => void): boolean {
+  try {
+    const popup = new window.Notification('Begin', { body, tag });
+    popup.onclick = () => {
+      window.focus();
+      popup.close();
+      onClick?.();
+    };
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Shows a pop-up for everything new in `alerts` while the person is not looking at this tab
+ * (another tab, window or app). Opt-in from Settings, where the browser's permission is asked
+ * for. Whatever was there when the list first loaded (undefined until then) is not announced.
  */
 export function useDesktopAlerts(
-  notifications: readonly Notification[] | undefined,
+  alerts: readonly DesktopAlert[] | undefined,
   enabled: boolean,
+  open: (href: string) => void,
 ) {
-  const seen = useRef<Set<string> | null>(null);
+  const start = useRef<string | null>(null);
+  const seen = useRef(new Map<string, string>());
   useEffect(() => {
-    if (!notifications) return;
-    if (seen.current === null) {
-      seen.current = new Set(notifications.map((n) => n.id));
-      return;
+    if (!alerts) return;
+    const first = start.current === null;
+    // Older items that only show up later (more pages loaded) are not new either.
+    const since = (start.current ??= alerts.reduce((max, a) => (a.at > max ? a.at : max), ''));
+    const fresh = first ? [] : alerts.filter((a) => a.at > (seen.current.get(a.id) ?? since));
+    for (const a of alerts) seen.current.set(a.id, a.at);
+    if (!enabled || !desktopAlertsAllowed()) return;
+    if (!document.hidden && document.hasFocus()) return;
+    for (const { id, at, text, href } of fresh) {
+      showDesktopAlert(text, `${id}:${at}`, () => {
+        if (href) open(href);
+      });
     }
-    const fresh = notifications.filter((n) => !n.readAt && !seen.current?.has(n.id));
-    for (const n of notifications) seen.current.add(n.id);
-    if (
-      !enabled ||
-      !desktopAlertsSupported() ||
-      window.Notification.permission !== 'granted' ||
-      !document.hidden
-    )
-      return;
-    for (const n of fresh) {
-      const { text } = describeNotification(n);
-      new window.Notification('Begin', { body: text, tag: n.id });
-    }
-  }, [notifications, enabled]);
+  }, [alerts, enabled, open]);
 }
