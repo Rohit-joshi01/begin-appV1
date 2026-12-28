@@ -38,11 +38,12 @@ const ask = (title: string) => ({
   gets: '',
 });
 async function today(who: Person) {
-  renderScreen(<Today greeting="Good morning" day="Monday 28 December" />, {
+  const rendered = renderScreen(<Today greeting="Good morning" day="Monday 28 December" />, {
     ...who,
     path: '/app',
   });
   await screen.findByRole('tabpanel');
+  return rendered;
 }
 const feed = () => within(screen.getByRole('tabpanel'));
 
@@ -127,5 +128,34 @@ describe('Today timeline', () => {
     expect(feed().queryAllByRole('link', { name: /^Message / })).toHaveLength(0);
     const page = await fetchVentureFeed(meera.api, null);
     expect(page.items.every((p) => p.venture.workspaceId !== null)).toBe(true);
+  });
+
+  it("opens a post's venture when the post is clicked, with no See venture button", async () => {
+    const user = userEvent.setup();
+    const { router } = await today(dev);
+    const post = (await feed().findByText('Call number 20')).closest('article')!;
+    expect(within(post).queryByRole('link', { name: 'See venture' })).not.toBeInTheDocument();
+
+    // The post's own buttons keep their job and do not navigate.
+    await user.click(within(post).getByRole('button', { name: 'Relate' }));
+    expect(router.state.location.pathname).toBe('/app');
+
+    await user.click(within(post).getByText('Call number 20'));
+    expect(await screen.findByTestId('elsewhere')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/app/ventures');
+    const params = new URLSearchParams(router.state.location.search);
+    expect(params.get('tab')).toBe('explore');
+    expect(params.get('v')).toBeTruthy();
+  });
+
+  it("opens your own team's venture page from its cards", async () => {
+    const user = userEvent.setup();
+    const { router } = await today(meera);
+    const card = (await feed().findAllByText(/Call number 20/))[0]!.closest('article')!;
+    expect(within(card).queryByRole('link', { name: 'See venture' })).not.toBeInTheDocument();
+    await user.click(within(card).getByText(/Call number 20/));
+    expect(await screen.findByTestId('elsewhere')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/app/ventures');
+    expect(new URLSearchParams(router.state.location.search).get('tab')).toBeNull();
   });
 });
