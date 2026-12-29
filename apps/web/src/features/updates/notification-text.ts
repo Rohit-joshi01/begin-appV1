@@ -13,7 +13,13 @@ export function describeNotification(n: Pick<Notification, 'type' | 'title' | 'd
     n.title.startsWith(prefix) ? n.title.slice(prefix.length).trim() : null;
   switch (n.type) {
     case 'workspace_invitation':
-      return { text: 'You were invited to join a venture', href: '/app/requests' };
+      // "Priya Menon invited you to join Washr"; older ones don't say who or what.
+      return {
+        text: n.title.includes(' invited you to join ')
+          ? n.title
+          : 'You were invited to join a venture',
+        href: '/app/requests',
+      };
     case 'workspace_member_added':
       return {
         text: 'You were added to a venture team',

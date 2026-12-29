@@ -322,7 +322,7 @@ export function canManageAsk(
   return ask.createdById === selfId || venture?.role === 'owner' || venture?.role === 'admin';
 }
 
-/** Invites someone to the venture team by email; the token is shown once to share. */
+/** Asks someone on Begin to join the team; answers with the id of the request they received. */
 export async function inviteToVenture(
   api: ApiClient,
   ventureId: string,
@@ -334,7 +334,7 @@ export async function inviteToVenture(
       json: { email, role: 'member' },
     }),
   );
-  return created.token;
+  return created.id;
 }
 
 /** Owners and admins can always contribute; members need to be on the venture's page. */

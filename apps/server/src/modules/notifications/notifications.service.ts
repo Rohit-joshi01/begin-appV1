@@ -38,6 +38,8 @@ export async function markAllAsRead(db: Database, userId: string) {
   return { updated: await repo.markAllRead(db, userId) };
 }
 
+export const markInvitationRead = repo.markInvitationRead;
+
 /** Returns one entry per notification type, filling in defaults for unset types. */
 export async function getPreferences(
   db: Executor,

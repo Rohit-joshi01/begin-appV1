@@ -1,11 +1,11 @@
 import type { ApiClient } from '~/lib/api';
-import { ApiError, describeError, unwrap, unwrapPage } from '~/lib/api-error';
-import type { Invitation, Notification } from '~/types/api';
+import { unwrap, unwrapPage } from '~/lib/api-error';
+import type { Invitation, Notification, ReceivedInvitation } from '~/types/api';
 import type { Venture } from '../ventures/api';
 
 /**
  * Requests are built on venture invitations, the API's real "ask to work together" flow:
- * - Received: `workspace_invitation` notifications addressed to the caller.
+ * - Received: open invitations for the caller's own account.
  * - Sent: pending invitations on ventures the caller owns or admins.
  * Person-to-person intro requests are connections (ConnectionRequests.tsx).
  */
@@ -14,8 +14,8 @@ export async function fetchNotifications(api: ApiClient): Promise<Notification[]
   return items;
 }
 
-export function receivedRequests(notifications: readonly Notification[]): Notification[] {
-  return notifications.filter((n) => n.type === 'workspace_invitation');
+export async function fetchReceivedInvitations(api: ApiClient): Promise<ReceivedInvitation[]> {
+  return unwrap(api.api.v1.invitations.$get());
 }
 
 export interface SentRequest extends Invitation {
@@ -38,20 +38,16 @@ export async function fetchSentRequests(
   return lists.flat().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-/** Accepting needs the invite code the venture shared, because only its hash is stored. */
-export async function acceptRequest(
+/** Joins the venture's team. */
+export async function acceptInvitation(
   api: ApiClient,
-  token: string,
+  invitationId: string,
 ): Promise<{ workspaceId: string }> {
-  return unwrap(api.api.v1.invitations.accept.$post({ json: { token: token.trim() } }));
+  return unwrap(api.api.v1.invitations[':invitationId'].accept.$post({ param: { invitationId } }));
 }
 
-/** A wrong, mistyped or expired code reads as one plain sentence, not a validator message. */
-export function inviteCodeError(error: unknown): string {
-  if (error instanceof ApiError && (error.code === 'VALIDATION_ERROR' || error.isNotFound)) {
-    return "That code doesn't match an open invite. Check it, or ask for a new one.";
-  }
-  return describeError(error);
+export async function declineInvitation(api: ApiClient, invitationId: string): Promise<void> {
+  await unwrap(api.api.v1.invitations[':invitationId'].decline.$post({ param: { invitationId } }));
 }
 
 export async function revokeRequest(

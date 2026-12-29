@@ -6,8 +6,10 @@ import type {
   acceptInvitationRoute,
   addMemberRoute,
   createInvitationRoute,
+  declineInvitationRoute,
   listInvitationsRoute,
   listMembersRoute,
+  listReceivedInvitationsRoute,
   removeMemberRoute,
   revokeInvitationRoute,
   updateMemberRoleRoute,
@@ -82,9 +84,21 @@ export const revokeInvitation: RouteHandler<typeof revokeInvitationRoute, AppEnv
   return c.json(deleted(), 200);
 };
 
+export const listReceivedInvitations: RouteHandler<
+  typeof listReceivedInvitationsRoute,
+  AppEnv
+> = async (c) => c.json(ok(await service.listReceivedInvitations(c.var.db, currentUser(c))), 200);
+
 export const acceptInvitation: RouteHandler<typeof acceptInvitationRoute, AppEnv> = async (c) => {
   const user = currentUser(c);
-  const result = await service.acceptInvitation(c.var.db, user, c.req.valid('json').token);
+  const { invitationId } = c.req.valid('param');
+  const result = await service.acceptInvitation(c.var.db, user, invitationId);
   await acceptTeamRequests(c, user.id, result.workspaceId);
   return c.json(ok(result), 200);
+};
+
+export const declineInvitation: RouteHandler<typeof declineInvitationRoute, AppEnv> = async (c) => {
+  const { invitationId } = c.req.valid('param');
+  await service.declineInvitation(c.var.db, currentUser(c), invitationId);
+  return c.json(ok({ declined: true as const }), 200);
 };

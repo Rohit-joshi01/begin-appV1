@@ -7,7 +7,7 @@ import { EMPTY_DRAFT, saveProfile } from '~/features/profile/api';
 import { fetchSaved, saveItem } from '~/features/saved/api';
 import { Settings } from '~/features/settings/Settings';
 import { Today } from '~/features/today/Today';
-import { acceptRequest } from '~/features/requests/api';
+import { acceptInvitation } from '~/features/requests/api';
 import {
   createAsk,
   createVenture,
@@ -240,7 +240,7 @@ describe('Deleting', () => {
   it("offers no delete to a teammate on the owner's venture and ask", async () => {
     const id = await createVenture(meera.api, { ...draft, name: 'Team Co', oneLine: '' });
     await createAsk(meera.api, await ventureOf(meera, id), ask('Owner call'));
-    await acceptRequest(dev.api, await inviteToVenture(meera.api, id, dev.user.email));
+    await acceptInvitation(dev.api, await inviteToVenture(meera.api, id, dev.user.email));
 
     const page = renderScreen(<Ventures />, {
       ...dev,

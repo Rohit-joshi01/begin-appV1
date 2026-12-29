@@ -1,12 +1,19 @@
-import type { Database } from '@begin/db';
+import type { Database, Executor } from '@begin/db';
 import type { AddMemberInput, CreateInvitationInput, WorkspaceRole } from '@begin/validators';
 import { requireWorkspaceAccess } from '../../lib/access';
-import { generateToken, sha256Hex } from '../../lib/crypto';
-import { assertAllowed, conflict, forbidden, notFound, withUniqueConflict } from '../../lib/errors';
+import {
+  assertAllowed,
+  conflict,
+  forbidden,
+  notFound,
+  validationError,
+  withUniqueConflict,
+} from '../../lib/errors';
 import { canChangeMemberRole, canGrantRole, canRemoveMember } from '../../lib/permissions';
-import { notify } from '../notifications/notifications.service';
+import { markInvitationRead, notify } from '../notifications/notifications.service';
+import { isBlockedEitherWay } from '../safety/safety.service';
 import * as repo from './memberships.repository';
-import type { InvitationView, MemberView } from './memberships.types';
+import type { InvitationView, MemberView, ReceivedInvitationView } from './memberships.types';
 
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -97,45 +104,53 @@ export async function listInvitations(
   return repo.listPendingInvitations(db, workspaceId);
 }
 
+/**
+ * Asks someone who is already on Begin to join. They find the request in their own account and
+ * answer it there, so the inviter has nothing to pass on.
+ */
 export async function createInvitation(
   db: Database,
   actorId: string,
   workspaceId: string,
   input: CreateInvitationInput,
   now = new Date(),
-): Promise<InvitationView & { token: string }> {
+): Promise<InvitationView> {
   const actorRole = await requireWorkspaceAccess(db, workspaceId, actorId, 'invitations:manage');
   if (!canGrantRole(actorRole, input.role)) throw forbidden('You cannot grant this role');
 
-  const existingUser = await repo.findUserByEmail(db, input.email);
-  if (existingUser && (await repo.findMember(db, workspaceId, existingUser.id))) {
-    throw conflict('User is already a member of this workspace');
+  const invitee = await repo.findUserByEmail(db, input.email);
+  // Someone who blocked the inviter (or the other way round) looks like someone who isn't here.
+  if (!invitee || (await isBlockedEitherWay(db, actorId, invitee.id))) {
+    const message = 'Nobody on Begin uses this email. Ask them to join first, then invite them.';
+    throw validationError(message, [{ path: 'email', message }]);
+  }
+  if (await repo.findMember(db, workspaceId, invitee.id)) {
+    throw conflict('They are already on the team');
   }
 
-  const token = generateToken();
   const invitation = await db.transaction(async (tx) => {
     await repo.expireStaleInvitation(tx, workspaceId, input.email, now);
-    return withUniqueConflict('A pending invitation already exists for this email', async () =>
+    return withUniqueConflict("They are already invited and haven't answered yet", () =>
       repo.insertInvitation(tx, {
         workspaceId,
         email: input.email,
         role: input.role,
-        tokenHash: await sha256Hex(token),
         invitedById: actorId,
         expiresAt: new Date(now.getTime() + INVITATION_TTL_MS),
       }),
     );
   });
 
-  if (existingUser) {
+  const [received] = await repo.listReceivedInvitations(db, input.email, now, invitation.id);
+  if (received) {
     await notify(db, {
-      userId: existingUser.id,
+      userId: invitee.id,
       type: 'workspace_invitation',
-      title: 'You were invited to a workspace',
+      title: `${received.invitedBy?.name ?? 'Someone'} invited you to join ${received.workspaceName}`,
       data: { workspaceId, invitationId: invitation.id },
     });
   }
-  return { ...invitation, token };
+  return invitation;
 }
 
 export async function revokeInvitation(
@@ -150,27 +165,57 @@ export async function revokeInvitation(
   }
 }
 
+interface Invitee {
+  id: string;
+  email: string;
+}
+
+/** Invitations waiting for the caller's answer. */
+export function listReceivedInvitations(
+  db: Database,
+  actor: Invitee,
+  now = new Date(),
+): Promise<ReceivedInvitationView[]> {
+  return repo.listReceivedInvitations(db, actor.email.toLowerCase(), now);
+}
+
 /**
- * Accepts an invitation. The token proves the invite was received, and the signed-in user's
- * email must match the invited address. Unknown, used, revoked and expired tokens all
- * return the same 404.
+ * The caller's own open invitation. Someone else's, and those that were answered, withdrawn or
+ * have expired, all give the same 404.
  */
+async function requireReceived(tx: Executor, actor: Invitee, invitationId: string, now: Date) {
+  const email = actor.email.toLowerCase();
+  const [invitation] = await repo.listReceivedInvitations(tx, email, now, invitationId);
+  if (!invitation) throw notFound('Invitation');
+  return invitation;
+}
+
+/** Joins the team. Someone who is on it by now keeps the role they have. */
 export async function acceptInvitation(
   db: Database,
-  actor: { id: string; email: string },
-  token: string,
+  actor: Invitee,
+  invitationId: string,
   now = new Date(),
 ): Promise<{ workspaceId: string; role: WorkspaceRole }> {
-  const invitation = await repo.findPendingByTokenHash(db, await sha256Hex(token));
-  if (!invitation || invitation.expiresAt <= now) throw notFound('Invitation');
-  if (invitation.email !== actor.email.toLowerCase()) {
-    throw forbidden('This invitation was sent to a different email address');
-  }
-
-  const existing = await repo.findMember(db, invitation.workspaceId, actor.id);
-  await db.transaction(async (tx) => {
-    if (!existing) await repo.insertMember(tx, invitation.workspaceId, actor.id, invitation.role);
-    await repo.markAccepted(tx, invitation.id);
+  return db.transaction(async (tx) => {
+    const { workspaceId, role } = await requireReceived(tx, actor, invitationId, now);
+    const existing = await repo.findMember(tx, workspaceId, actor.id);
+    if (!existing) await repo.insertMember(tx, workspaceId, actor.id, role);
+    await repo.answerInvitation(tx, invitationId, 'accepted');
+    await markInvitationRead(tx, actor.id, invitationId);
+    return { workspaceId, role: existing?.role ?? role };
   });
-  return { workspaceId: invitation.workspaceId, role: existing?.role ?? invitation.role };
+}
+
+export async function declineInvitation(
+  db: Database,
+  actor: Invitee,
+  invitationId: string,
+  now = new Date(),
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    await requireReceived(tx, actor, invitationId, now);
+    await repo.answerInvitation(tx, invitationId, 'declined');
+    await markInvitationRead(tx, actor.id, invitationId);
+  });
 }

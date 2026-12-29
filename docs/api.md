@@ -204,9 +204,14 @@ Search algorithm, ranking and privacy rules: [discovery.md](discovery.md).
 | PATCH  | `/workspaces/{workspaceId}/members/{userId}`           | Change a member's role (owner only)                    |
 | DELETE | `/workspaces/{workspaceId}/members/{userId}`           | Remove a member, or leave the workspace                |
 | GET    | `/workspaces/{workspaceId}/invitations`                | List pending invitations (owner or admin)              |
-| POST   | `/workspaces/{workspaceId}/invitations`                | Invite someone by email (owner or admin)               |
+| POST   | `/workspaces/{workspaceId}/invitations`                | Invite someone on Begin by email (owner or admin)      |
 | DELETE | `/workspaces/{workspaceId}/invitations/{invitationId}` | Revoke a pending invitation (owner or admin)           |
-| POST   | `/invitations/accept`                                  | Accept an invitation with its token                    |
+| GET    | `/invitations`                                         | Invitations waiting for the caller's answer            |
+| POST   | `/invitations/{invitationId}/accept`                   | Accept one and join the workspace                      |
+| POST   | `/invitations/{invitationId}/decline`                  | Decline one                                            |
+
+Inviting an email that no account uses is a `400`. Only the account with the invited email sees an
+invitation and can answer it; for everyone else it is a `404`. Invitations expire after 7 days.
 
 ### Projects
 

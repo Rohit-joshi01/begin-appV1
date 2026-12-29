@@ -52,7 +52,7 @@ browser ──/api/*──▶ web Worker proxy route (/api/auth, /api/v1 only) �
 | Explore (Ventures tab) | `GET /ventures?q&page`, `GET /ventures/:projectId`                                                                                                 | `PATCH /projects/:id` `visibility` (owners and admins, from the team's own page)                                                                                                                          |
 | Start a venture        | —                                                                                                                                                  | `POST /workspaces`, `POST /workspaces/:id/projects`, 4 × `POST /projects/:id/milestones` (+ `PATCH` earlier stages); on failure `DELETE /workspaces/:id`                                                  |
 | Open calls             | as Ventures                                                                                                                                        | `POST /projects/:id/tasks` (Post an ask), `POST /tasks/:id/assignees` (I can help), `DELETE /tasks/:id/assignees/:userId` (undo), `PATCH /tasks/:id` `status: done` (Close), `DELETE /tasks/:id` (Delete) |
-| Requests               | `GET /notifications` (`workspace_invitation`), `GET /workspaces/:id/invitations`                                                                   | `POST /invitations/accept` (needs the code), `POST /notifications/:id/read` (Decline), `DELETE /workspaces/:id/invitations/:id` (Withdraw)                                                                |
+| Requests               | `GET /invitations` (Received), `GET /workspaces/:id/invitations` (Sent)                                                                            | `POST /invitations/:id/accept`, `POST /invitations/:id/decline`, `DELETE /workspaces/:id/invitations/:id` (Withdraw)                                                                                      |
 | Messages               | `GET /conversations?box=direct\|requests`, `GET /conversations/direct/:userId`, `GET /tasks/:id/comments`, `GET /notifications` (`task_commented`) | `POST /conversations/direct`, `POST /conversations/:id/accept\|decline`, `POST /tasks/:id/comments`, `POST /notifications/:id/read`                                                                       |
 | Updates                | ventures + `GET /notifications`                                                                                                                    | `POST /notifications/:id/read`, `POST /notifications/read-all`                                                                                                                                            |
 | Search                 | `GET /people?q`; `GET /ventures?q`; the caller's own ventures and asks are searched on the client                                                  | —                                                                                                                                                                                                         |
@@ -91,8 +91,8 @@ All `/…` paths above are under `/api/v1` unless they start with `/api/auth`.
   project members take a task or comment on it. Accepting an invitation makes someone a
   workspace member only, so owners and admins get an **Add to the page** button, and members who
   are not on the page see a notice instead of "I can help" or the message box.
-- **Requests** are venture invitations. The invitee is notified, but the API stores only the
-  token's hash, so the invitee must paste the code the inviter shares (shown to the inviter once).
+- **Requests** are venture invitations, sent to the email of someone who is on Begin. They wait
+  under Requests in the invited person's account, who joins the team by accepting.
 - **Messages** are the comment threads on asks. The API notifies assignees about comments, not
   the ask's creator.
 - **Notifications** use the API's words ("workspace", "task"); `features/updates/notification-text.ts`
@@ -139,11 +139,8 @@ The UI says plainly when one of these is reached; nothing pretends to succeed.
    searched, with their open calls on each page, but open calls themselves are not searchable, and
    Open calls and Today show only ventures the caller belongs to.
 2. **Like counts** — the feed shows whether you liked a post, not how many people did.
-3. **Invitation details for the invitee** — the `workspace_invitation` notification carries only
-   `{workspaceId, invitationId}`; there is no venture name, inviter, or accept-by-id endpoint, so
-   the invitee needs the code.
-4. **Profile fields**: branch, year, weekly hours, availability, looking for, privacy flags.
-5. **Ask creators are not notified of comments** (only assignees are).
+3. **Profile fields**: branch, year, weekly hours, availability, looking for, privacy flags.
+4. **Ask creators are not notified of comments** (only assignees are).
 
 ## Tests that cover this
 

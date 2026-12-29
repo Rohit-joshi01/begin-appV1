@@ -98,13 +98,13 @@ request re-reads roles from the database, role changes and removals apply immedi
 
 - Session cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` when `BETTER_AUTH_URL` is HTTPS.
 - Passwords are hashed by Better Auth (scrypt); app tables never hold passwords or tokens.
-  Invitation tokens are stored only as SHA-256 hashes and shown once.
+- An invitation can only be seen and answered by the signed-in account with the invited email.
 - Email codes are kept only as a digest keyed with `BETTER_AUTH_SECRET`, with their limits in the same
   `verification` row, changed inside write transactions. Emails never contain anything a person typed.
 - A password reset confirms the address, ends all of the account's sessions, and answers the same
   whether or not the address has an account.
 - CORS is restricted to `CORS_ORIGINS`; Better Auth also checks request origins against it.
-- Sign-in, sign-up, password-reset and invitation-acceptance requests are rate limited per IP
+- Sign-in, sign-up and password-reset requests are rate limited per IP
   with the Workers Rate Limiting binding `AUTH_RATE_LIMITER` (10 per 60 s).
 - Signed-in requests are limited per user: 600 per 60 s in total (`API_RATE_LIMITER`), 60 writes
   per 60 s for each route group (`WRITE_RATE_LIMITER`), and 60 per 60 s for each discovery group
@@ -127,7 +127,7 @@ request re-reads roles from the database, role changes and removals apply immedi
 
 - `@libsql/client/web` (HTTP/WebSocket) is used at runtime; the Node client is a test-only
   dependency. The production bundle contains no native modules.
-- Web Crypto is used for tokens and hashing. `process.env` is never read at runtime.
+- Web Crypto is used for codes and hashing. `process.env` is never read at runtime.
 - `nodejs_compat` is enabled because Better Auth relies on `AsyncLocalStorage`.
 - `pnpm build` runs `wrangler deploy --dry-run`, which bundles the Worker exactly as a deploy
   would.

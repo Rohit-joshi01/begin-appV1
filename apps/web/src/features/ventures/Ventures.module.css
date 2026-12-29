@@ -85,22 +85,6 @@
   flex: 1;
 }
 
-.token {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.token code {
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: var(--color-paper);
-  font-size: var(--text-sm);
-  word-break: break-all;
-}
-
 .first {
   border-top: 0;
   padding-top: 0;

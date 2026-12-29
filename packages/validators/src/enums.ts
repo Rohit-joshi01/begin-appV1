@@ -3,7 +3,7 @@
 export const WORKSPACE_ROLES = ['owner', 'admin', 'member'] as const;
 export type WorkspaceRole = (typeof WORKSPACE_ROLES)[number];
 
-export const INVITATION_STATUSES = ['pending', 'accepted', 'revoked'] as const;
+export const INVITATION_STATUSES = ['pending', 'accepted', 'declined', 'revoked'] as const;
 export type InvitationStatus = (typeof INVITATION_STATUSES)[number];
 
 export const SOCIAL_PLATFORMS = [

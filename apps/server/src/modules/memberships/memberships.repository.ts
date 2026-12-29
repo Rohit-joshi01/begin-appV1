@@ -4,13 +4,14 @@ import {
   task,
   taskAssignee,
   user,
+  workspace,
   workspaceInvitation,
   workspaceMember,
   type Executor,
 } from '@begin/db';
 import type { WorkspaceRole } from '@begin/validators';
-import { and, asc, count, desc, eq, inArray } from 'drizzle-orm';
-import type { InvitationRow, InvitationView, MemberView } from './memberships.types';
+import { and, asc, count, desc, eq, gt, inArray } from 'drizzle-orm';
+import type { InvitationView, MemberView, ReceivedInvitationView } from './memberships.types';
 
 const memberColumns = {
   userId: workspaceMember.userId,
@@ -142,7 +143,6 @@ export async function insertInvitation(
     workspaceId: string;
     email: string;
     role: WorkspaceRole;
-    tokenHash: string;
     invitedById: string;
     expiresAt: Date;
   },
@@ -198,23 +198,47 @@ export async function revokeInvitation(
   return rows.length > 0;
 }
 
-export async function findPendingByTokenHash(
+/**
+ * Open invitations for an address, newest first; only the one with `invitationId` if given.
+ * Always scoped by address, so nobody can see or answer someone else's.
+ */
+export function listReceivedInvitations(
   db: Executor,
-  tokenHash: string,
-): Promise<InvitationRow | undefined> {
-  const [row] = await db
-    .select()
+  email: string,
+  now: Date,
+  invitationId?: string,
+): Promise<ReceivedInvitationView[]> {
+  return db
+    .select({
+      id: workspaceInvitation.id,
+      workspaceId: workspaceInvitation.workspaceId,
+      workspaceName: workspace.name,
+      invitedBy: { userId: user.id, name: user.name },
+      role: workspaceInvitation.role,
+      expiresAt: workspaceInvitation.expiresAt,
+      createdAt: workspaceInvitation.createdAt,
+    })
     .from(workspaceInvitation)
+    .innerJoin(workspace, eq(workspace.id, workspaceInvitation.workspaceId))
+    .leftJoin(user, eq(user.id, workspaceInvitation.invitedById))
     .where(
-      and(eq(workspaceInvitation.tokenHash, tokenHash), eq(workspaceInvitation.status, 'pending')),
+      and(
+        eq(workspaceInvitation.email, email),
+        eq(workspaceInvitation.status, 'pending'),
+        gt(workspaceInvitation.expiresAt, now),
+        invitationId ? eq(workspaceInvitation.id, invitationId) : undefined,
+      ),
     )
-    .limit(1);
-  return row;
+    .orderBy(desc(workspaceInvitation.createdAt));
 }
 
-export async function markAccepted(db: Executor, invitationId: string): Promise<void> {
+export async function answerInvitation(
+  db: Executor,
+  invitationId: string,
+  status: 'accepted' | 'declined',
+): Promise<void> {
   await db
     .update(workspaceInvitation)
-    .set({ status: 'accepted', acceptedAt: new Date() })
+    .set({ status, acceptedAt: status === 'accepted' ? new Date() : null })
     .where(eq(workspaceInvitation.id, invitationId));
 }

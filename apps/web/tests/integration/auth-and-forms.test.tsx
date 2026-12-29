@@ -13,7 +13,7 @@ import {
   fetchVentures,
   inviteToVenture,
 } from '~/features/ventures/api';
-import { acceptRequest } from '~/features/requests/api';
+import { acceptInvitation } from '~/features/requests/api';
 import { StartVenture } from '~/features/ventures/StartVenture';
 import { startBackend, type Backend } from './support/backend';
 import { renderScreen } from './support/render';
@@ -177,8 +177,7 @@ describe('Messages', () => {
       topics: [],
       stageIndex: 0,
     });
-    const token = await inviteToVenture(a.api, id, b.user.email);
-    await acceptRequest(b.api, token);
+    await acceptInvitation(b.api, await inviteToVenture(a.api, id, b.user.email));
     const venture = (await fetchVentures(a.api))[0]!;
     await addToPage(a.api, venture, b.user.id);
     const askId = await createAsk(a.api, venture, {

@@ -47,7 +47,11 @@ export const workspaceInvitation = sqliteTable(
       .references(() => workspace.id, { onDelete: 'cascade' }),
     email: text('email').notNull(),
     role: text('role', { enum: WORKSPACE_ROLES }).notNull().default('member'),
-    tokenHash: text('token_hash').notNull().unique(),
+    /** Not used any more: people accept with their own account. The column still needs a value. */
+    tokenHash: text('token_hash')
+      .notNull()
+      .unique()
+      .$defaultFn(() => crypto.randomUUID()),
     status: text('status', { enum: INVITATION_STATUSES }).notNull().default('pending'),
     invitedById: text('invited_by_id').references(() => user.id, { onDelete: 'set null' }),
     expiresAt: timestamp('expires_at').notNull(),

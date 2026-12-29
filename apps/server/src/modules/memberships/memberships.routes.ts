@@ -7,18 +7,17 @@ import {
   jsonBody,
   jsonResponse,
 } from '../../lib/openapi';
-import { rateLimit } from '../../middleware/rate-limit';
 import * as controller from './memberships.controller';
 import {
   AcceptedInvitationSchema,
-  AcceptInvitationBodySchema,
   AddMemberBodySchema,
-  CreatedInvitationSchema,
   CreateInvitationBodySchema,
   InvitationParamsSchema,
   InvitationSchema,
   MemberParamsSchema,
   MemberSchema,
+  ReceivedInvitationParamsSchema,
+  ReceivedInvitationSchema,
   UpdateMemberRoleBodySchema,
   WorkspaceParamsSchema,
 } from './memberships.schema';
@@ -89,10 +88,10 @@ export const createInvitationRoute = createRoute({
   method: 'post',
   path: '/workspaces/{workspaceId}/invitations',
   tags,
-  summary: 'Invite someone by email (owner or admin)',
+  summary: 'Invite someone who is on Begin by their email (owner or admin)',
   request: { params: WorkspaceParamsSchema, ...jsonBody(CreateInvitationBodySchema) },
   responses: {
-    201: jsonResponse(envelope(CreatedInvitationSchema), 'Created invitation'),
+    201: jsonResponse(envelope(InvitationSchema), 'Created invitation'),
     ...errorResponses(403, 404, 409),
   },
 });
@@ -109,16 +108,38 @@ export const revokeInvitationRoute = createRoute({
   },
 });
 
+export const listReceivedInvitationsRoute = createRoute({
+  method: 'get',
+  path: '/invitations',
+  tags,
+  summary: "List invitations waiting for the caller's answer",
+  responses: {
+    200: jsonResponse(envelope(z.array(ReceivedInvitationSchema)), 'Received invitations'),
+    ...errorResponses(),
+  },
+});
+
 export const acceptInvitationRoute = createRoute({
   method: 'post',
-  path: '/invitations/accept',
+  path: '/invitations/{invitationId}/accept',
   tags,
-  summary: 'Accept an invitation with its token',
-  middleware: [rateLimit] as const,
-  request: jsonBody(AcceptInvitationBodySchema),
+  summary: 'Accept an invitation and join the workspace (the invited person only)',
+  request: { params: ReceivedInvitationParamsSchema },
   responses: {
     200: jsonResponse(envelope(AcceptedInvitationSchema), 'Joined workspace'),
-    ...errorResponses(403, 404, 429),
+    ...errorResponses(404),
+  },
+});
+
+export const declineInvitationRoute = createRoute({
+  method: 'post',
+  path: '/invitations/{invitationId}/decline',
+  tags,
+  summary: 'Decline an invitation (the invited person only)',
+  request: { params: ReceivedInvitationParamsSchema },
+  responses: {
+    200: jsonResponse(envelope(z.object({ declined: z.literal(true) })), 'Declined'),
+    ...errorResponses(404),
   },
 });
 
@@ -130,4 +151,6 @@ export const membershipsRouter = createRouter()
   .openapi(listInvitationsRoute, controller.listInvitations)
   .openapi(createInvitationRoute, controller.createInvitation)
   .openapi(revokeInvitationRoute, controller.revokeInvitation)
-  .openapi(acceptInvitationRoute, controller.acceptInvitation);
+  .openapi(listReceivedInvitationsRoute, controller.listReceivedInvitations)
+  .openapi(acceptInvitationRoute, controller.acceptInvitation)
+  .openapi(declineInvitationRoute, controller.declineInvitation);

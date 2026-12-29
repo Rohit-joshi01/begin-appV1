@@ -1,11 +1,12 @@
 /** @vitest-environment jsdom */
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { OpenCalls } from '~/features/open-calls/OpenCalls';
 import { PostAskDialog } from '~/features/open-calls/PostAskDialog';
 import { People } from '~/features/people/People';
 import { EMPTY_DRAFT, saveProfile } from '~/features/profile/api';
+import { revokeRequest } from '~/features/requests/api';
 import { Requests } from '~/features/requests/Requests';
 import {
   closeAsk,
@@ -26,7 +27,6 @@ let owner: { user: ScreenUser; api: ApiClient };
 let member: { user: ScreenUser; api: ApiClient };
 let ventureId: string;
 let askId: string;
-let token: string;
 
 async function signUp(name: string) {
   const { user, api } = await backend.user(name);
@@ -71,7 +71,6 @@ beforeAll(async () => {
     role: 'teammate',
     gets: '',
   });
-  token = await inviteToVenture(owner.api, ventureId, member.user.email);
 });
 
 afterAll(() => {
@@ -79,31 +78,62 @@ afterAll(() => {
 });
 
 describe('Requests', () => {
-  it('shows a received invite, rejects a wrong code and joins with the right one', async () => {
+  it('invites by email from the venture page, and says who was invited', async () => {
+    const user = userEvent.setup();
+    renderScreen(<Ventures />, {
+      ...owner,
+      path: '/app/ventures',
+      url: `/app/ventures?v=${ventureId}`,
+    });
+    const field = await screen.findByLabelText('Invite someone to the team');
+    const invite = screen.getByRole('button', { name: 'Invite' });
+    await user.type(field, 'stranger@example.com');
+    await user.click(invite);
+    expect(await screen.findByText(/^Nobody on Begin uses this email/)).toBeInTheDocument();
+    expect(screen.queryByText(/is invited/)).not.toBeInTheDocument();
+
+    await user.clear(field);
+    await user.type(field, member.user.email);
+    await user.click(invite);
+    const notice = await screen.findByText(/is invited/);
+    expect(notice).toHaveTextContent(`${member.user.email} is invited.`);
+    expect(field).toHaveValue('');
+    expect(screen.queryByText(/^Nobody on Begin/)).not.toBeInTheDocument();
+    expect(document.querySelector('code')).toBeNull();
+  });
+
+  it('shows a received invite and joins with one press', async () => {
     const user = userEvent.setup();
     renderScreen(<Requests />, { ...member, path: '/app/requests' });
-    expect(await screen.findByText('You were invited to join a venture')).toBeInTheDocument();
-    const code = screen.getByRole('textbox', { name: 'Invite code' });
-    const accept = screen.getByRole('button', { name: 'Accept' });
-    expect(accept).toBeDisabled();
-
-    await user.type(code, 'wrong-code');
-    await user.click(accept);
-    expect(
-      await screen.findByText(
-        "That code doesn't match an open invite. Check it, or ask for a new one.",
-      ),
-    ).toBeInTheDocument();
-
-    await user.clear(code);
-    await user.type(code, token);
+    expect(await screen.findByText('Meera Iyer invited you to join Washr')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Accept' }));
-    expect(await screen.findByText(/You are on the team now/)).toBeInTheDocument();
+    expect(await screen.findByText(/You are on the Washr team now/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open the venture' })).toHaveAttribute(
       'href',
       `/app/ventures?v=${ventureId}`,
     );
-    expect(screen.getByText('You joined the venture.')).toBeInTheDocument();
+    expect(screen.getByText('You joined Washr.')).toBeInTheDocument();
+    expect(screen.queryByText('Meera Iyer invited you to join Washr')).not.toBeInTheDocument();
+  });
+
+  it('declines an invite, and explains one that was withdrawn meanwhile', async () => {
+    const user = userEvent.setup();
+    const picky = await signUp('Picky Person');
+    await inviteToVenture(owner.api, ventureId, picky.user.email);
+    renderScreen(<Requests />, { ...picky, path: '/app/requests' });
+    await user.click(await screen.findByRole('button', { name: 'Decline' }));
+    expect(await screen.findByText('Nothing waiting at your gate')).toBeInTheDocument();
+
+    cleanup();
+    const inviteId = await inviteToVenture(owner.api, ventureId, picky.user.email);
+    renderScreen(<Requests />, { ...picky, path: '/app/requests' });
+    const accept = await screen.findByRole('button', { name: 'Accept' });
+    await revokeRequest(owner.api, { id: inviteId, workspaceId: ventureId });
+    await user.click(accept);
+    expect(
+      await screen.findByText('This invite is no longer open. Ask them for a new one.'),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Nothing waiting at your gate')).toBeInTheDocument();
   });
 
   it('lists the invite on the sender side', async () => {
