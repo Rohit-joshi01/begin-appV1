@@ -139,7 +139,13 @@ export function startDotField(canvas: HTMLCanvasElement, still: boolean): () => 
     pointer = null;
     kick();
   };
+  // A finger never "leaves" the page, so let go of it when the touch ends or turns into a scroll.
+  const onRelease = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse') onLeave();
+  };
   window.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('pointerup', onRelease, { passive: true });
+  window.addEventListener('pointercancel', onRelease, { passive: true });
   document.documentElement.addEventListener('pointerleave', onLeave);
   const io = new IntersectionObserver(([entry]) => {
     visible = Boolean(entry?.isIntersecting);
@@ -154,6 +160,8 @@ export function startDotField(canvas: HTMLCanvasElement, still: boolean): () => 
   return () => {
     cancelAnimationFrame(frame);
     window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onRelease);
+    window.removeEventListener('pointercancel', onRelease);
     document.documentElement.removeEventListener('pointerleave', onLeave);
     io.disconnect();
     ro.disconnect();
