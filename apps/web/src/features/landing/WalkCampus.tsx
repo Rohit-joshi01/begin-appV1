@@ -22,7 +22,7 @@ const DRAWINGS: Record<Exclude<Stop['drawing'], 'city'>, string> = {
   gate,
 };
 
-/** Your character walks this far right of centre; the active stop sits as far left. */
+/** The active stop sits this far left of centre (`--lead` in walk.module.css) when not set. */
 const LEAD = 115;
 
 /** Index of the stop whose centre is nearest `x` (all in the same coordinates). */
@@ -45,9 +45,10 @@ export function WalkCampus() {
   const [live, setLive] = useState(false);
   const [active, setActive] = useState(0);
 
+  // Pinned when motion is allowed and the stage fits: any wide screen, or a phone tall enough.
   useEffect(() => {
     const media = window.matchMedia(
-      '(prefers-reduced-motion: no-preference) and (min-width: 768px)',
+      '(prefers-reduced-motion: no-preference) and ((min-width: 768px) or (min-height: 620px))',
     );
     const sync = () => {
       setLive(media.matches);
@@ -66,11 +67,21 @@ export function WalkCampus() {
     const view = viewport.current;
     if (!section || !track || !view) return;
     const overflow = () => Math.max(0, track.scrollWidth - view.clientWidth);
+    let lead = LEAD;
+    // One screen of stage plus the strip's overflow. The vh tracks the window's height on its own,
+    // so only a width change needs a new size: a phone's URL bar showing or hiding is ignored.
+    let width = window.innerWidth;
     const size = () => {
-      section.style.height = `${String(window.innerHeight + overflow())}px`;
+      lead = parseFloat(getComputedStyle(section).getPropertyValue('--lead')) || LEAD;
+      section.style.height = `calc(100vh + ${String(overflow())}px)`;
+    };
+    const onResize = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      size();
     };
     size();
-    window.addEventListener('resize', size);
+    window.addEventListener('resize', onResize);
     const stop = animate(section, () => {
       const { gsap } = motion();
       gsap.to(track, {
@@ -90,7 +101,7 @@ export function WalkCampus() {
           const x = Number(gsap.getProperty(track, 'x'));
           stride(walker.current?.querySelector('svg') ?? null, -x);
           // The stop nearest your character lights up.
-          const mid = view.clientWidth / 2 - LEAD - x;
+          const mid = view.clientWidth / 2 - lead - x;
           const centres = Array.from(
             track.querySelectorAll<HTMLElement>('[data-stop]'),
             (el) => el.offsetLeft + el.offsetWidth / 2,
@@ -101,7 +112,7 @@ export function WalkCampus() {
     });
     return () => {
       stop();
-      window.removeEventListener('resize', size);
+      window.removeEventListener('resize', onResize);
       section.style.height = '';
     };
   }, [live]);
