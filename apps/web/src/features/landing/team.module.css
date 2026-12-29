@@ -147,6 +147,7 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100svh; /* the visible height, so a phone's URL bar never covers the scene */
   padding-top: 72px;
 }
 
@@ -159,9 +160,17 @@
 }
 
 @media (max-width: 767px) {
+  /* Spots sit ~22% of the scene apart, so a chip may break "Name · role" over two lines
+     rather than run into its neighbour. */
   .tag {
+    width: max-content;
+    max-width: 20vw;
     padding: 3px 7px;
+    border-radius: 10px;
     font-size: 10px;
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
   }
 
   .formed {
