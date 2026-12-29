@@ -2,7 +2,7 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import { fetchLikes } from '~/features/likes/api';
 import { fetchMe, fetchMyProfile } from '~/features/profile/api';
 import { fetchPeople, fetchPerson } from '~/features/people/api';
-import { fetchNotifications } from '~/features/requests/api';
+import { fetchNotifications, fetchReceivedInvitations } from '~/features/requests/api';
 import { fetchSaved } from '~/features/saved/api';
 import { fetchSearchTerms } from '~/features/search/api';
 import { fetchVentures } from '~/features/ventures/api';
@@ -51,6 +51,13 @@ export const queries = {
     queryOptions({
       queryKey: qk.notifications,
       queryFn: () => fetchNotifications(api),
+      refetchInterval: 60_000,
+    }),
+  receivedInvitations: (api: ApiClient) =>
+    queryOptions({
+      queryKey: qk.receivedInvitations,
+      queryFn: () => fetchReceivedInvitations(api),
+      // As often as notifications, so the badge and the list keep up with new requests.
       refetchInterval: 60_000,
     }),
   saved: (api: ApiClient) => queryOptions({ queryKey: qk.saved, queryFn: () => fetchSaved(api) }),

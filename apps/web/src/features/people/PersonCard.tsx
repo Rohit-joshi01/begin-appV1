@@ -2,6 +2,7 @@ import { Button } from '~/components/ui/Button';
 import { Bullet, Chip } from '~/components/ui/Chip';
 import { PersonCharacter } from '~/components/shared/PersonAvatar';
 import { bannerBackground, type ProfileBanner } from '~/lib/banners';
+import { personHover } from '~/lib/person-hover';
 import { academicLine, hoursLabel } from '~/lib/profile-format';
 import type { Match } from './api';
 import { whyYouTwo } from './api';
@@ -48,7 +49,9 @@ export function PersonCard({
           <PersonCharacter id={p.userId} skills={p.skills} className={styles.character} />
         </span>
         <span className={styles.body}>
-          <span className={styles.name}>{p.name}</span>
+          <span className={styles.name} {...personHover(p.userId)}>
+            {p.name}
+          </span>
           <span className={styles.academic}>
             {academicLine(p.head) || p.location || 'On Begin'}
           </span>

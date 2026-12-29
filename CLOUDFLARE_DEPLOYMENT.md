@@ -177,7 +177,8 @@ Otherwise its button says the option is not set up.
 
 **Email verification** ([Resend](https://resend.com)): with `RESEND_API_KEY` set, people who signed up
 with an email and password must enter a code we email them before they can use Begin, including
-those who already have an account. Google and GitHub accounts arrive confirmed.
+those who already have an account. Google and GitHub accounts arrive confirmed. "Forgot password?" on
+the log-in page needs the key too; without it, the page says that password reset isn't set up.
 
 1. In Resend, add the domain `getbegin.me` (Domains → Add domain) and create the DNS records it
    shows in Cloudflare. Wait until it says "Verified".

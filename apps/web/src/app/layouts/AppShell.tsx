@@ -11,6 +11,7 @@ import {
 } from '~/features/messages/conversations';
 import { RealtimeProvider, useRealtimeState } from '~/features/messages/realtime/RealtimeProvider';
 import { PostAskDialog } from '~/features/open-calls/PostAskDialog';
+import { PersonHoverCard } from '~/features/people/PersonHoverCard';
 import { PersonPanel } from '~/features/people/PersonPanel';
 import { SayHelloDialog } from '~/features/people/SayHelloDialog';
 import { useWaitingRequests } from '~/features/requests/useWaitingRequests';
@@ -79,6 +80,7 @@ function Shell({ user, children }: { user: { id: string; name: string }; childre
         {children}
       </main>
       <FloatingNav badges={badges} />
+      <PersonHoverCard />
       <PersonPanel />
       <SayHelloDialog />
       <PostAskDialog />

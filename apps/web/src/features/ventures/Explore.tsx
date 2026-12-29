@@ -15,6 +15,7 @@ import { useSessionUser } from '~/hooks/useSessionUser';
 import { ApiError } from '~/lib/api-error';
 import { firstName } from '~/lib/character';
 import { cx } from '~/lib/cx';
+import { personHover } from '~/lib/person-hover';
 import { queries } from '~/lib/queries';
 import { STAGES } from '~/lib/venture-format';
 import { useUi } from '~/stores/StoresProvider';
@@ -166,7 +167,7 @@ function ExploreItem({
       aria-current={selected ? 'true' : undefined}
       onClick={onSelect}
     >
-      <PersonAvatar id={v.leads[0]?.userId ?? v.id} size={44} />
+      <PersonAvatar id={v.leads[0]?.userId ?? v.id} size={44} hover={v.leads.length > 0} />
       <span className={md.itemText}>
         <span className={md.itemTitle}>{v.name}</span>
         {v.text.oneLine && <span className={md.itemMeta}>{v.text.oneLine}</span>}
@@ -286,8 +287,10 @@ function ExploreDetail({ id, onBack }: { id: string; onBack: () => void }) {
           <ul className={cx(styles.team, styles.leads)}>
             {leads.map((l) => (
               <li key={l.userId}>
-                <PersonAvatar id={l.userId} size={36} />
-                <strong>{l.userId === me.id ? `${l.name} (you)` : l.name}</strong>
+                <PersonAvatar id={l.userId} size={36} hover />
+                <strong {...personHover(l.userId)}>
+                  {l.userId === me.id ? `${l.name} (you)` : l.name}
+                </strong>
                 {l.userId !== me.id && (
                   <>
                     <Button

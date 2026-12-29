@@ -6,6 +6,7 @@ import { Chip } from '~/components/ui/Chip';
 import { PersonAvatar } from '~/components/shared/PersonAvatar';
 import { firstName } from '~/lib/character';
 import { shortDate, timeAgo } from '~/lib/dates';
+import { personHover } from '~/lib/person-hover';
 import { STAGES } from '~/lib/venture-format';
 import type { FeedPost } from '../ventures/public-ventures';
 import card from '~/components/cards/ActivityCard.module.css';
@@ -58,13 +59,20 @@ export function PostCard({ post, viewerId, liked, saved, onLike, onSave }: PostC
       aria-label={`${venture.name}: ${openCall?.title ?? 'new venture'}`}
       onClick={open}
     >
-      <PersonAvatar id={lead?.userId ?? venture.id} name={lead?.name} size={44} />
+      <PersonAvatar
+        id={lead?.userId ?? venture.id}
+        name={lead?.name}
+        size={44}
+        hover={Boolean(lead)}
+      />
       <div className={styles.main}>
         <header className={styles.head}>
           <span className={styles.byline}>
             {lead &&
               (lead.userId === viewerId ? (
-                <strong className={styles.author}>{lead.name}</strong>
+                <strong className={styles.author} {...personHover(lead.userId)}>
+                  {lead.name}
+                </strong>
               ) : (
                 // Opens a chat with them: Direct messages if you're connected or teammates,
                 // otherwise a message request.
@@ -72,6 +80,7 @@ export function PostCard({ post, viewerId, liked, saved, onLike, onSave }: PostC
                   to={messageHref(lead.userId)}
                   className={styles.author}
                   aria-label={`Message ${lead.name}`}
+                  {...personHover(lead.userId)}
                 >
                   {lead.name}
                 </Link>

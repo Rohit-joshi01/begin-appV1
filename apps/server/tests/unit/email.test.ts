@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { codeEmail } from '../../src/lib/code-email';
 import { resendSender } from '../../src/lib/email';
-import { codeEmail } from '../../src/modules/email-verification/code-email';
 
 const message = { to: 'maya@example.com', subject: 'Hi', text: 'Hi', html: '<p>Hi</p>' };
 const config = { apiKey: 're_secret', from: 'Begin <hello@begin.test>' };
@@ -46,8 +46,14 @@ describe('resendSender', () => {
 });
 
 describe('codeEmail', () => {
-  it('shows the code in the subject, the text and the HTML', () => {
-    const email = codeEmail('012345', 10);
-    for (const part of [email.subject, email.text, email.html]) expect(part).toContain('012345');
+  it('says the same as plain text and as HTML', () => {
+    const texts = { title: 'Hello', intro: 'Type this in', code: '012345', ignore: 'Not you?' };
+    const email = codeEmail({ subject: 'Hi', ...texts });
+    expect(email.subject).toBe('Hi');
+    expect(email.html).toContain(texts.title);
+    for (const text of [texts.intro, texts.code, texts.ignore]) {
+      expect(email.text).toContain(text);
+      expect(email.html).toContain(text);
+    }
   });
 });

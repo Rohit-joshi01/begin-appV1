@@ -9,6 +9,7 @@ import { Notice } from '~/components/ui/Feedback';
 import { describeError } from '~/lib/api-error';
 import { firstName } from '~/lib/character';
 import { cx } from '~/lib/cx';
+import { personHover } from '~/lib/person-hover';
 import { qk } from '~/lib/query-keys';
 import { Composer, FirstMessageHint } from './Composer';
 import {
@@ -79,11 +80,11 @@ export function NewChat({
         </Button>
         <header className={styles.chatHead}>
           <span className={styles.avatarWrap}>
-            <PersonAvatar id={person.userId} name={person.name} size={44} />
+            <PersonAvatar id={person.userId} name={person.name} size={44} hover />
           </span>
           <div>
             <h2 id="chat-title" className={styles.chatTitle}>
-              {person.name}
+              <span {...personHover(person.userId)}>{person.name}</span>
             </h2>
             <p className={styles.chatSub}>New chat</p>
           </div>

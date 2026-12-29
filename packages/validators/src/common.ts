@@ -15,6 +15,20 @@ export const booleanQuerySchema = z.enum(['true', 'false']);
 
 export const searchQuerySchema = z.string().trim().min(1).max(100);
 
+/** The address an account logs in with. Better Auth stores them in lower case. */
+export const accountEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .check(z.email({ error: 'Enter a valid email address' }));
+
+/** The same limits as Better Auth's own (packages/auth). */
+export const newPasswordSchema = z
+  .string()
+  .min(8, 'Use at least 8 characters')
+  .max(128, 'Use at most 128 characters');
+
 export const isoDateTimeSchema = z.iso.datetime({ offset: true });
 
 export const nameSchema = z.string().trim().min(1).max(100);

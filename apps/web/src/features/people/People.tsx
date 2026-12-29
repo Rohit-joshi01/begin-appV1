@@ -12,6 +12,7 @@ import { Segmented } from '~/components/ui/Segmented';
 import { TagInput } from '~/components/ui/TagInput';
 import { describeError } from '~/lib/api-error';
 import { cx } from '~/lib/cx';
+import { personHover } from '~/lib/person-hover';
 import { parseBio } from '~/lib/profile-format';
 import { queries } from '~/lib/queries';
 import { BUILDINGS, HOUR_OPTIONS, NEEDS, type BuildingKey, type NeedKey } from '~/stores/people';
@@ -251,9 +252,9 @@ export function People() {
                     openPerson(person.userId);
                   }}
                 >
-                  <PersonAvatar id={person.userId} size={32} />
+                  <PersonAvatar id={person.userId} size={32} hover />
                   <span>
-                    <strong>{person.name}</strong>
+                    <strong {...personHover(person.userId)}>{person.name}</strong>
                     <span className={styles.chipMeta}>
                       {(where && distanceLabel(where.approxDistanceKm)) ??
                         (person.skills.slice(0, 2).join(', ') || 'On Begin')}
@@ -586,9 +587,9 @@ export function People() {
                         openPerson(p.userId);
                       }}
                     >
-                      <PersonAvatar id={p.userId} size={36} />
+                      <PersonAvatar id={p.userId} size={36} hover />
                       <span>
-                        <strong>{p.name}</strong>
+                        <strong {...personHover(p.userId)}>{p.name}</strong>
                         <span className={styles.chipMeta}>
                           {p.skills.slice(0, 3).join(', ') || 'On Begin'}
                         </span>

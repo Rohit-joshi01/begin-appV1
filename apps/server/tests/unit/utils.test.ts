@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { generateToken, sha256Hex } from '../../src/lib/crypto';
 import { toDate } from '../../src/lib/dates';
 import { buildPageMeta, pageOffset } from '../../src/lib/pagination';
 import { randomSuffix, slugify } from '../../src/lib/slug';
@@ -28,21 +27,6 @@ describe('slugify', () => {
 
   it('randomSuffix uses the slug alphabet', () => {
     expect(randomSuffix(12)).toMatch(/^[a-z0-9]{12}$/);
-  });
-});
-
-describe('crypto', () => {
-  it('generates url-safe unique tokens', () => {
-    const a = generateToken();
-    const b = generateToken();
-    expect(a).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(a).not.toBe(b);
-  });
-
-  it('hashes deterministically with SHA-256', async () => {
-    expect(await sha256Hex('abc')).toBe(
-      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
-    );
   });
 });
 

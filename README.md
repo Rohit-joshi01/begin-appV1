@@ -80,7 +80,7 @@ in `apps/web/wrangler.jsonc`, with local overrides in `apps/web/.dev.vars`.
 | `CORS_ORIGINS`                              | yes      | Comma-separated frontend origins                                                                                                  |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | optional | Google sign-in is enabled only when both are set                                                                                  |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | optional | GitHub sign-in is enabled only when both are set                                                                                  |
-| `RESEND_API_KEY`                            | optional | Turns on email verification: people confirm their address with a code sent through [Resend](https://resend.com)                   |
+| `RESEND_API_KEY`                            | optional | Turns on email verification and password reset, with codes sent through [Resend](https://resend.com)                              |
 | `EMAIL_FROM`                                | optional | Sender of those emails, on a domain verified in Resend. Default: Resend's test sender, which only reaches your own Resend address |
 
 OAuth callback URLs to register with the providers:

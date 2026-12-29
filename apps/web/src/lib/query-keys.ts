@@ -19,6 +19,8 @@ export const qk = {
   /** Posts you liked (the hearts on Today). */
   likes: ['likes'] as const,
   sentInvitations: ['invitations', 'sent'] as const,
+  /** Venture teams that asked you to join. */
+  receivedInvitations: ['invitations', 'received'] as const,
   threads: ['threads'] as const,
   comments: (taskId: string) => ['comments', taskId] as const,
   /** Accepted conversations (Direct). Its prefix also covers message requests below. */

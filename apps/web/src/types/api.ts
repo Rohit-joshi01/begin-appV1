@@ -12,6 +12,7 @@ export type PersonSummary = Item<Out<V1['people']['$get']>>;
 export type Workspace = Out<V1['workspaces'][':workspaceId']['$get']>;
 export type WorkspaceMember = Item<Out<V1['workspaces'][':workspaceId']['members']['$get']>>;
 export type Invitation = Item<Out<V1['workspaces'][':workspaceId']['invitations']['$get']>>;
+export type ReceivedInvitation = Item<Out<V1['invitations']['$get']>>;
 export type PublicVentureSummary = Item<Out<V1['ventures']['$get']>>;
 export type VentureFeedEntry = Item<Out<V1['ventures']['feed']['$get']>>;
 export type Project = Out<V1['projects'][':projectId']['$get']>;

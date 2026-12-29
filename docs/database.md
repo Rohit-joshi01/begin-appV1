@@ -36,11 +36,11 @@ Turso (libSQL, SQLite-compatible) accessed through Drizzle ORM. The schema lives
 
 ### Workspaces
 
-| Table                  | Purpose                        | Constraints                                                                        |
-| ---------------------- | ------------------------------ | ---------------------------------------------------------------------------------- |
-| `workspace`            | Tenant boundary                | `slug` unique; `created_by_id → user` SET NULL                                     |
-| `workspace_member`     | Membership + role              | unique `(workspace_id, user_id)`; both FKs CASCADE; index `user_id`                |
-| `workspace_invitation` | Email invitations (token hash) | `token_hash` unique; partial unique `(workspace_id, email) WHERE status='pending'` |
+| Table                  | Purpose           | Constraints                                                                                   |
+| ---------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
+| `workspace`            | Tenant boundary   | `slug` unique; `created_by_id → user` SET NULL                                                |
+| `workspace_member`     | Membership + role | unique `(workspace_id, user_id)`; both FKs CASCADE; index `user_id`                           |
+| `workspace_invitation` | Email invitations | partial unique `(workspace_id, email) WHERE status='pending'`; `token_hash` is no longer used |
 
 ### Projects
 

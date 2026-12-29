@@ -41,6 +41,25 @@ export async function markRead(
   return row;
 }
 
+/** An invitation that was answered is no longer news. */
+export async function markInvitationRead(
+  db: Executor,
+  userId: string,
+  invitationId: string,
+): Promise<void> {
+  await db
+    .update(notification)
+    .set({ readAt: new Date() })
+    .where(
+      and(
+        eq(notification.userId, userId),
+        eq(notification.type, 'workspace_invitation'),
+        sql`json_extract(${notification.data}, '$.invitationId') = ${invitationId}`,
+        isNull(notification.readAt),
+      ),
+    );
+}
+
 export async function markAllRead(db: Executor, userId: string): Promise<number> {
   const rows = await db
     .update(notification)

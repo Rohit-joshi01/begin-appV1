@@ -1,27 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type SubmitEvent } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
 import { Gate } from '~/components/illustrations/Buildings';
 import { EmptyScene } from '~/components/shared/EmptyScene';
 import { PageHeader } from '~/components/shared/PageHeader';
 import { Button } from '~/components/ui/Button';
-import { Chip } from '~/components/ui/Chip';
 import { LoadingRows, Notice, QueryError } from '~/components/ui/Feedback';
-import { TextField } from '~/components/ui/Field';
 import { Segmented } from '~/components/ui/Segmented';
-import { describeError } from '~/lib/api-error';
+import { ApiError, describeError } from '~/lib/api-error';
 import { shortDate } from '~/lib/dates';
+import { personHover } from '~/lib/person-hover';
 import { queries } from '~/lib/queries';
 import { qk } from '~/lib/query-keys';
 import { useUi } from '~/stores/StoresProvider';
-import type { Notification } from '~/types/api';
+import type { ReceivedInvitation } from '~/types/api';
 import {
-  acceptRequest,
-  inviteCodeError,
+  acceptInvitation,
+  declineInvitation,
   fetchSentRequests,
-  markRead,
-  receivedRequests,
   revokeRequest,
   type SentRequest,
 } from './api';
@@ -65,19 +62,19 @@ export function Requests() {
 
 function Received() {
   const api = useApi();
-  const notifications = useQuery(queries.notifications(api));
+  const invitations = useQuery(queries.receivedInvitations(api));
   const connections = useQuery(incomingConnectionsQuery(api));
   // Accepted requests stay on screen (with a link to the venture) until the user leaves.
-  const [joined, setJoined] = useState<Record<string, string>>({});
-  if (notifications.isPending || connections.isPending)
+  const [joined, setJoined] = useState<ReceivedInvitation[]>([]);
+  if (invitations.isPending || connections.isPending)
     return <LoadingRows rows={2} label="Loading requests" />;
-  if (notifications.isError)
-    return <QueryError error={notifications.error} onRetry={() => void notifications.refetch()} />;
+  if (invitations.isError)
+    return <QueryError error={invitations.error} onRetry={() => void invitations.refetch()} />;
   if (connections.isError)
     return <QueryError error={connections.error} onRetry={() => void connections.refetch()} />;
-  const waiting = receivedRequests(notifications.data).filter((n) => !n.readAt || joined[n.id]);
+  const waiting = invitations.data.filter((i) => !joined.some((j) => j.id === i.id));
   const people = connections.data.items;
-  if (waiting.length === 0 && people.length === 0) {
+  if (waiting.length === 0 && joined.length === 0 && people.length === 0) {
     return (
       <EmptyScene
         title="Nothing waiting at your gate"
@@ -90,117 +87,124 @@ function Received() {
   return (
     <>
       {people.length > 0 && <IncomingConnections items={people} />}
-      {waiting.length > 0 && (
-        <ul className={styles.list} aria-label="Received requests">
-          {waiting.map((n) => (
-            <ReceivedRow
-              key={n.id}
-              notification={n}
-              joinedVentureId={joined[n.id] ?? null}
-              onJoined={(ventureId) => {
-                setJoined((j) => ({ ...j, [n.id]: ventureId }));
-              }}
-            />
-          ))}
-        </ul>
+      {(waiting.length > 0 || joined.length > 0) && (
+        <section aria-labelledby="teams-in" className={styles.group}>
+          <h2 id="teams-in" className={styles.groupTitle}>
+            Want you on their team
+          </h2>
+          <ul className={styles.list} aria-label="Received requests">
+            {joined.map((i) => (
+              <JoinedRow key={i.id} invitation={i} />
+            ))}
+            {waiting.map((i) => (
+              <ReceivedRow
+                key={i.id}
+                invitation={i}
+                onJoined={() => {
+                  setJoined((all) => [i, ...all]);
+                }}
+              />
+            ))}
+          </ul>
+        </section>
       )}
     </>
   );
 }
 
+function JoinedRow({ invitation }: { invitation: ReceivedInvitation }) {
+  return (
+    <li className={styles.row}>
+      <Notice tone="info">
+        You are on the {invitation.workspaceName} team now.{' '}
+        <Link to={`/app/ventures?v=${invitation.workspaceId}`}>Open the venture</Link>
+      </Notice>
+    </li>
+  );
+}
+
 function ReceivedRow({
-  notification,
-  joinedVentureId,
+  invitation,
   onJoined,
 }: {
-  notification: Notification;
-  joinedVentureId: string | null;
-  onJoined: (ventureId: string) => void;
+  invitation: ReceivedInvitation;
+  onJoined: () => void;
 }) {
   const api = useApi();
   const qc = useQueryClient();
   const toast = useUi((s) => s.toast);
-  const [code, setCode] = useState('');
+  const { id, workspaceName, invitedBy } = invitation;
+  // Also after a failure: the invitation may have been withdrawn meanwhile.
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: qk.receivedInvitations }),
+      qc.invalidateQueries({ queryKey: qk.notifications }),
+    ]);
+  const onError = async (error: unknown) => {
+    toast(
+      error instanceof ApiError && error.isNotFound
+        ? 'This invite is no longer open. Ask them for a new one.'
+        : describeError(error),
+      'error',
+    );
+    await refresh();
+  };
 
   const accept = useMutation({
-    mutationFn: async () => {
-      const result = await acceptRequest(api, code);
-      await markRead(api, notification.id);
-      return result;
-    },
-    onSuccess: async (result) => {
-      onJoined(result.workspaceId);
-      toast('You joined the venture.');
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: qk.ventures }),
-        qc.invalidateQueries({ queryKey: qk.notifications }),
-      ]);
-    },
-  });
-
-  const decline = useMutation({
-    mutationFn: () => markRead(api, notification.id),
+    mutationFn: () => acceptInvitation(api, id),
     onSuccess: async () => {
-      toast('Request set aside.', 'info');
-      await qc.invalidateQueries({ queryKey: qk.notifications });
+      onJoined();
+      toast(`You joined ${workspaceName}.`);
+      await Promise.all([refresh(), qc.invalidateQueries({ queryKey: qk.ventures })]);
     },
-    onError: (error) => toast(describeError(error), 'error'),
+    onError,
   });
-
-  function submit(e: SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (code.trim()) accept.mutate();
-  }
+  const decline = useMutation({
+    mutationFn: () => declineInvitation(api, id),
+    onSuccess: async () => {
+      toast('Invite declined.', 'info');
+      await refresh();
+    },
+    onError,
+  });
 
   return (
     <li className={styles.row}>
       <div className={styles.rowHead}>
         <div>
-          <p className={styles.rowTitle}>You were invited to join a venture</p>
+          <p className={styles.rowTitle}>
+            <span {...personHover(invitedBy?.userId)}>{invitedBy?.name ?? 'Someone'}</span> invited
+            you to join {workspaceName}
+          </p>
           <p className={styles.muted}>
-            {shortDate(notification.createdAt)} · The person who invited you also has a code to
-            share with you.
+            Sent {shortDate(invitation.createdAt)} · as {invitation.role} · expires{' '}
+            {shortDate(invitation.expiresAt)}
           </p>
         </div>
-        <Chip tone="coral">Invite</Chip>
-      </div>
-      {joinedVentureId ? (
-        <Notice tone="info">
-          You are on the team now.{' '}
-          <Link to={`/app/ventures?v=${joinedVentureId}`}>Open the venture</Link>
-        </Notice>
-      ) : (
-        <form className={styles.acceptForm} onSubmit={submit}>
-          <TextField
-            label="Invite code"
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value);
-            }}
-            placeholder="Paste the code they sent you"
-            autoComplete="off"
-            error={accept.isError ? inviteCodeError(accept.error) : undefined}
-          />
+        <div className={styles.rowActions}>
           <Button
-            type="submit"
-            disabled={!code.trim()}
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              decline.mutate();
+            }}
+            disabled={decline.isPending || accept.isPending}
+          >
+            Decline
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => {
+              accept.mutate();
+            }}
+            disabled={decline.isPending || accept.isPending}
             loading={accept.isPending}
             loadingLabel="Joining"
           >
             Accept
           </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              decline.mutate();
-            }}
-            loading={decline.isPending}
-            loadingLabel="Declining"
-          >
-            Decline
-          </Button>
-        </form>
-      )}
+        </div>
+      </div>
     </li>
   );
 }

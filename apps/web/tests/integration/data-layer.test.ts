@@ -10,12 +10,12 @@ import {
   type ProfileDraft,
 } from '~/features/profile/api';
 import {
-  acceptRequest,
+  acceptInvitation,
+  declineInvitation,
   fetchNotifications,
+  fetchReceivedInvitations,
   fetchSentRequests,
   markAllRead,
-  markRead,
-  receivedRequests,
   revokeRequest,
 } from '~/features/requests/api';
 import {
@@ -184,7 +184,6 @@ describe('people', () => {
 describe('a venture from start to conversation', () => {
   let venture: Venture;
   let askId: string;
-  let token: string;
 
   it('creates the workspace, page and four stages', async () => {
     const id = await createVenture(meera.api, {
@@ -250,18 +249,19 @@ describe('a venture from start to conversation', () => {
     });
   });
 
-  it('invites by email; the invitee sees a request and accepts with the code', async () => {
-    token = await inviteToVenture(meera.api, venture.id, 'dev.patel@example.com');
-    expect(token.length).toBeGreaterThan(20);
+  it('invites by email; the invitee sees the request and accepts it', async () => {
+    const id = await inviteToVenture(meera.api, venture.id, 'dev.patel@example.com');
     const sent = await fetchSentRequests(meera.api, [venture]);
     expect(sent).toMatchObject([{ email: 'dev.patel@example.com', ventureName: 'Washr' }]);
 
-    const received = receivedRequests(await fetchNotifications(dev.api));
-    expect(received).toHaveLength(1);
-    await expect(acceptRequest(dev.api, 'not-the-code')).rejects.toBeInstanceOf(ApiError);
-    expect(await acceptRequest(dev.api, ` ${token} `)).toMatchObject({ workspaceId: venture.id });
-    await markRead(dev.api, received[0]!.id);
-    expect(receivedRequests(await fetchNotifications(dev.api))[0]?.readAt).toBeTruthy();
+    expect(await fetchReceivedInvitations(dev.api)).toMatchObject([
+      { id, workspaceName: 'Washr', invitedBy: { userId: meera.id, name: 'Meera I' } },
+    ]);
+    await expect(acceptInvitation(meera.api, id)).rejects.toBeInstanceOf(ApiError);
+    expect(await acceptInvitation(dev.api, id)).toMatchObject({ workspaceId: venture.id });
+    expect(await fetchReceivedInvitations(dev.api)).toEqual([]);
+    const news = await fetchNotifications(dev.api);
+    expect(news.find((n) => n.type === 'workspace_invitation')?.readAt).toBeTruthy();
   });
 
   it('a member must be added to the page before helping', async () => {
@@ -302,8 +302,11 @@ describe('a venture from start to conversation', () => {
     expect(openAsks(await fetchVentures(meera.api))).toEqual([]);
   });
 
-  it('withdraws a pending invitation', async () => {
-    await inviteToVenture(meera.api, venture.id, 'later@example.com');
+  it('declines an invitation, and withdraws one', async () => {
+    const { user, api } = await backend.user('Later Person');
+    await declineInvitation(api, await inviteToVenture(meera.api, venture.id, user.email));
+    expect(await fetchSentRequests(meera.api, [venture])).toEqual([]);
+    await inviteToVenture(meera.api, venture.id, user.email);
     const [pending] = await fetchSentRequests(meera.api, [venture]);
     await revokeRequest(meera.api, pending!);
     const left = await fetchSentRequests(meera.api, [venture]);

@@ -8,6 +8,7 @@ export * from './memberships';
 export * from './messaging';
 export * from './milestones';
 export * from './notifications';
+export * from './password-reset';
 export * from './people';
 export * from './profiles';
 export * from './saved';

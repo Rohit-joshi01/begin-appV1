@@ -19,8 +19,8 @@ envelope below.
 | POST   | `/api/auth/sign-out`           | Revoke the current session                  |
 | GET    | `/api/auth/get-session`        | Current session, or `null`                  |
 
-Every `/api/v1` route except `/health` and `/openapi.json` requires a session and returns
-`401 UNAUTHORIZED` without one. Browsers must send credentials (`credentials: 'include'`)
+Every `/api/v1` route except `/health`, `/openapi.json` and `/password-reset` requires a session
+and returns `401 UNAUTHORIZED` without one. Browsers must send credentials (`credentials: 'include'`)
 from an origin listed in `CORS_ORIGINS`.
 
 When email is set up (`RESEND_API_KEY`), accounts whose address isn't confirmed get
@@ -110,6 +110,19 @@ Paths below are relative to `/api/v1`. The table is generated from the OpenAPI d
 | POST   | `/users/me/email-verification`         | Email a code to the caller's own address (at most one a minute) |
 | POST   | `/users/me/email-verification/confirm` | Confirm the caller's address with the code from the email       |
 
+### Password reset
+
+For people who can't log in, so without a session; limited per IP address like logging in. Needs
+email to be set up (`409 CONFLICT` otherwise).
+
+| Method | Path                      | Description                                                              |
+| ------ | ------------------------- | ------------------------------------------------------------------------ |
+| POST   | `/password-reset`         | `{ email }`: email a code to it, if it has an account                    |
+| POST   | `/password-reset/confirm` | `{ email, code, password }`: set the new password and log out everywhere |
+
+The code has eight digits and the same limits as the one above. Addresses without an account get
+the same answers, only no email. Someone who joined with Google or GitHub gets a password as well.
+
 ### Profiles
 
 | Method | Path                                  | Description                          |
@@ -191,9 +204,14 @@ Search algorithm, ranking and privacy rules: [discovery.md](discovery.md).
 | PATCH  | `/workspaces/{workspaceId}/members/{userId}`           | Change a member's role (owner only)                    |
 | DELETE | `/workspaces/{workspaceId}/members/{userId}`           | Remove a member, or leave the workspace                |
 | GET    | `/workspaces/{workspaceId}/invitations`                | List pending invitations (owner or admin)              |
-| POST   | `/workspaces/{workspaceId}/invitations`                | Invite someone by email (owner or admin)               |
+| POST   | `/workspaces/{workspaceId}/invitations`                | Invite someone on Begin by email (owner or admin)      |
 | DELETE | `/workspaces/{workspaceId}/invitations/{invitationId}` | Revoke a pending invitation (owner or admin)           |
-| POST   | `/invitations/accept`                                  | Accept an invitation with its token                    |
+| GET    | `/invitations`                                         | Invitations waiting for the caller's answer            |
+| POST   | `/invitations/{invitationId}/accept`                   | Accept one and join the workspace                      |
+| POST   | `/invitations/{invitationId}/decline`                  | Decline one                                            |
+
+Inviting an email that no account uses is a `400`. Only the account with the invited email sees an
+invitation and can answer it; for everyone else it is a `404`. Invitations expire after 7 days.
 
 ### Projects
 

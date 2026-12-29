@@ -11,6 +11,7 @@ import { LoadingRows, Notice, QueryError } from '~/components/ui/Feedback';
 import { useSessionUser } from '~/hooks/useSessionUser';
 import { describeError } from '~/lib/api-error';
 import { cx } from '~/lib/cx';
+import { personHover } from '~/lib/person-hover';
 import { qk } from '~/lib/query-keys';
 import { ChatView } from './ChatView';
 import {
@@ -237,14 +238,21 @@ function ConversationItem({
         onClick={onSelect}
       >
         <span className={styles.avatarWrap}>
-          <PersonAvatar id={other?.userId ?? conversation.id} name={title} size={40} />
+          <PersonAvatar
+            id={other?.userId ?? conversation.id}
+            name={title}
+            size={40}
+            hover={Boolean(other)}
+          />
           {other && (
             <span className={cx(styles.dot, online && styles.dotOnline)} aria-hidden="true" />
           )}
         </span>
         <span className={cx(md.itemText, styles.itemText)}>
           <span className={styles.itemTop}>
-            <span className={cx(md.itemTitle, styles.itemTitle)}>{title}</span>
+            <span className={cx(md.itemTitle, styles.itemTitle)} {...personHover(other?.userId)}>
+              {title}
+            </span>
             <time className={styles.itemTime} dateTime={when}>
               {listTime(when)}
             </time>

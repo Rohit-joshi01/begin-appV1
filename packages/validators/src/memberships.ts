@@ -20,8 +20,3 @@ export const createInvitationSchema = z.object({
   role: assignableRoleSchema.default('member'),
 });
 export type CreateInvitationInput = z.infer<typeof createInvitationSchema>;
-
-export const acceptInvitationSchema = z.object({
-  token: z.string().min(32).max(128),
-});
-export type AcceptInvitationInput = z.infer<typeof acceptInvitationSchema>;

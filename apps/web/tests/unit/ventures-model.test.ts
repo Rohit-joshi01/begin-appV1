@@ -10,7 +10,6 @@ import {
   type Ask,
   type Venture,
 } from '~/features/ventures/api';
-import { receivedRequests } from '~/features/requests/api';
 import type { Notification } from '~/types/api';
 
 function ask(over: Partial<Ask> & Pick<Ask, 'id' | 'title'>): Ask {
@@ -141,6 +140,9 @@ describe('notification text', () => {
       text: 'You were invited to join a venture',
       href: '/app/requests',
     });
+    expect(
+      describeNotification(n('workspace_invitation', 'Priya invited you to join Washr')).text,
+    ).toBe('Priya invited you to join Washr');
     expect(describeNotification(n('workspace_member_added', 'x', { workspaceId: 'w1' })).href).toBe(
       '/app/ventures?v=w1',
     );
@@ -179,10 +181,5 @@ describe('notification text', () => {
       text: 'Raw title',
       href: null,
     });
-  });
-
-  it('treats venture invitations as received requests', () => {
-    const list = [n('workspace_invitation', 'a'), n('task_assigned', 'b')] as Notification[];
-    expect(receivedRequests(list)).toHaveLength(1);
   });
 });

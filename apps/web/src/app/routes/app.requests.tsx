@@ -9,7 +9,7 @@ import type { Route } from './+types/app.requests';
 
 export async function loader({ context }: Route.LoaderArgs) {
   const { api } = context.get(servicesContext);
-  // Notifications are prefetched by the /app layout; ventures feed the Sent tab.
+  // Received invitations are prefetched by the /app layout; ventures feed the Sent tab.
   return { dehydrated: await prefetch((qc) => qc.query(queries.ventures(api)).catch(ignore)) };
 }
 

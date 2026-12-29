@@ -5,13 +5,13 @@ import {
   projectMember,
   task,
   taskAssignee,
+  user,
   workspace,
   workspaceInvitation,
   workspaceMember,
 } from '@begin/db';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { sha256Hex } from '../../src/lib/crypto';
 import { AppError } from '../../src/lib/errors';
 import * as membershipsRepo from '../../src/modules/memberships/memberships.repository';
 import { membershipsService } from '../../src/modules/memberships';
@@ -202,6 +202,8 @@ describe('service-level authorization', () => {
   it('checks invitation expiry against the supplied clock', async () => {
     const owner = await insertUser(t.db);
     const wsId = await insertWorkspaceWith(t.db, owner);
+    const invitee = { id: await insertUser(t.db), email: 'clock@example.com' };
+    await t.db.update(user).set({ email: invitee.email }).where(eq(user.id, invitee.id));
     const issued = new Date('2026-01-01T00:00:00Z');
     const inv = await membershipsService.createInvitation(
       t.db,
@@ -210,12 +212,12 @@ describe('service-level authorization', () => {
       { email: 'clock@example.com', role: 'member' },
       issued,
     );
-    const invitee = { id: await insertUser(t.db), email: 'clock@example.com' };
-    const eightDaysLater = new Date(issued.getTime() + 8 * 24 * 60 * 60 * 1000);
-    await expectAppError(
-      membershipsService.acceptInvitation(t.db, invitee, inv.token, eightDaysLater),
-      404,
-    );
+    const after = (days: number) => new Date(issued.getTime() + days * 24 * 60 * 60 * 1000);
+    const received = (days: number) =>
+      membershipsService.listReceivedInvitations(t.db, invitee, after(days));
+    expect((await received(6)).map((i) => i.id)).toEqual([inv.id]);
+    expect(await received(8)).toEqual([]);
+    await expectAppError(membershipsService.acceptInvitation(t.db, invitee, inv.id, after(8)), 404);
   });
 
   it('accepting an invitation as an existing member keeps their role', async () => {
@@ -223,12 +225,10 @@ describe('service-level authorization', () => {
     const wsId = await insertWorkspaceWith(t.db, owner);
     const member = await insertUser(t.db, 'Existing');
     await t.db.insert(workspaceMember).values({ workspaceId: wsId, userId: member, role: 'admin' });
-    const token = 'existing-member-token-'.padEnd(43, 'x');
     const inv = await membershipsRepo.insertInvitation(t.db, {
       workspaceId: wsId,
       email: 'existing@example.com',
       role: 'member',
-      tokenHash: await sha256Hex(token),
       invitedById: owner,
       expiresAt: new Date(Date.now() + 60_000),
     });
@@ -236,7 +236,7 @@ describe('service-level authorization', () => {
     const result = await membershipsService.acceptInvitation(
       t.db,
       { id: member, email: 'Existing@Example.com' },
-      token,
+      inv.id,
     );
     expect(result).toEqual({ workspaceId: wsId, role: 'admin' });
 

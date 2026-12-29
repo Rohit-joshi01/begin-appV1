@@ -217,174 +217,158 @@ describe('members', () => {
 });
 
 describe('invitations', () => {
-  it('creates, lists, and accepts an invitation; only the hash is stored', async () => {
+  const invite = (by: TestUser, email: string, ws = wsId, role?: string) =>
+    h.json(invitations(ws), { method: 'POST', cookie: by.cookie, body: { email, role } });
+  const received = async (user: TestUser) =>
+    (await h.json('/api/v1/invitations', { cookie: user.cookie })).body.data as {
+      id: string;
+      workspaceName: string;
+    }[];
+  const answer = (user: TestUser, id: string, how: 'accept' | 'decline') =>
+    h.json(`/api/v1/invitations/${id}/${how}`, { method: 'POST', cookie: user.cookie });
+  const canSee = async (user: TestUser, ws = wsId) =>
+    (await h.json(`/api/v1/workspaces/${ws}`, { cookie: user.cookie })).status === 200;
+
+  it('reaches the invited person, who joins by accepting; nobody handles a code', async () => {
+    const ws = await createWorkspace(h, owner, 'Washr');
     const invitee = await h.signUp({ email: 'invitee@example.com' });
-    const created = await h.json(invitations(), {
-      method: 'POST',
-      cookie: admin.cookie,
-      body: { email: 'INVITEE@example.com' },
-    });
+    const created = await invite(owner, ' INVITEE@example.com ', ws);
     expect(created.status).toBe(201);
     expect(created.body.data).toMatchObject({
       email: 'invitee@example.com',
       role: 'member',
       status: 'pending',
-      invitedById: admin.id,
+      invitedById: owner.id,
     });
-    const token = created.body.data.token as string;
-    expect(token.length).toBeGreaterThanOrEqual(32);
-    expect(created.body.data).not.toHaveProperty('tokenHash');
+    expect(JSON.stringify(created.body)).not.toMatch(/token/i);
+    const id = created.body.data.id as string;
+    const sent = await h.json(invitations(ws), { cookie: owner.cookie });
+    expect(sent.body.data.map((i: { id: string }) => i.id)).toEqual([id]);
+    expect(await canSee(invitee, ws)).toBe(false);
 
-    const [stored] = await h.db
-      .select()
-      .from(workspaceInvitation)
-      .where(eq(workspaceInvitation.id, created.body.data.id as string));
-    expect(stored?.tokenHash).toMatch(/^[0-9a-f]{64}$/);
-    expect(stored?.tokenHash).not.toBe(token);
-
-    const list = await h.json(invitations(), { cookie: owner.cookie });
-    expect(list.body.data.map((i: { id: string }) => i.id)).toContain(created.body.data.id);
-    expect(list.body.data[0]).not.toHaveProperty('token');
-
-    const notif = await h.json('/api/v1/notifications', { cookie: invitee.cookie });
-    expect(notif.body.data[0]).toMatchObject({ type: 'workspace_invitation' });
-    expect(JSON.stringify(notif.body.data[0])).not.toContain(token);
-
-    const accepted = await h.json('/api/v1/invitations/accept', {
-      method: 'POST',
-      cookie: invitee.cookie,
-      body: { token },
+    expect(await received(invitee)).toEqual([
+      expect.objectContaining({
+        id,
+        workspaceId: ws,
+        workspaceName: 'Washr',
+        invitedBy: { userId: owner.id, name: 'Owner' },
+        role: 'member',
+      }),
+    ]);
+    const news = async () =>
+      (await h.json('/api/v1/notifications', { cookie: invitee.cookie })).body.data[0];
+    expect(await news()).toMatchObject({
+      type: 'workspace_invitation',
+      title: 'Owner invited you to join Washr',
+      data: { workspaceId: ws, invitationId: id },
+      readAt: null,
     });
+
+    const accepted = await answer(invitee, id, 'accept');
     expect(accepted.status).toBe(200);
-    expect(accepted.body.data).toEqual({ workspaceId: wsId, role: 'member' });
-    expect((await h.json(`/api/v1/workspaces/${wsId}`, { cookie: invitee.cookie })).status).toBe(
-      200,
-    );
-
-    const reuse = await h.json('/api/v1/invitations/accept', {
-      method: 'POST',
-      cookie: invitee.cookie,
-      body: { token },
-    });
-    expect(reuse.status).toBe(404);
+    expect(accepted.body.data).toEqual({ workspaceId: ws, role: 'member' });
+    expect(await canSee(invitee, ws)).toBe(true);
+    expect((await news()).readAt).not.toBeNull();
+    expect(await received(invitee)).toEqual([]);
+    expect((await answer(invitee, id, 'accept')).status).toBe(404);
+    expect((await h.json(invitations(ws), { cookie: owner.cookie })).body.data).toEqual([]);
   });
 
-  it('rejects acceptance by a user with a different email', async () => {
-    const created = await h.json(invitations(), {
-      method: 'POST',
-      cookie: owner.cookie,
-      body: { email: 'someone-else@example.com' },
-    });
-    const { status, body } = await h.json('/api/v1/invitations/accept', {
-      method: 'POST',
-      cookie: outsider.cookie,
-      body: { token: created.body.data.token },
-    });
-    expect(status).toBe(403);
-    expect(body.error.code).toBe('FORBIDDEN');
-    expect((await h.json(`/api/v1/workspaces/${wsId}`, { cookie: outsider.cookie })).status).toBe(
-      404,
-    );
+  it('says so when nobody uses the email, and creates nothing', async () => {
+    const before = await h.db.select().from(workspaceInvitation);
+    const { status, body } = await invite(owner, 'nobody@example.com');
+    expect(status).toBe(400);
+    const message = 'Nobody on Begin uses this email. Ask them to join first, then invite them.';
+    expect(body.error).toMatchObject({ message, details: [{ path: 'email', message }] });
+    expect(await h.db.select().from(workspaceInvitation)).toHaveLength(before.length);
   });
 
-  it('rejects an unknown token with 404', async () => {
-    const { status } = await h.json('/api/v1/invitations/accept', {
+  it('treats people who blocked the inviter as not there', async () => {
+    const u = await h.signUp();
+    const blocked = await h.json('/api/v1/blocks', {
       method: 'POST',
-      cookie: outsider.cookie,
-      body: { token: 'x'.repeat(43) },
+      cookie: u.cookie,
+      body: { userId: owner.id },
     });
-    expect(status).toBe(404);
+    expect(blocked.status).toBeLessThan(300);
+    expect((await invite(owner, u.email)).body.error.message).toMatch(/^Nobody on Begin/);
+    expect(await received(u)).toEqual([]);
+  });
+
+  it('can be seen and answered only by the invited person', async () => {
+    const u = await h.signUp();
+    const id = (await invite(owner, u.email)).body.data.id as string;
+    // Not by a stranger, and not by the inviter on their behalf.
+    for (const other of [outsider, owner]) {
+      expect((await received(other)).map((i) => i.id)).not.toContain(id);
+      expect((await answer(other, id, 'accept')).status).toBe(404);
+      expect((await answer(other, id, 'decline')).status).toBe(404);
+    }
+    expect(await canSee(outsider)).toBe(false);
+    expect((await h.json(`/api/v1/invitations/${id}/accept`, { method: 'POST' })).status).toBe(401);
+    expect((await answer(u, MISSING_ID, 'accept')).status).toBe(404);
+    expect((await answer(u, id, 'accept')).status).toBe(200);
+  });
+
+  it('accepts once, even when pressed twice at the same time', async () => {
+    const u = await h.signUp();
+    const id = (await invite(owner, u.email)).body.data.id as string;
+    const answers = await Promise.all([answer(u, id, 'accept'), answer(u, id, 'accept')]);
+    expect(answers.map((a) => a.status).sort()).toEqual([200, 404]);
+  });
+
+  it('can be declined, and sent again after that', async () => {
+    const u = await h.signUp();
+    const id = (await invite(owner, u.email)).body.data.id as string;
+    expect((await answer(u, id, 'decline')).body.data).toEqual({ declined: true });
+    expect(await received(u)).toEqual([]);
+    expect((await answer(u, id, 'accept')).status).toBe(404);
+    expect(await canSee(u)).toBe(false);
+    expect((await invite(owner, u.email)).status).toBe(201);
   });
 
   it('rejects an expired invitation and lets a new one replace it', async () => {
-    const u = await h.signUp({ email: 'late@example.com' });
-    const created = await h.json(invitations(), {
-      method: 'POST',
-      cookie: owner.cookie,
-      body: { email: 'late@example.com' },
-    });
+    const u = await h.signUp();
+    const id = (await invite(owner, u.email)).body.data.id as string;
     await h.db
       .update(workspaceInvitation)
       .set({ expiresAt: new Date(Date.now() - 1000) })
-      .where(eq(workspaceInvitation.id, created.body.data.id as string));
-
-    const expired = await h.json('/api/v1/invitations/accept', {
-      method: 'POST',
-      cookie: u.cookie,
-      body: { token: created.body.data.token },
-    });
-    expect(expired.status).toBe(404);
-
-    const again = await h.json(invitations(), {
-      method: 'POST',
-      cookie: owner.cookie,
-      body: { email: 'late@example.com' },
-    });
-    expect(again.status).toBe(201);
+      .where(eq(workspaceInvitation.id, id));
+    expect(await received(u)).toEqual([]);
+    expect((await answer(u, id, 'accept')).status).toBe(404);
+    expect((await invite(owner, u.email)).status).toBe(201);
   });
 
-  it('rejects a second pending invitation and inviting an existing member', async () => {
-    await h.json(invitations(), {
-      method: 'POST',
-      cookie: owner.cookie,
-      body: { email: 'twice@example.com' },
-    });
-    const dup = await h.json(invitations(), {
-      method: 'POST',
-      cookie: owner.cookie,
-      body: { email: 'twice@example.com' },
-    });
-    expect(dup.status).toBe(409);
-
-    const existing = await h.json(invitations(), {
-      method: 'POST',
-      cookie: owner.cookie,
-      body: { email: member.email },
-    });
+  it('rejects a second open invitation and inviting someone on the team', async () => {
+    const u = await h.signUp();
+    await invite(owner, u.email);
+    const twice = await invite(owner, u.email);
+    expect(twice.status).toBe(409);
+    expect(twice.body.error.message).toBe("They are already invited and haven't answered yet");
+    const existing = await invite(owner, member.email);
     expect(existing.status).toBe(409);
+    expect(existing.body.error.message).toBe('They are already on the team');
   });
 
-  it('revokes invitations and scopes revocation to the workspace', async () => {
-    const created = await h.json(invitations(), {
-      method: 'POST',
-      cookie: owner.cookie,
-      body: { email: 'revoke-me@example.com' },
-    });
-    const invId = created.body.data.id as string;
+  it('can be withdrawn, only through its own workspace', async () => {
+    const u = await h.signUp();
+    const id = (await invite(owner, u.email)).body.data.id as string;
+    const withdraw = (ws: string, by: TestUser) =>
+      h.json(`${invitations(ws)}/${id}`, { method: 'DELETE', cookie: by.cookie });
 
     // Same invitation id through a different workspace the caller owns: not found.
     const otherWs = await createWorkspace(h, owner, 'Other');
-    const crossWs = await h.json(`${invitations(otherWs)}/${invId}`, {
-      method: 'DELETE',
-      cookie: owner.cookie,
-    });
-    expect(crossWs.status).toBe(404);
-
-    const revoked = await h.json(`${invitations()}/${invId}`, {
-      method: 'DELETE',
-      cookie: admin.cookie,
-    });
-    expect(revoked.status).toBe(200);
-    const again = await h.json(`${invitations()}/${invId}`, {
-      method: 'DELETE',
-      cookie: admin.cookie,
-    });
-    expect(again.status).toBe(404);
+    expect((await withdraw(otherWs, owner)).status).toBe(404);
+    expect((await withdraw(wsId, admin)).status).toBe(200);
+    expect((await withdraw(wsId, admin)).status).toBe(404);
+    expect(await received(u)).toEqual([]);
+    expect((await answer(u, id, 'accept')).status).toBe(404);
   });
 
   it('forbids members from managing invitations and admins from inviting admins', async () => {
     expect((await h.json(invitations(), { cookie: member.cookie })).status).toBe(403);
-    const asAdmin = await h.json(invitations(), {
-      method: 'POST',
-      cookie: admin.cookie,
-      body: { email: 'new-admin@example.com', role: 'admin' },
-    });
-    expect(asAdmin.status).toBe(403);
-    const invalid = await h.json(invitations(), {
-      method: 'POST',
-      cookie: owner.cookie,
-      body: { email: 'not-an-email' },
-    });
-    expect(invalid.status).toBe(400);
+    expect((await invite(member, outsider.email)).status).toBe(403);
+    expect((await invite(admin, outsider.email, wsId, 'admin')).status).toBe(403);
+    expect((await invite(owner, 'not-an-email')).status).toBe(400);
   });
 });

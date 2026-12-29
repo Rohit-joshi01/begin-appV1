@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from 'react';
+import { Link } from 'react-router';
 import type { AuthActionResult } from './auth.server';
 import { GitHubMark, GoogleMark } from '~/components/illustrations/BrandMarks';
 import { Button } from '~/components/ui/Button';
@@ -16,12 +17,18 @@ export function AuthForm({
   next,
   initialEmail = '',
   initialError = null,
+  notice = null,
+  forgotPasswordPage,
   serverResult,
 }: {
   mode: Mode;
   next: string;
   initialEmail?: string;
   initialError?: string | null;
+  /** Good news to show above the form. */
+  notice?: string | null;
+  /** Where people go who can't log in with their password. */
+  forgotPasswordPage?: string;
   /** Result of the no-JavaScript form post, if that path was used. */
   serverResult?: AuthActionResult | undefined;
 }) {
@@ -91,6 +98,11 @@ export function AuthForm({
       <p className={styles.subtitle}>
         {mode === 'signup' ? 'Make a page. Find your people.' : 'Log in to see who is around.'}
       </p>
+      {notice && (
+        <p className={styles.notice} role="status">
+          {notice}
+        </p>
+      )}
       <div className={styles.oauth}>
         <Button
           variant="secondary"
@@ -152,6 +164,11 @@ export function AuthForm({
           error={errors.password}
           maxLength={128}
         />
+        {forgotPasswordPage && (
+          <Link to={forgotPasswordPage} className={styles.forgot}>
+            Forgot password?
+          </Link>
+        )}
         {formError && (
           <p className={styles.formError} role="alert">
             {formError}

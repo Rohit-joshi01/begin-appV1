@@ -97,19 +97,3 @@ describe('api errors', () => {
     expect(describeError(error)).toBe("Sending invoices isn't available on this server yet.");
   });
 });
-
-describe('invite code errors', () => {
-  it('reads a wrong or expired code as one sentence', async () => {
-    const { inviteCodeError } = await import('~/features/requests/api');
-    const sentence = "That code doesn't match an open invite. Check it, or ask for a new one.";
-    expect(
-      inviteCodeError(
-        new ApiError('VALIDATION_ERROR', 'Too small: expected string to have >=32 characters', 400),
-      ),
-    ).toBe(sentence);
-    expect(inviteCodeError(new ApiError('RESOURCE_NOT_FOUND', 'Invitation not found', 404))).toBe(
-      sentence,
-    );
-    expect(inviteCodeError(new ApiError('RATE_LIMITED', 'x', 429))).toMatch(/Too many/);
-  });
-});

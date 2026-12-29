@@ -13,6 +13,7 @@ import { useSessionUser } from '~/hooks/useSessionUser';
 import { describeError } from '~/lib/api-error';
 import { cx } from '~/lib/cx';
 import { shortDate } from '~/lib/dates';
+import { personHover } from '~/lib/person-hover';
 import { queries } from '~/lib/queries';
 import { qk } from '~/lib/query-keys';
 import { markRead } from '../requests/api';
@@ -76,7 +77,11 @@ export function OpenCallThreads() {
           {selected && !list.some((t) => t.ask.id === selected.id) && (
             <li>
               <button type="button" className={cx(md.item, md.itemSelected)} aria-current="true">
-                <PersonAvatar id={selected.createdById ?? selected.id} size={40} />
+                <PersonAvatar
+                  id={selected.createdById ?? selected.id}
+                  size={40}
+                  hover={Boolean(selected.createdById)}
+                />
                 <span className={md.itemText}>
                   <span className={md.itemTitle}>{selected.title}</span>
                   <span className={md.itemMeta}>{selected.ventureName} · new conversation</span>
@@ -94,7 +99,11 @@ export function OpenCallThreads() {
                   select(t.ask.id);
                 }}
               >
-                <PersonAvatar id={t.last?.authorId ?? t.ask.createdById ?? t.ask.id} size={40} />
+                <PersonAvatar
+                  id={t.last?.authorId ?? t.ask.createdById ?? t.ask.id}
+                  size={40}
+                  hover={Boolean(t.last?.authorId ?? t.ask.createdById)}
+                />
                 <span className={md.itemText}>
                   <span className={md.itemTitle}>
                     {t.ask.title}
@@ -230,10 +239,15 @@ function Conversation({
               const mine = c.authorId === me.id;
               return (
                 <li key={c.id} className={cx(styles.bubbleRow, mine && styles.mine)}>
-                  {!mine && <PersonAvatar id={c.authorId ?? c.id} size={32} />}
+                  {!mine && (
+                    <PersonAvatar id={c.authorId ?? c.id} size={32} hover={Boolean(c.authorId)} />
+                  )}
                   <div className={styles.bubble}>
                     <span className={styles.author}>
-                      {mine ? 'You' : (c.authorName ?? 'Someone')} · {shortDate(c.createdAt)}
+                      <span {...personHover(c.authorId)}>
+                        {mine ? 'You' : (c.authorName ?? 'Someone')}
+                      </span>{' '}
+                      · {shortDate(c.createdAt)}
                     </span>
                     <p>{c.body}</p>
                   </div>

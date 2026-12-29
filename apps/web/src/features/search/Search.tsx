@@ -5,6 +5,7 @@ import { PageHeader } from '~/components/shared/PageHeader';
 import { PersonAvatar } from '~/components/shared/PersonAvatar';
 import { EmptyState, LoadingRows, QueryError } from '~/components/ui/Feedback';
 import { useSessionUser } from '~/hooks/useSessionUser';
+import { personHover } from '~/lib/person-hover';
 import { queries } from '~/lib/queries';
 import { STAGES } from '~/lib/venture-format';
 import { useUi } from '~/stores/StoresProvider';
@@ -85,9 +86,9 @@ export function Search({ q }: { q: string }) {
                         openPerson(p.userId);
                       }}
                     >
-                      <PersonAvatar id={p.userId} size={40} />
+                      <PersonAvatar id={p.userId} size={40} hover />
                       <span>
-                        <strong>{p.name}</strong>
+                        <strong {...personHover(p.userId)}>{p.name}</strong>
                         <span className={styles.muted}>
                           {[p.head.branch, p.skills.slice(0, 3).join(', ')]
                             .filter(Boolean)

@@ -5,6 +5,7 @@ import { PersonAvatar } from '~/components/shared/PersonAvatar';
 import { Button } from '~/components/ui/Button';
 import { describeError } from '~/lib/api-error';
 import { shortDate } from '~/lib/dates';
+import { personHover } from '~/lib/person-hover';
 import { qk } from '~/lib/query-keys';
 import { useUi } from '~/stores/StoresProvider';
 import type { Connection } from '~/types/api';
@@ -78,9 +79,11 @@ export function IncomingConnections({ items }: { items: Connection[] }) {
                   openPerson(c.person.userId);
                 }}
               >
-                <PersonAvatar id={c.person.userId} size={36} />
+                <PersonAvatar id={c.person.userId} size={36} hover />
                 <span>
-                  <span className={styles.rowTitle}>{c.person.name}</span>
+                  <span className={styles.rowTitle}>
+                    <span {...personHover(c.person.userId)}>{c.person.name}</span>
+                  </span>
                   <span className={styles.muted}>
                     {c.person.headline ?? 'On Begin'} · {shortDate(c.createdAt)}
                   </span>
@@ -149,9 +152,11 @@ export function OutgoingConnections({ items }: { items: Connection[] }) {
           <li key={c.id} className={styles.row}>
             <div className={styles.rowHead}>
               <div className={styles.personLink}>
-                <PersonAvatar id={c.person.userId} size={36} />
+                <PersonAvatar id={c.person.userId} size={36} hover />
                 <span>
-                  <span className={styles.rowTitle}>{c.person.name}</span>
+                  <span className={styles.rowTitle}>
+                    <span {...personHover(c.person.userId)}>{c.person.name}</span>
+                  </span>
                   <span className={styles.muted}>Sent {shortDate(c.createdAt)}</span>
                 </span>
               </div>

@@ -41,22 +41,20 @@ test.describe('ventures, open calls and requests', () => {
 
     await owner.goto('/app/ventures');
 
-    // Invite the helper; the code is shown once.
+    // Invite the helper by email.
     await owner.getByLabel('Invite someone to the team').fill(helperEmail);
     await owner.getByRole('button', { name: 'Invite', exact: true }).click();
-    const code = (await owner.locator('code').first().textContent())?.trim() ?? '';
-    expect(code.length).toBeGreaterThan(30);
+    await expect(owner.getByText(`${helperEmail} is invited.`)).toBeVisible();
 
     // The owner sees it under Sent.
     await owner.goto('/app/requests?tab=sent');
     await expect(owner.getByText(helperEmail, { exact: false })).toBeVisible();
 
-    // The helper accepts with the code.
+    // The request is waiting for the helper, who accepts it.
     await helper.goto('/app/requests');
-    await expect(helper.getByText('You were invited to join a venture')).toBeVisible();
-    await helper.getByLabel('Invite code').fill(code);
+    await expect(helper.getByText('Kabir Shah invited you to join Washr')).toBeVisible();
     await helper.getByRole('button', { name: 'Accept' }).click();
-    await expect(helper.getByText(/You are on the team now/)).toBeVisible();
+    await expect(helper.getByText(/You are on the Washr team now/)).toBeVisible();
 
     // Not on the page yet: the helper sees why, the owner adds them.
     await helper.goto('/app/open-calls');

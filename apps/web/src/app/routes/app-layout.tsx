@@ -18,11 +18,12 @@ export const shouldRevalidate = stayWithinApp;
 export async function loader({ url, context }: Route.LoaderArgs) {
   const session = context.get(sessionContext);
   const { api, realtimeUrl } = context.get(servicesContext);
-  // The two reads are independent, so they run together: one API round trip of waiting, not two.
+  // The reads are independent, so they run together: one API round trip of waiting, not three.
   const qc = createQueryClient();
   const [profile] = await Promise.all([
     fetchMyProfile(api).catch(verifyEmailFirst(url)),
     qc.query(queries.notifications(api)).catch(ignore),
+    qc.query(queries.receivedInvitations(api)).catch(ignore),
   ]);
   if (!profile) throw redirect('/onboarding');
   qc.setQueryData(qk.myProfile, profile);

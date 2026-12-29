@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Copy, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
@@ -17,6 +17,7 @@ import { Toggle } from '~/components/ui/Toggle';
 import { useSessionUser } from '~/hooks/useSessionUser';
 import { describeError } from '~/lib/api-error';
 import { cx } from '~/lib/cx';
+import { personHover } from '~/lib/person-hover';
 import { queries } from '~/lib/queries';
 import { qk } from '~/lib/query-keys';
 import { STAGES } from '~/lib/venture-format';
@@ -117,7 +118,11 @@ function YourVentures() {
                     select(v.id);
                   }}
                 >
-                  <PersonAvatar id={v.createdById ?? v.id} size={44} />
+                  <PersonAvatar
+                    id={v.createdById ?? v.id}
+                    size={44}
+                    hover={Boolean(v.createdById)}
+                  />
                   <span className={md.itemText}>
                     <span className={md.itemTitle}>{v.name}</span>
                     <span className={md.itemMeta}>{STAGES[v.stageIndex]}</span>
@@ -289,9 +294,11 @@ function VentureDetail({ venture, onBack }: { venture: Venture; onBack: () => vo
             const onPage = m.role !== 'member' || venture.pageMemberIds.includes(m.userId);
             return (
               <li key={m.userId}>
-                <PersonAvatar id={m.userId} size={36} />
+                <PersonAvatar id={m.userId} size={36} hover />
                 <span>
-                  <strong>{m.userId === me.id ? `${m.name} (you)` : m.name}</strong>
+                  <strong {...personHover(m.userId)}>
+                    {m.userId === me.id ? `${m.name} (you)` : m.name}
+                  </strong>
                   <span className={styles.muted}>
                     {m.role}
                     {!onPage && ' · not on the page yet'}
@@ -370,14 +377,11 @@ function VentureDetail({ venture, onBack }: { venture: Venture; onBack: () => vo
 function InviteForm({ venture }: { venture: Venture }) {
   const api = useApi();
   const qc = useQueryClient();
-  const toast = useUi((s) => s.toast);
   const [email, setEmail] = useState('');
-  const [sent, setSent] = useState<{ email: string; token: string } | null>(null);
 
   const invite = useMutation({
-    mutationFn: () => inviteToVenture(api, venture.id, email.trim()),
-    onSuccess: async (token) => {
-      setSent({ email: email.trim(), token });
+    mutationFn: (to: string) => inviteToVenture(api, venture.id, to),
+    onSuccess: async () => {
       setEmail('');
       await qc.invalidateQueries({ queryKey: qk.sentInvitations });
     },
@@ -385,16 +389,7 @@ function InviteForm({ venture }: { venture: Venture }) {
 
   function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (email.trim()) invite.mutate();
-  }
-
-  async function copy(token: string) {
-    try {
-      await navigator.clipboard.writeText(token);
-      toast('Invite code copied.');
-    } catch {
-      toast('Could not copy. Select the code and copy it.', 'error');
-    }
+    if (email.trim()) invite.mutate(email.trim());
   }
 
   return (
@@ -421,23 +416,10 @@ function InviteForm({ venture }: { venture: Venture }) {
           Invite
         </Button>
       </form>
-      {sent && (
+      {invite.isSuccess && (
         <Notice tone="info">
-          <span>
-            Invite made for <strong>{sent.email}</strong>. If they are on Begin they will see it in
-            Requests. Share this code with them; it is shown only once:
-          </span>
-          <span className={styles.token}>
-            <code>{sent.token}</code>
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={<Copy size={14} />}
-              onClick={() => void copy(sent.token)}
-            >
-              Copy
-            </Button>
-          </span>
+          <strong>{invite.variables}</strong> is invited. The request is waiting for them under
+          Requests, and they join the team once they accept.
         </Notice>
       )}
     </div>

@@ -1,14 +1,19 @@
-import type { EmailMessage } from '../../lib/email';
+import type { EmailMessage } from './email';
 
-/**
- * The email with the code. It holds nothing the account's owner typed (such as their name):
- * anyone can sign up with someone else's address, and could otherwise write to them through us.
- */
-export function codeEmail(code: string, minutes: number): Omit<EmailMessage, 'to'> {
-  const ignore = "If you didn't join Begin, you can ignore this email.";
+/** An email with a code. The texts are ours: never put anything a person typed in them. */
+export function codeEmail(texts: {
+  subject: string;
+  title: string;
+  /** What to do with the code. */
+  intro: string;
+  code: string;
+  /** For people who didn't ask for it. */
+  ignore: string;
+}): Omit<EmailMessage, 'to'> {
+  const { subject, title, intro, code, ignore } = texts;
   return {
-    subject: `${code} is your Begin code`,
-    text: `Your code is ${code}\n\nEnter it on Begin to confirm your email. It works for ${minutes} minutes.\n\n${ignore}\n`,
+    subject,
+    text: `Your code is ${code}\n\n${intro}\n\n${ignore}\n`,
     html: `<!doctype html>
 <html lang="en">
   <body style="margin:0;padding:32px 16px;background:#f6f6f4;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#141414">
@@ -16,8 +21,8 @@ export function codeEmail(code: string, minutes: number): Omit<EmailMessage, 'to
       <tr>
         <td style="padding:32px">
           <p style="margin:0 0 24px;font-size:22px;font-weight:800">begin</p>
-          <h1 style="margin:0 0 8px;font-size:20px">Confirm your email</h1>
-          <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#6e6e6b">Enter this code on Begin. It works for ${minutes} minutes.</p>
+          <h1 style="margin:0 0 8px;font-size:20px">${title}</h1>
+          <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#6e6e6b">${intro}</p>
           <p style="margin:0 0 24px;padding:16px;background:#fde3dc;border-radius:12px;font-size:32px;font-weight:700;letter-spacing:8px;text-align:center">${code}</p>
           <p style="margin:0;font-size:13px;line-height:1.5;color:#6e6e6b">${ignore}</p>
         </td>
