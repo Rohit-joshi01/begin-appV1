@@ -312,16 +312,19 @@ export function CharacterAvatar({
   ring,
   title,
   className,
+  ...rest
 }: {
   look: Partial<CharacterLook>;
   size?: number;
   ring?: 'ink' | 'coral' | undefined;
   title?: string | undefined;
   className?: string | undefined;
+  'data-person-hover'?: string;
 }) {
   const ringColor = ring === 'coral' ? CORAL : ring === 'ink' ? INK : 'transparent';
   return (
     <span
+      {...rest}
       className={className}
       role={title ? 'img' : undefined}
       aria-label={title}

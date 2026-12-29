@@ -104,8 +104,11 @@ describe('Requests', () => {
 
   it('shows a received invite and joins with one press', async () => {
     const user = userEvent.setup();
+    // The name is its own element (it has the profile card), so compare the whole line.
+    const invite = (_: string, el: Element | null) =>
+      el?.tagName === 'P' && el.textContent === 'Meera Iyer invited you to join Washr';
     renderScreen(<Requests />, { ...member, path: '/app/requests' });
-    expect(await screen.findByText('Meera Iyer invited you to join Washr')).toBeInTheDocument();
+    expect(await screen.findByText(invite)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Accept' }));
     expect(await screen.findByText(/You are on the Washr team now/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open the venture' })).toHaveAttribute(
@@ -113,7 +116,7 @@ describe('Requests', () => {
       `/app/ventures?v=${ventureId}`,
     );
     expect(screen.getByText('You joined Washr.')).toBeInTheDocument();
-    expect(screen.queryByText('Meera Iyer invited you to join Washr')).not.toBeInTheDocument();
+    expect(screen.queryByText(invite)).not.toBeInTheDocument();
   });
 
   it('declines an invite, and explains one that was withdrawn meanwhile', async () => {

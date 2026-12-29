@@ -16,6 +16,7 @@ import { useSessionUser } from '~/hooks/useSessionUser';
 import { firstName } from '~/lib/character';
 import { cx } from '~/lib/cx';
 import { shortDate } from '~/lib/dates';
+import { personHover } from '~/lib/person-hover';
 import { academicLine, parseHeadline } from '~/lib/profile-format';
 import { queries } from '~/lib/queries';
 import { STAGES } from '~/lib/venture-format';
@@ -276,6 +277,7 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
                   key={p.userId}
                   id={p.userId}
                   size={36}
+                  hover
                   ring={i < 4 ? 'coral' : 'ink'}
                 />
               ))}
@@ -453,9 +455,11 @@ export function Today({ greeting, day }: { greeting: string; day: string }) {
                         openPerson(m.person.userId);
                       }}
                     >
-                      <PersonAvatar id={m.person.userId} size={44} />
+                      <PersonAvatar id={m.person.userId} size={44} hover />
                       <span className={styles.meetText}>
-                        <span className={styles.meetName}>{m.person.name}</span>
+                        <span className={styles.meetName} {...personHover(m.person.userId)}>
+                          {m.person.name}
+                        </span>
                         <span className={styles.muted}>
                           {academicLine(m.person.head) || m.person.location || 'On Begin'}
                         </span>

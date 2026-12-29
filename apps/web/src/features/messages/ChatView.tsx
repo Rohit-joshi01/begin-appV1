@@ -11,6 +11,7 @@ import { LoadingRows, Notice, QueryError } from '~/components/ui/Feedback';
 import { describeError } from '~/lib/api-error';
 import { firstName } from '~/lib/character';
 import { cx } from '~/lib/cx';
+import { personHover } from '~/lib/person-hover';
 import { qk } from '~/lib/query-keys';
 import { Composer, FirstMessageHint } from './Composer';
 import {
@@ -158,7 +159,7 @@ export function ChatView({
         </Button>
         <header className={styles.chatHead}>
           <span className={styles.avatarWrap}>
-            <PersonAvatar id={other?.userId ?? id} name={title} size={44} />
+            <PersonAvatar id={other?.userId ?? id} name={title} size={44} hover={Boolean(other)} />
             {other && (
               <span
                 className={cx(styles.dot, otherOnline && styles.dotOnline)}
@@ -168,7 +169,7 @@ export function ChatView({
           </span>
           <div>
             <h2 id="chat-title" className={styles.chatTitle}>
-              {title}
+              <span {...personHover(other?.userId)}>{title}</span>
             </h2>
             <p className={styles.chatSub} aria-live="polite">
               {subtitle}
@@ -389,10 +390,21 @@ function Bubble({
 
   return (
     <li className={cx(styles.row, mine && styles.mine)} data-message-id={message.id}>
-      {!mine && <PersonAvatar id={message.senderId ?? message.id} name={author} size={30} />}
+      {!mine && (
+        <PersonAvatar
+          id={message.senderId ?? message.id}
+          name={author}
+          size={30}
+          hover={Boolean(message.senderId)}
+        />
+      )}
       <div className={styles.stack}>
         <div className={cx(styles.bubble, deleted && styles.deleted)}>
-          {showAuthor && !mine && <span className={styles.author}>{author ?? 'Someone'}</span>}
+          {showAuthor && !mine && (
+            <span className={styles.author}>
+              <span {...personHover(message.senderId)}>{author ?? 'Someone'}</span>
+            </span>
+          )}
           {editing ? (
             <form
               className={styles.editForm}

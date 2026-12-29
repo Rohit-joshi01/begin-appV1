@@ -10,6 +10,7 @@ import { LoadingRows, Notice, QueryError } from '~/components/ui/Feedback';
 import { Segmented } from '~/components/ui/Segmented';
 import { ApiError, describeError } from '~/lib/api-error';
 import { shortDate } from '~/lib/dates';
+import { personHover } from '~/lib/person-hover';
 import { queries } from '~/lib/queries';
 import { qk } from '~/lib/query-keys';
 import { useUi } from '~/stores/StoresProvider';
@@ -172,7 +173,8 @@ function ReceivedRow({
       <div className={styles.rowHead}>
         <div>
           <p className={styles.rowTitle}>
-            {invitedBy?.name ?? 'Someone'} invited you to join {workspaceName}
+            <span {...personHover(invitedBy?.userId)}>{invitedBy?.name ?? 'Someone'}</span> invited
+            you to join {workspaceName}
           </p>
           <p className={styles.muted}>
             Sent {shortDate(invitation.createdAt)} · as {invitation.role} · expires{' '}

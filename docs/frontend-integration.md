@@ -74,6 +74,10 @@ All `/…` paths above are under `/api/v1` unless they start with `/api/auth`.
   the chat you have, or a new one that is created when its first message is sent. For someone
   you aren't connected with, that message is the request and the chat moves to Requests. The sender then waits; the recipient sees Accept / Decline instead of
   the composer, and accepting moves the chat to Direct messages for both.
+- **Profile card** (`features/people/PersonHoverCard.tsx`, mounted once in `AppShell`) = `GET
+/people/:userId`, shown when the mouse rests on someone's name or picture. To give a new place
+  the card, spread `personHover(userId)` on the name and pass `hover` to `PersonAvatar`. It is a
+  mouse shortcut: clicks do what they did, and touch and the keyboard use the profile panel.
 - **Explore** (`/app/ventures?tab=explore`) = `GET /ventures`: projects with `visibility: public`.
   New ventures are `workspace` (team only); "Show on Explore" switches between the two.
 - **Today timeline** (`/app`) = your teams' asks and updates merged with `GET /ventures/feed`,

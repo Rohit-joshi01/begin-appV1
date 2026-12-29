@@ -13,6 +13,7 @@ import { Character } from '~/components/illustrations/Character';
 import { useSessionUser } from '~/hooks/useSessionUser';
 import { describeError } from '~/lib/api-error';
 import { cx } from '~/lib/cx';
+import { personHover } from '~/lib/person-hover';
 import { parseHeadline } from '~/lib/profile-format';
 import { queries } from '~/lib/queries';
 import { qk } from '~/lib/query-keys';
@@ -153,7 +154,11 @@ export function OpenCalls() {
                     select(ask.id);
                   }}
                 >
-                  <PersonAvatar id={ask.createdById ?? ask.id} size={44} />
+                  <PersonAvatar
+                    id={ask.createdById ?? ask.id}
+                    size={44}
+                    hover={Boolean(ask.createdById)}
+                  />
                   <span className={md.itemText}>
                     <span className={md.itemTitle}>{ask.title}</span>
                     <span className={md.itemMeta}>{ask.ventureName}</span>
@@ -285,7 +290,9 @@ function AskDetail({
             <dd>
               <ChipList>
                 {ask.assignees.map((a) => (
-                  <Chip key={a.userId}>{a.userId === selfId ? 'You' : a.name}</Chip>
+                  <Chip key={a.userId}>
+                    <span {...personHover(a.userId)}>{a.userId === selfId ? 'You' : a.name}</span>
+                  </Chip>
                 ))}
               </ChipList>
             </dd>

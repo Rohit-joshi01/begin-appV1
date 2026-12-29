@@ -17,6 +17,7 @@ import { Toggle } from '~/components/ui/Toggle';
 import { useSessionUser } from '~/hooks/useSessionUser';
 import { describeError } from '~/lib/api-error';
 import { cx } from '~/lib/cx';
+import { personHover } from '~/lib/person-hover';
 import { queries } from '~/lib/queries';
 import { qk } from '~/lib/query-keys';
 import { STAGES } from '~/lib/venture-format';
@@ -117,7 +118,11 @@ function YourVentures() {
                     select(v.id);
                   }}
                 >
-                  <PersonAvatar id={v.createdById ?? v.id} size={44} />
+                  <PersonAvatar
+                    id={v.createdById ?? v.id}
+                    size={44}
+                    hover={Boolean(v.createdById)}
+                  />
                   <span className={md.itemText}>
                     <span className={md.itemTitle}>{v.name}</span>
                     <span className={md.itemMeta}>{STAGES[v.stageIndex]}</span>
@@ -289,9 +294,11 @@ function VentureDetail({ venture, onBack }: { venture: Venture; onBack: () => vo
             const onPage = m.role !== 'member' || venture.pageMemberIds.includes(m.userId);
             return (
               <li key={m.userId}>
-                <PersonAvatar id={m.userId} size={36} />
+                <PersonAvatar id={m.userId} size={36} hover />
                 <span>
-                  <strong>{m.userId === me.id ? `${m.name} (you)` : m.name}</strong>
+                  <strong {...personHover(m.userId)}>
+                    {m.userId === me.id ? `${m.name} (you)` : m.name}
+                  </strong>
                   <span className={styles.muted}>
                     {m.role}
                     {!onPage && ' · not on the page yet'}
