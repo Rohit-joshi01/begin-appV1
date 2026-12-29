@@ -165,10 +165,11 @@
   display: none;
 }
 
-/* ---------- Pinned version (motion allowed, ≥ 768 px) ---------- */
+/* ---------- Pinned version (motion allowed, and wide or tall enough) ---------- */
 
 .live {
   --lead: 115px;
+  --stop-w: 320px;
 
   padding: 0;
 }
@@ -180,6 +181,7 @@
   flex-direction: column;
   justify-content: center;
   height: 100vh;
+  height: 100svh; /* the visible height, URL bar and all, so nothing sits under the bar */
   padding-top: 72px;
   overflow: hidden;
 }
@@ -193,7 +195,8 @@
   /* Stops sit 140 px apart; the active one stops just left of centre and your character walks in
      the gap to its right, so the pair is centred. First and last stops can both get there. */
   gap: 140px;
-  padding: 0 calc(50vw - 160px + var(--lead)) 24px calc(50vw - 160px - var(--lead));
+  padding: 0 calc(50vw - var(--stop-w) / 2 + var(--lead)) 24px
+    calc(50vw - var(--stop-w) / 2 - var(--lead));
 }
 
 /* Only the stop beside you shows its person; the campus stays calm. */
@@ -220,7 +223,7 @@
 .live .walker {
   position: absolute;
   bottom: var(--ground);
-  left: calc(50% + var(--lead));
+  left: calc(50% + var(--walk-x, var(--lead)));
   z-index: 2;
   display: block;
   transform: translateX(-50%);
@@ -289,5 +292,76 @@
 
   .rings {
     flex-wrap: wrap;
+  }
+}
+
+/* Pinned on a phone. A 320 px stop and your character cannot sit either side of centre in
+   ~375 px, so the pair is centred instead: the stop a little left (--lead), your character just
+   past its right edge (--walk-x). Head and scene are tightened to fit one screen. */
+@media (max-width: 767px) {
+  .live {
+    --gap-w: 12px;
+    --walker-w: 56px;
+    --stop-w: min(250px, calc(100vw - 32px - var(--gap-w) - var(--walker-w)));
+    --lead: 34px; /* (gap + walker) / 2, as a plain length: WalkCampus reads it as a number */
+    --walk-x: calc(var(--stop-w) / 2 + var(--gap-w) + var(--walker-w) / 2 - var(--lead));
+  }
+
+  .live .stage {
+    padding-top: 64px;
+  }
+
+  .live .head {
+    gap: 14px;
+  }
+
+  .live .head p {
+    margin-top: 10px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .live .rings {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .live .ring {
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
+
+  .live .viewport {
+    margin-top: 20px;
+  }
+
+  .live .strip {
+    gap: 96px;
+  }
+
+  .live .stop {
+    width: var(--stop-w);
+  }
+
+  .live .card {
+    min-height: 0;
+    padding: 12px 14px;
+  }
+
+  .live .scene {
+    height: 150px;
+    margin-top: 14px;
+  }
+
+  .live .building {
+    height: 130px;
+  }
+
+  .live .personFolk {
+    height: 90px;
+  }
+
+  .live .walkerFolk {
+    height: 100px;
   }
 }

@@ -17,7 +17,7 @@ import { cx } from '~/lib/cx';
 import { useCompanion } from './companion';
 import { AFTER_ASK, ASK_TEXT, BEFORE_ASK, SAY, type ChatMessage } from './content';
 import { Folk } from './folk';
-import { animate, isWide, motion, SCRUB } from './motion';
+import { animate, motion, SCRUB } from './motion';
 import l from './Landing.module.css';
 import s from './lost.module.css';
 
@@ -140,15 +140,16 @@ function Phone() {
 export function LostAsk() {
   const { who } = useCompanion();
   const root = useRef<HTMLElement>(null);
-  // The pinned, scrubbed version needs motion and a wide screen; otherwise the settled version.
+  // The pinned, scrubbed version needs motion and room for the phone: a wide screen, or a narrow
+  // one tall enough to stack the headline over it. Otherwise the settled version.
   const [live, setLive] = useState(false);
 
   useEffect(() => {
     const media = window.matchMedia(
-      '(prefers-reduced-motion: no-preference) and (min-width: 768px)',
+      '(prefers-reduced-motion: no-preference) and ((min-width: 768px) or (min-height: 640px))',
     );
     const sync = () => {
-      setLive(media.matches && isWide());
+      setLive(media.matches);
     };
     sync();
     media.addEventListener('change', sync);
@@ -217,7 +218,27 @@ export function LostAsk() {
     });
   }, [live]);
 
-  // Without the pinned stage (phones) the same words fill as the title rises up the screen.
+  // Stacked under the headline (≤ 900 px) the phone gets what height is left, so it is scaled to
+  // fit that room rather than run off the bottom of the stage. Wider, the factor stays 1.
+  useEffect(() => {
+    if (!live) return;
+    const device = root.current?.querySelector<HTMLElement>('[data-device]');
+    const phone = device?.querySelector<HTMLElement>('[data-phone]');
+    if (!device || !phone) return;
+    const fit = () => {
+      const room = device.clientHeight / Math.max(1, phone.offsetHeight);
+      device.style.setProperty('--phone-fit', String(Math.min(1, room)));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(device);
+    return () => {
+      ro.disconnect();
+      device.style.removeProperty('--phone-fit');
+    };
+  }, [live]);
+
+  // Without the pinned stage the same words fill as the title rises up the screen.
   useEffect(() => {
     if (live) return;
     return animate(root.current, () => {
@@ -271,7 +292,7 @@ export function LostAsk() {
             </div>
             <Folk who={who} className={s.folk} />
           </div>
-          <div className={s.device}>
+          <div className={s.device} data-device="">
             <Phone />
             <div className={s.note} data-note="">
               <span className={s.noteLabel}>Your ask</span>

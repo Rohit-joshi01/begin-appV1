@@ -13,35 +13,69 @@ const TOP = 104; // first card's sticky offset; each next card sits 12 px lower
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, '-');
 
+/** The small viewport height: what a phone shows with its URL bar out, so a stuck card never
+ *  hides under the bar. Falls back to the window's height where `svh` is not understood. */
+function visibleHeight(): number {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;top:0;height:100svh;visibility:hidden;pointer-events:none';
+  document.body.append(probe);
+  const height = probe.offsetHeight || window.innerHeight;
+  probe.remove();
+  return height;
+}
+
 /** Beat 7: ventures taking shape on Begin, as a deck of stacking cards (DESIGN.md §5.7). */
 export function Showcase() {
   const root = useRef<HTMLElement>(null);
+  // `moving`: motion is allowed, so the teams walk in and each card lights up as it arrives.
+  // `live`: on top of that the cards stack as a sticky deck. That needs every card to fit on
+  // screen below its sticky offset, which any wide screen does and only a tall phone does.
+  const [moving, setMoving] = useState(false);
   const [live, setLive] = useState(false);
   const [active, setActive] = useState(0);
 
   useEffect(() => {
-    const media = window.matchMedia(
-      '(prefers-reduced-motion: no-preference) and (min-width: 768px)',
-    );
+    const motionOk = window.matchMedia('(prefers-reduced-motion: no-preference)');
+    const wide = window.matchMedia('(min-width: 768px)');
+    const fits = () => {
+      const sheets = Array.from(
+        root.current?.querySelectorAll<HTMLElement>('[data-sheet]') ?? [],
+        (el) => el.offsetHeight,
+      );
+      const lowest = TOP + Math.max(0, sheets.length - 1) * 12 + Math.max(0, ...sheets);
+      return lowest + 16 <= visibleHeight();
+    };
     const sync = () => {
-      setLive(media.matches);
+      setMoving(motionOk.matches);
+      setLive(motionOk.matches && (wide.matches || fits()));
+    };
+    // Card heights only change with the width; a phone's URL bar showing or hiding is ignored.
+    let width = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      sync();
     };
     sync();
-    media.addEventListener('change', sync);
+    motionOk.addEventListener('change', sync);
+    wide.addEventListener('change', sync);
+    window.addEventListener('resize', onResize);
     return () => {
-      media.removeEventListener('change', sync);
+      motionOk.removeEventListener('change', sync);
+      wide.removeEventListener('change', sync);
+      window.removeEventListener('resize', onResize);
     };
   }, []);
 
   useEffect(() => {
-    if (!live) return;
+    if (!moving) return;
     return animate(root.current, () => {
       const { gsap } = motion();
       const cards = gsap.utils.toArray<HTMLElement>('[data-card]');
       cards.forEach((card, i) => {
         const next = cards[i + 1];
-        // The card underneath sinks back as the next one slides over it.
-        if (next) {
+        // The card underneath sinks back as the next one slides over it (only in the deck).
+        if (live && next) {
           gsap.fromTo(
             card.querySelector('[data-sheet]'),
             { scale: 1, yPercent: 0, filter: 'brightness(1)' },
@@ -95,7 +129,7 @@ export function Showcase() {
         });
       });
     });
-  }, [live]);
+  }, [moving, live]);
 
   return (
     <section
@@ -121,8 +155,8 @@ export function Showcase() {
               <li key={v.name}>
                 <a
                   href={`#venture-${slug(v.name)}`}
-                  className={cx(s.indexItem, live && i === active && s.indexOn)}
-                  aria-current={live && i === active ? 'true' : undefined}
+                  className={cx(s.indexItem, moving && i === active && s.indexOn)}
+                  aria-current={moving && i === active ? 'true' : undefined}
                   onClick={(e) => {
                     e.preventDefault();
                     document
@@ -177,7 +211,7 @@ export function Showcase() {
                         s.stageStep,
                         k < v.stage && s.done,
                         k === v.stage && s.now,
-                        (!live || i <= active) && s.filled,
+                        (!moving || i <= active) && s.filled,
                       )}
                     >
                       <span className={s.stageBar} />

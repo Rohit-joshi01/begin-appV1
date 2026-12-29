@@ -244,4 +244,25 @@
   .active .labelTrack {
     grid-template-columns: 0fr;
   }
+
+  /* The label is collapsed here, so its gap would only push the last item out. */
+  .active .label {
+    padding-left: 0;
+  }
+}
+
+/* 320–360 px phones: seven items have to fit in the bar without spilling. */
+@media (max-width: 360px) {
+  .list {
+    gap: 0;
+  }
+
+  .item {
+    min-width: 36px;
+    padding: 0 8px;
+  }
+
+  .active {
+    padding: 0 11px;
+  }
 }
