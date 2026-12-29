@@ -72,7 +72,12 @@ test.describe('ventures, open calls and requests', () => {
       .getByRole('textbox', { name: 'Write a message' })
       .fill('I can start this weekend.');
     await helper.getByRole('button', { name: 'Send' }).click();
-    await expect(helper.getByText('I can start this weekend.')).toBeVisible();
+    // Scoped to the conversation: the thread list also previews the last message.
+    await expect(
+      helper
+        .getByRole('region', { name: 'Design the booking screen' })
+        .getByText('I can start this weekend.'),
+    ).toBeVisible();
 
     await owner.goto('/app/messages');
     await owner.getByRole('radio', { name: 'Open call threads' }).click();
