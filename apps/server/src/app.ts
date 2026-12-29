@@ -7,7 +7,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import type { AppEnv } from './lib/context';
 import { contextMiddleware, type DatabaseFactory, type EmailFactory } from './middleware/context';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
-import { apiRateLimit, userRateLimit } from './middleware/rate-limit';
+import { apiRateLimit, rateLimit, userRateLimit } from './middleware/rate-limit';
 import { sameOrigin } from './middleware/same-origin';
 import { requireAuth, sessionMiddleware } from './middleware/session';
 import { requireVerifiedEmail } from './middleware/verified-email';
@@ -15,6 +15,7 @@ import { authRouter } from './routes/auth';
 import { membershipsRouter } from './modules/memberships';
 import { milestonesRouter } from './modules/milestones';
 import { notificationsRouter } from './modules/notifications';
+import { passwordResetRouter } from './modules/password-reset';
 import { peopleRouter } from './modules/people';
 import { profilesRouter } from './modules/profiles';
 import { projectsRouter } from './modules/projects';
@@ -36,7 +37,16 @@ import { healthRouter } from './routes/health';
 import { realtimeUpgrade } from './routes/realtime';
 
 export const API_PREFIX = '/api/v1';
-const PUBLIC_API_PATHS = [`${API_PREFIX}/health`, `${API_PREFIX}/openapi.json`];
+/** For people who can't log in. Limited per IP address, like logging in. */
+const PASSWORD_RESET_PATHS = [
+  `${API_PREFIX}/password-reset`,
+  `${API_PREFIX}/password-reset/confirm`,
+];
+const PUBLIC_API_PATHS = [
+  `${API_PREFIX}/health`,
+  `${API_PREFIX}/openapi.json`,
+  ...PASSWORD_RESET_PATHS,
+];
 /** What an account may use before its email address is confirmed. */
 const UNVERIFIED_API_PATHS = [
   ...PUBLIC_API_PATHS,
@@ -84,6 +94,7 @@ export function createApp(options: CreateAppOptions = {}) {
 
   // Better Auth checks origins itself; this covers the rest of the API.
   app.use(`${API_PREFIX}/*`, sameOrigin);
+  for (const path of PASSWORD_RESET_PATHS) app.use(path, rateLimit);
   app.use(`${API_PREFIX}/*`, sessionMiddleware);
   app.use(`${API_PREFIX}/*`, requireAuth(PUBLIC_API_PATHS));
 
@@ -115,6 +126,7 @@ export function createApp(options: CreateAppOptions = {}) {
     .route(API_PREFIX, healthRouter)
     .route(API_PREFIX, usersRouter)
     .route(API_PREFIX, emailVerificationRouter)
+    .route(API_PREFIX, passwordResetRouter)
     .route(API_PREFIX, profilesRouter)
     .route(API_PREFIX, peopleRouter)
     .route(API_PREFIX, workspacesRouter)
@@ -140,7 +152,7 @@ export function createApp(options: CreateAppOptions = {}) {
       version: '1.0.0',
       description:
         'REST API for Begin. Authenticate through Better Auth at /api/auth/* ' +
-        '(session cookie); every /api/v1 route except health and this document requires a session. ' +
+        '(session cookie); every /api/v1 route except health, password reset and this document requires a session. ' +
         'Live updates use a WebSocket at GET /api/v1/realtime (see docs/realtime-messaging.md).',
     },
     servers: [{ url: '/' }],

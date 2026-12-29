@@ -21,6 +21,8 @@ describe('OpenAPI document', () => {
       '/api/v1/users/me',
       '/api/v1/users/me/email-verification',
       '/api/v1/users/me/email-verification/confirm',
+      '/api/v1/password-reset',
+      '/api/v1/password-reset/confirm',
       '/api/v1/profiles/me',
       '/api/v1/people',
       '/api/v1/search/terms',

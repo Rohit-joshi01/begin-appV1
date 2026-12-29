@@ -27,7 +27,7 @@ request
   → /api/*     CORS                allowed origins from CORS_ORIGINS, credentials on
   → /api/auth/* Better Auth        sign-up / sign-in / sign-out / OAuth / session (rate limited)
   → /api/v1/*  sessionMiddleware   resolve session cookie → c.var.user
-  → /api/v1/*  requireAuth         401 unless public path (health, openapi.json)
+  → /api/v1/*  requireAuth         401 unless public path (health, openapi.json, password-reset)
   → /api/v1/*  requireVerifiedEmail 403 until the email is confirmed (only when email is set up)
   → route      Zod validation      params / query / body → 400 VALIDATION_ERROR
   → controller → service (authorization + business rules) → repository (Drizzle)
@@ -101,6 +101,8 @@ request re-reads roles from the database, role changes and removals apply immedi
   Invitation tokens are stored only as SHA-256 hashes and shown once.
 - Email codes are kept only as a digest keyed with `BETTER_AUTH_SECRET`, with their limits in the same
   `verification` row, changed inside write transactions. Emails never contain anything a person typed.
+- A password reset confirms the address, ends all of the account's sessions, and answers the same
+  whether or not the address has an account.
 - CORS is restricted to `CORS_ORIGINS`; Better Auth also checks request origins against it.
 - Sign-in, sign-up, password-reset and invitation-acceptance requests are rate limited per IP
   with the Workers Rate Limiting binding `AUTH_RATE_LIMITER` (10 per 60 s).

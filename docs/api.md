@@ -19,8 +19,8 @@ envelope below.
 | POST   | `/api/auth/sign-out`           | Revoke the current session                  |
 | GET    | `/api/auth/get-session`        | Current session, or `null`                  |
 
-Every `/api/v1` route except `/health` and `/openapi.json` requires a session and returns
-`401 UNAUTHORIZED` without one. Browsers must send credentials (`credentials: 'include'`)
+Every `/api/v1` route except `/health`, `/openapi.json` and `/password-reset` requires a session
+and returns `401 UNAUTHORIZED` without one. Browsers must send credentials (`credentials: 'include'`)
 from an origin listed in `CORS_ORIGINS`.
 
 When email is set up (`RESEND_API_KEY`), accounts whose address isn't confirmed get
@@ -109,6 +109,19 @@ Paths below are relative to `/api/v1`. The table is generated from the OpenAPI d
 | ------ | -------------------------------------- | --------------------------------------------------------------- |
 | POST   | `/users/me/email-verification`         | Email a code to the caller's own address (at most one a minute) |
 | POST   | `/users/me/email-verification/confirm` | Confirm the caller's address with the code from the email       |
+
+### Password reset
+
+For people who can't log in, so without a session; limited per IP address like logging in. Needs
+email to be set up (`409 CONFLICT` otherwise).
+
+| Method | Path                      | Description                                                              |
+| ------ | ------------------------- | ------------------------------------------------------------------------ |
+| POST   | `/password-reset`         | `{ email }`: email a code to it, if it has an account                    |
+| POST   | `/password-reset/confirm` | `{ email, code, password }`: set the new password and log out everywhere |
+
+The code has eight digits and the same limits as the one above. Addresses without an account get
+the same answers, only no email. Someone who joined with Google or GitHub gets a password as well.
 
 ### Profiles
 

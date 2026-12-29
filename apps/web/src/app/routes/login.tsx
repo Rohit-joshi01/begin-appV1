@@ -1,7 +1,7 @@
 import { AuthForm } from '~/features/auth/AuthForm';
 import { AuthLayout, AuthSwitchLink } from '~/features/auth/AuthLayout';
 import { authAction } from '~/features/auth/auth.server';
-import { redirectIfSignedIn, safeNext } from '../middleware.server';
+import { redirectIfSignedIn, safeNext, withNext } from '../middleware.server';
 import { servicesContext } from '../context';
 import type { Route } from './+types/login';
 
@@ -12,6 +12,8 @@ export function loader({ request }: Route.LoaderArgs) {
   return {
     next: safeNext(url.searchParams.get('next')),
     oauthError: url.searchParams.get('error') === 'oauth',
+    passwordReset: url.searchParams.get('reset') === 'done',
+    forgotPasswordPage: withNext('/forgot-password', url),
   };
 }
 
@@ -37,6 +39,8 @@ export default function LogIn({ loaderData, actionData }: Route.ComponentProps) 
       <AuthForm
         mode="login"
         next={loaderData.next}
+        forgotPasswordPage={loaderData.forgotPasswordPage}
+        notice={loaderData.passwordReset ? 'Your new password is set. Log in with it.' : null}
         initialError={
           loaderData.oauthError ? 'That sign-in did not finish. Try again or use your email.' : null
         }

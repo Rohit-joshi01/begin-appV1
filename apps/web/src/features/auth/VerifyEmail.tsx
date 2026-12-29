@@ -1,56 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Form, useFetcher, useNavigation } from 'react-router';
 import { EMAIL_CODE_LENGTH } from '@begin/validators';
 import { Button } from '~/components/ui/Button';
-import { TextField } from '~/components/ui/Field';
+import { CodeField, ResendButton } from './EmailCode';
 import type { VerifyActionResult } from './verify.server';
 import authStyles from './AuthForm.module.css';
-import styles from './VerifyEmail.module.css';
-
-/** 45 → "45s", 600 → "10 min". */
-export function formatWait(seconds: number): string {
-  return seconds < 100 ? `${seconds}s` : `${Math.ceil(seconds / 60)} min`;
-}
-
-/** Counts down from `seconds`; correct again after the tab slept in the background. */
-function useCountdown(seconds: number): number {
-  const [left, setLeft] = useState(seconds);
-  useEffect(() => {
-    const end = Date.now() + seconds * 1000;
-    const timer = setInterval(() => {
-      const next = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-      setLeft(next);
-      if (next === 0) clearInterval(timer);
-    }, 1000);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [seconds]);
-  return left;
-}
-
-function ResendButton({
-  wait,
-  first,
-  sending,
-}: {
-  wait: number;
-  first: boolean;
-  sending: boolean;
-}) {
-  const left = useCountdown(wait);
-  return (
-    <Button
-      type="submit"
-      variant="link"
-      disabled={sending || left > 0}
-      loading={sending}
-      loadingLabel="Sending"
-    >
-      {left > 0 ? `Send again in ${formatWait(left)}` : first ? 'Email me a code' : 'Send again'}
-    </Button>
-  );
-}
+import styles from './EmailCode.module.css';
 
 /**
  * Where people type the code we emailed them. The first code goes out by itself on arrival;
@@ -66,7 +21,6 @@ export function VerifyEmail({
 }) {
   const sender = useFetcher<VerifyActionResult>({ key: 'email-code' });
   const confirming = useNavigation().formData?.get('intent') === 'confirm';
-  const [code, setCode] = useState('');
 
   const asked = useRef(false);
   useEffect(() => {
@@ -99,20 +53,7 @@ export function VerifyEmail({
       </p>
       <Form method="post" className={styles.form} noValidate>
         <input type="hidden" name="intent" value="confirm" />
-        <TextField
-          label="Code"
-          name="code"
-          className={styles.code}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          placeholder={'0'.repeat(EMAIL_CODE_LENGTH)}
-          value={code}
-          // Pasting "123 456" works too, so the length is limited here and not by maxLength.
-          onChange={(e) => {
-            setCode(e.target.value.replace(/\D/g, '').slice(0, EMAIL_CODE_LENGTH));
-          }}
-          error={confirming ? undefined : codeError}
-        />
+        <CodeField length={EMAIL_CODE_LENGTH} error={confirming ? undefined : codeError} />
         <Button type="submit" block loading={confirming} loadingLabel="Checking">
           Confirm email
         </Button>

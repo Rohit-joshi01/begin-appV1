@@ -41,6 +41,13 @@ export function safeNext(value: string | null | undefined, fallback = '/app'): s
   return value;
 }
 
+/** `path`, still remembering the page someone wanted to see before they had to log in. */
+export function withNext(path: string, url: URL): string {
+  const next = safeNext(url.searchParams.get('next'), '');
+  if (!next) return path;
+  return `${path}${path.includes('?') ? '&' : '?'}next=${encodeURIComponent(next)}`;
+}
+
 /**
  * Redirects anonymous visitors to log in, remembering where they were going. `url` is the
  * page's address; on a click inside the app, `request.url` is its data file (`/app/people.data`).
