@@ -6,7 +6,6 @@ import { Asking } from './Asking';
 import { Bar } from './Bar';
 import { CompanionProvider, useCompanion } from './companion';
 import { Curtain } from './Curtain';
-import { Faq } from './Faq';
 import { FolkFace } from './folk';
 import { FourSteps } from './FourSteps';
 import { glide } from './glide';
@@ -16,6 +15,7 @@ import { MeetPeople } from './MeetPeople';
 import { followEyes, motion, reducedMotion } from './motion';
 import { Opening } from './Opening';
 import { PullUpChair } from './PullUpChair';
+import { Questions } from './Questions';
 import { SiteFooter } from './SiteFooter';
 import { SixPlaces } from './SixPlaces';
 
@@ -77,7 +77,7 @@ function Page({ signedIn }: { signedIn: boolean }) {
         <Highlights />
         <MeetPeople />
         <FourSteps />
-        <Faq />
+        <Questions />
         <PullUpChair />
       </main>
       <SiteFooter />
@@ -98,7 +98,7 @@ function CompanionBadge() {
   const [line, setLine] = useState<string | null>(null);
 
   useEffect(() => {
-    const last = document.getElementById('steps');
+    const last = document.getElementById('questions');
     if (!last) return;
     // The area reaches far below the screen, so the section leaves it only by going off the top,
     // even when a link glides past the whole section between two frames.

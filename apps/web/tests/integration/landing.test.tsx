@@ -262,45 +262,24 @@ describe('landing page', () => {
     expect(riya).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('filters questions by topic and keeps one answer open', async () => {
+  it('keeps one answer open at a time', async () => {
     const user = userEvent.setup();
     renderLanding();
-    const panel = screen.getByRole('tabpanel');
-    expect(within(panel).getAllByRole('button')).toHaveLength(8);
-    const first = within(panel).getByRole('button', {
-      name: 'I have no idea yet. Is this for me?',
-    });
-    expect(first).toHaveAttribute('aria-expanded', 'true');
+    const questions = screen.getByRole('region', { name: 'Questions people ask first.' });
+    const all = within(questions).getAllByRole('button');
+    expect(all).toHaveLength(8);
+    const open = () =>
+      all.filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => b.textContent);
+    expect(open()).toEqual(['I run a startup. What do I get?']);
 
-    const noCode = within(panel).getByRole('button', {
-      name: 'I do not code. Will anyone want me?',
-    });
-    await user.click(noCode);
-    expect(noCode).toHaveAttribute('aria-expanded', 'true');
-    expect(first).toHaveAttribute('aria-expanded', 'false');
-    expect(document.getElementById(noCode.getAttribute('aria-controls') ?? '')).not.toHaveAttribute(
-      'inert',
+    const cost = within(questions).getByRole('button', { name: 'What does it cost?' });
+    await user.click(cost);
+    expect(open()).toEqual(['What does it cost?']);
+    expect(document.getElementById(cost.getAttribute('aria-controls') ?? '')).toHaveTextContent(
+      /^Begin is free while we are starting out/,
     );
-    expect(document.getElementById(first.getAttribute('aria-controls') ?? '')).toHaveAttribute(
-      'inert',
-    );
-
-    await user.click(screen.getByRole('tab', { name: 'Teams and time' }));
-    expect(screen.getByRole('tab', { name: 'Teams and time' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(
-      within(screen.getByRole('tabpanel'))
-        .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual(['How much time does it take?', 'What happens after someone says hello?']);
-
-    await user.keyboard('{ArrowLeft}');
-    expect(screen.getByRole('tab', { name: 'Ideas and privacy' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    await user.click(cost);
+    expect(open()).toEqual([]);
   });
 
   it('carries the email to sign-up', async () => {

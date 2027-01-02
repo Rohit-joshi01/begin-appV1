@@ -180,14 +180,15 @@ test.describe('landing page', () => {
     await expect(page.getByLabel('College email')).toHaveValue('new@campus.test');
   });
 
-  test('FAQ answers open and close', async ({ page }) => {
-    await page.goto('/');
-    const question = page
-      .getByRole('button', { name: 'I do not code. Will anyone want me?' })
-      .first();
-    await question.scrollIntoViewIfNeeded();
-    await question.click();
-    await expect(question).toHaveAttribute('aria-expanded', 'true');
+  test('one answer is open at a time', async ({ page }) => {
+    await page.goto('/#questions');
+    const first = page.getByText(/^You say who you need, see people nearby/);
+    const answer = page.getByText(/^Startups also need design/);
+    await expect(first).toBeVisible();
+    await expect(answer).toBeHidden();
+    await page.getByRole('button', { name: 'I do not code. Will anyone want me?' }).click();
+    await expect(answer).toBeVisible();
+    await expect(first).toBeHidden();
   });
 
   test('unknown pages get a real 404 @mobile', async ({ page }) => {
