@@ -200,6 +200,46 @@ export function rigFolk(svg: string): Rigged {
   };
 }
 
+/** The coral in our drawings. On the new landing page it takes the page colour (home.module.css). */
+const CORAL = /#f25c3b/gi;
+
+export type TeamDrawing = Pick<Rigged, 'viewBox' | 'width' | 'height' | 'markup'>;
+
+/**
+ * Rig one of the redrawn characters (assest/team). Their layers are already named: `leg-l` and
+ * `leg-r` are groups, and the pupils and their highlights are separate shapes. The parts get the
+ * same `data-part` names as above, so walking and eye-following work on both sets.
+ */
+export function rigTeam(svg: string): TeamDrawing {
+  const root = children(innerOf(svg))[0];
+  if (!root) throw new Error('Empty drawing');
+  const parts = children(
+    root.markup.slice(root.markup.indexOf('>') + 1, root.markup.lastIndexOf('</g>')),
+  );
+  const leg = (id: 'leg-l' | 'leg-r') => {
+    const part = parts.find((p) => p.id === id);
+    if (!part) throw new Error(`Missing layer ${id}`);
+    const [x, y] = startOf(attr(part.markup, 'd') ?? '');
+    const hip = `transform-box:view-box;transform-origin:${String(x)}px ${String(y)}px`;
+    return stripIds(part.markup).replace('<g', `<g data-part="${id}" style="${hip}"`);
+  };
+  const upper = parts
+    .filter((p) => p.id !== 'leg-l' && p.id !== 'leg-r')
+    .map((p) =>
+      /^(Pupil|Eye light)/.test(p.id ?? '')
+        ? `<g data-part="pupil">${stripIds(p.markup)}</g>`
+        : stripIds(p.markup),
+    )
+    .join('');
+  return {
+    ...size(svg),
+    markup: `${leg('leg-l')}${leg('leg-r')}<g data-part="upper">${upper}</g>`.replace(
+      CORAL,
+      'var(--c1)',
+    ),
+  };
+}
+
 export interface Box {
   x: number;
   y: number;

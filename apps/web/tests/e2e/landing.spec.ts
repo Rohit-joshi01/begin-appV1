@@ -9,6 +9,23 @@ test.describe('landing page', () => {
     await expect(page.getByText('Example people, places and ventures on this page')).toBeVisible();
   });
 
+  test('the curtain lifts once, and the empty place is filled as you scroll on', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const curtain = page.locator('[data-curtain]');
+    await expect(curtain).toBeVisible();
+    await expect(curtain).toBeHidden();
+    const place = page.getByRole('button', { name: /for the empty place|Meet someone else/ });
+    await page.mouse.move(5, 5);
+    await page.mouse.wheel(0, 500);
+    await expect(place).toHaveAccessibleName(/Meet someone else$/);
+
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(curtain).toBeHidden();
+  });
+
   test('the join form carries the email to sign up', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('textbox', { name: 'Your email address' }).fill('new@campus.test');

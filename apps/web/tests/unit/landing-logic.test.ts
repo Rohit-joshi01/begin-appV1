@@ -2,21 +2,20 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { dropPosition } from '~/features/landing/CampusBoard';
-import {
-  CAST,
-  EVERYONE,
-  nameOf,
-  PICKABLE,
-  SEATED,
-  seatLabel,
-  teammatesFor,
-} from '~/features/landing/cast';
+import { CAST, EVERYONE, nameOf, SEATED, seatLabel, teammatesFor } from '~/features/landing/cast';
 import { GIVE_ASKS, GIVE_HOURS, GIVE_SKILLS } from '~/features/landing/content';
-import { GAP, grid, influence, REACH, RIPPLE_S, rippleAlpha } from '~/features/landing/dotfield';
 import { closestAsks, giveSentence, giveShort, skillFor } from '~/features/landing/match';
 import { BOB, gait, LEG_DEG, PUPIL_REACH, pupilToward, STRIDE_PX } from '~/features/landing/motion';
 import { tableMarkup } from '~/features/landing/PullUpChair';
-import { boxOf, children, innerOf, layerScene, rigFolk, stripIds } from '~/features/landing/rig';
+import {
+  boxOf,
+  children,
+  innerOf,
+  layerScene,
+  rigFolk,
+  rigTeam,
+  stripIds,
+} from '~/features/landing/rig';
 import { arcPath, arrowHead, lineup } from '~/features/landing/TeamAssembles';
 import { nearestStop } from '~/features/landing/WalkCampus';
 
@@ -80,6 +79,33 @@ describe('character rig', () => {
     expect(() => innerOf(svg, 'missing')).toThrow('No element missing');
     expect(() => innerOf('<svg><g id="x"><path/>', 'x')).toThrow('Unclosed g');
     expect(stripIds('<g id="a"><path id="b"/></g>')).toBe('<g><path/></g>');
+  });
+});
+
+describe('redrawn team rig', () => {
+  const files = readdirSync(assets + 'team').filter((f) => f.endsWith('.svg'));
+
+  it.each(files)('rigs %s with the same parts, in the page colour', (file) => {
+    const { markup, width, height } = rigTeam(read(`team/${file}`));
+    for (const part of ['leg-l', 'leg-r', 'upper']) {
+      expect(count(markup, `data-part="${part}"`), part).toBe(1);
+    }
+    expect(markup).toMatch(
+      /data-part="leg-l" style="transform-box:view-box;transform-origin:[\d.]+px [\d.]+px"/,
+    );
+    // Two pupils and the highlight on each.
+    expect(count(markup, 'data-part="pupil"')).toBe(4);
+    expect(markup).not.toMatch(/\sid="/);
+    expect(markup).not.toMatch(/#f25c3b/i);
+    expect(markup).toContain('var(--c1)');
+    expect(width).toBeGreaterThan(0);
+    expect(height).toBe(190);
+  });
+
+  it('refuses drawings without the expected layers', () => {
+    expect(() => rigTeam('<svg viewBox="0 0 1 1"><g id="x"><path d="M0 0"/></g></svg>')).toThrow(
+      'Missing layer leg-l',
+    );
   });
 });
 
@@ -152,9 +178,8 @@ describe('cast', () => {
     expect(seatLabel('dev')).toBe("Dev's seat");
   });
 
-  it('offers six pickable faces, all real cast members', () => {
-    expect(PICKABLE).toHaveLength(6);
-    for (const who of [...PICKABLE, ...SEATED]) expect(CAST[who]).toBeDefined();
+  it('seats only real cast members at the table', () => {
+    for (const who of SEATED) expect(CAST[who]).toBeDefined();
   });
 
   it.each(EVERYONE)('gives %s three distinct teammates who are never themselves', (who) => {
@@ -217,34 +242,6 @@ describe('walking and eyes', () => {
     expect(pupilToward(1000, 0).x).toBeCloseTo(PUPIL_REACH);
     expect(pupilToward(0, 1000).y).toBeCloseTo(PUPIL_REACH * 0.8);
     expect(pupilToward(-80, 0).x).toBeCloseTo(-PUPIL_REACH / 2);
-  });
-});
-
-describe('dot field', () => {
-  it('pulls hardest at the pointer and not at all past its reach', () => {
-    expect(influence(0)).toBe(1);
-    expect(influence(REACH / 2)).toBeCloseTo(0.25);
-    expect(influence(REACH)).toBe(0);
-    expect(influence(REACH * 2)).toBe(0);
-  });
-
-  it('ripples outward from the origin and settles fully visible', () => {
-    expect(rippleAlpha(0, 500, 0)).toBe(0);
-    expect(rippleAlpha(0, 500, RIPPLE_S / 2)).toBe(1);
-    expect(rippleAlpha(480, 500, RIPPLE_S / 4)).toBe(0);
-    expect(rippleAlpha(400, 500, RIPPLE_S)).toBe(1);
-  });
-
-  it('fills a box with an evenly spaced, centred grid', () => {
-    const dots = grid(100, 60);
-    expect(dots.length).toBeGreaterThan(0);
-    for (const d of dots) {
-      expect(d.x).toBeGreaterThan(0);
-      expect(d.x).toBeLessThan(100);
-      expect(d.y).toBeLessThan(60);
-    }
-    const xs = [...new Set(dots.map((d) => d.x))];
-    expect((xs[1] ?? 0) - (xs[0] ?? 0)).toBe(GAP);
   });
 });
 

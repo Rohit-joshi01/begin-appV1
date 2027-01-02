@@ -16,9 +16,6 @@ export type Who = keyof typeof CAST;
 
 export const EVERYONE = Object.keys(CAST) as Who[];
 
-/** The six faces in the hero picker: three feminine, three masculine. */
-export const PICKABLE: readonly Who[] = ['meera', 'dev', 'sana', 'kabir', 'isha', 'farhan'];
-
 export function nameOf(who: Who): string {
   return CAST[who].name;
 }

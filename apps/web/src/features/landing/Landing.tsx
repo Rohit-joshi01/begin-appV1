@@ -1,16 +1,17 @@
+import '@fontsource-variable/caveat';
 import { useEffect, useRef, useState } from 'react';
 import { cx } from '~/lib/cx';
+import { Bar } from './Bar';
 import { CampusBoard } from './CampusBoard';
-import { CAST } from './cast';
 import { CompanionProvider, useCompanion } from './companion';
+import { Curtain } from './Curtain';
 import { Faq } from './Faq';
 import { FolkFace } from './folk';
-import { GlassNav } from './GlassNav';
-import { HeroPick } from './HeroPick';
 import s from './Landing.module.css';
 import { LostAsk } from './LostAsk';
 import { Matchmaker } from './Matchmaker';
 import { animate, followEyes, motion, reducedMotion } from './motion';
+import { Opening } from './Opening';
 import { PullUpChair } from './PullUpChair';
 import { Showcase } from './Showcase';
 import { SiteFooter } from './SiteFooter';
@@ -59,10 +60,11 @@ function Page({ signedIn }: { signedIn: boolean }) {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <GlassNav signedIn={signedIn} />
+      <Curtain />
+      <Bar signedIn={signedIn} />
 
       <main id="main">
-        <HeroPick />
+        <Opening />
         <LostAsk />
         <CampusBoard />
         <WalkCampus />
@@ -81,8 +83,8 @@ function Page({ signedIn }: { signedIn: boolean }) {
 const SAY_MS = 3200;
 
 /**
- * After the hero, your character sits in the corner and says one line as each section
- * arrives (DESIGN.md §5.11). Clicking it goes back to the top to change character.
+ * After the first section, your character sits in the corner and says one line as each section
+ * arrives (DESIGN.md §5.11). Clicking it goes back to the top.
  */
 function CompanionBadge() {
   const { who } = useCompanion();
@@ -90,12 +92,12 @@ function CompanionBadge() {
   const [line, setLine] = useState<string | null>(null);
 
   useEffect(() => {
-    const hero = document.querySelector('[aria-labelledby="hero-title"]');
-    if (!hero) return;
+    const opening = document.querySelector('[data-opening]');
+    if (!opening) return;
     const io = new IntersectionObserver(([entry]) => {
       setShown(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0));
     });
-    io.observe(hero);
+    io.observe(opening);
     return () => {
       io.disconnect();
     };
@@ -133,7 +135,7 @@ function CompanionBadge() {
       <button
         type="button"
         className={s.badgeFace}
-        aria-label={`${CAST[who].name}, back to the top to change character`}
+        aria-label="Back to the top"
         tabIndex={shown ? 0 : -1}
         onClick={() => {
           document

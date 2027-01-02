@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,38 +26,16 @@ function renderLanding(signedIn = false) {
   return router;
 }
 
-/** Every IntersectionObserver the page makes, with the elements it watches, so tests can scroll. */
-const watchers: { cb: IntersectionObserverCallback; els: Element[] }[] = [];
-
-/** Pretend `id`'s section scrolled into (or out of) every observer watching it. */
-function scrollPast(id: string, inView: boolean) {
-  const el = document.getElementById(id);
-  for (const w of watchers.filter((x) => el && x.els.includes(el))) {
-    act(() => {
-      w.cb(
-        [{ target: el, isIntersecting: inView } as unknown as IntersectionObserverEntry],
-        {} as IntersectionObserver,
-      );
-    });
-  }
-}
-
 beforeEach(() => {
-  // jsdom has neither; the page uses them for the nav, the badge and the dot field.
-  watchers.length = 0;
+  // jsdom has neither; the page uses them for the badge and the showcase.
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      watcher: { cb: IntersectionObserverCallback; els: Element[] };
-      constructor(cb: IntersectionObserverCallback) {
-        this.watcher = { cb, els: [] };
-        watchers.push(this.watcher);
-      }
-      observe(el: Element) {
-        this.watcher.els.push(el);
+      observe() {
+        return undefined;
       }
       disconnect() {
-        this.watcher.els = [];
+        return undefined;
       }
     },
   );
@@ -83,7 +61,7 @@ describe('landing page', () => {
   it('shows every beat, with its anchor for the nav', () => {
     renderLanding();
     expect(
-      screen.getByRole('heading', { level: 1, name: /Find the people closest/ }),
+      screen.getByRole('heading', { level: 1, name: 'Your startup is one person short.' }),
     ).toBeInTheDocument();
     for (const id of ['lost', 'how-it-works', 'trust', 'give', 'showcase', 'questions', 'join']) {
       expect(document.getElementById(id), id).not.toBeNull();
@@ -91,66 +69,22 @@ describe('landing page', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' });
     for (const [name, href] of [
       ['How it works', '#how-it-works'],
-      ['Campus', '#trust'],
       ['Ventures', '#showcase'],
       ['Questions', '#questions'],
     ] as const) {
       expect(within(nav).getByRole('link', { name })).toHaveAttribute('href', href);
     }
-    expect(within(nav).getByRole('link', { name: 'Join begin' })).toHaveAttribute(
+    expect(within(nav).getByRole('link', { name: 'Join Begin' })).toHaveAttribute(
+      'href',
+      '/signup',
+    );
+    // The page has one fixed colour: no colour button.
+    expect(within(nav).queryByRole('button')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Find your people' })).toHaveAttribute(
       'href',
       '/signup',
     );
     expect(screen.getAllByText('Example').length).toBeGreaterThan(0);
-  });
-
-  it('marks the section you are reading in the nav, and moves the droplet to what you point at', async () => {
-    const user = userEvent.setup();
-    renderLanding();
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    const drop = nav.querySelector('[data-on]');
-    const campus = within(nav).getByRole('link', { name: 'Campus' });
-    const questions = within(nav).getByRole('link', { name: 'Questions' });
-    expect(drop).toHaveAttribute('data-on', 'false');
-    expect(campus).not.toHaveAttribute('aria-current');
-
-    scrollPast('trust', true);
-    expect(campus).toHaveAttribute('aria-current', 'location');
-    expect(drop).toHaveAttribute('data-on', 'true');
-
-    // Pointing at another link takes the droplet there; the reading mark stays put.
-    await user.hover(questions);
-    expect(questions.className).toMatch(/here/);
-    expect(campus.className).not.toMatch(/here/);
-    expect(campus).toHaveAttribute('aria-current', 'location');
-
-    scrollPast('trust', false);
-    expect(campus).not.toHaveAttribute('aria-current');
-    await user.unhover(nav.querySelector('ul')?.parentElement as HTMLElement);
-    expect(drop).toHaveAttribute('data-on', 'false');
-
-    // Keyboard focus gets the droplet too.
-    act(() => {
-      questions.focus();
-    });
-    expect(drop).toHaveAttribute('data-on', 'true');
-    act(() => {
-      questions.blur();
-    });
-    expect(drop).toHaveAttribute('data-on', 'false');
-  });
-
-  it('glides to a section when a nav link is clicked, instead of jumping', async () => {
-    const user = userEvent.setup();
-    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
-    renderLanding();
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    await user.click(within(nav).getByRole('link', { name: 'Campus' }));
-    const trust = document.getElementById('trust');
-    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
-    expect(scroll.mock.contexts.at(-1)).toBe(trust);
-    expect(window.location.hash).toBe('#trust');
-    expect(trust).toHaveFocus();
   });
 
   it('offers Open Begin to someone signed in', () => {
@@ -160,29 +94,37 @@ describe('landing page', () => {
     expect(within(nav).queryByRole('link', { name: 'Log in' })).toBeNull();
   });
 
-  it('lets you pick a character by click or arrow keys, and the page follows', async () => {
+  it('hides the top bar while you read on, and brings it back when you scroll up', () => {
+    renderLanding();
+    const bar = screen.getByRole('navigation', { name: 'Main' }).parentElement as HTMLElement;
+    const scrollTo = (y: number) => {
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: y });
+      fireEvent.scroll(window);
+    };
+    expect(bar.className).not.toMatch(/small|away/);
+    scrollTo(900);
+    expect(bar.className).toMatch(/small/);
+    expect(bar.className).toMatch(/away/);
+    scrollTo(700);
+    expect(bar.className).not.toMatch(/away/);
+    scrollTo(0);
+    expect(bar.className).not.toMatch(/small|away/);
+  });
+
+  it('introduces one person after another for the empty place', async () => {
     const user = userEvent.setup();
     renderLanding();
-    const group = screen.getByRole('radiogroup', { name: 'Pick who you are' });
-    const faces = within(group).getAllByRole('radio');
-    expect(faces).toHaveLength(6);
-    expect(faces.filter((f) => f.getAttribute('aria-checked') === 'true')).toHaveLength(0);
-
-    await user.click(within(group).getByRole('radio', { name: /Kabir/ }));
-    expect(within(group).getByRole('radio', { name: /Kabir/ })).toHaveAttribute(
-      'aria-checked',
-      'true',
+    expect(screen.getByText('Who is missing?')).toBeInTheDocument();
+    // Pointing at the place brings someone in; pressing it brings the next person.
+    await user.hover(screen.getByRole('button', { name: 'Meet someone for the empty place' }));
+    expect(screen.queryByText('Who is missing?')).toBeNull();
+    await user.click(
+      screen.getByRole('button', { name: /^Nisha, Marketer\. .* Meet someone else$/ }),
     );
-    expect(
-      screen.getByText(/Good pick\. Scroll, and Kabir walks the campus with you\./),
-    ).toBeVisible();
-    // The chair at the end is now saved for Kabir.
-    expect(screen.getByText("Kabir's seat")).toBeInTheDocument();
-
-    await user.keyboard('{ArrowRight}');
-    const next = faces[faces.indexOf(within(group).getByRole('radio', { name: /Kabir/ })) + 1];
-    expect(next).toHaveAttribute('aria-checked', 'true');
-    expect(next).toHaveFocus();
+    expect(screen.getByText('Rewrote a budget app’s first page')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Sana, Writer\./ }));
+    await user.click(screen.getByRole('button', { name: /^Ishaan, Planner\./ }));
+    expect(screen.getByRole('button', { name: /^Nisha, Marketer\./ })).toBeInTheDocument();
   });
 
   it('lets go of a dragged note once it is dropped on the board', () => {

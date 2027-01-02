@@ -123,7 +123,7 @@ describe('SSR', () => {
       expect(html).toContain(`id="${id}"`);
     }
     for (const text of [
-      'Find the people closest',
+      'Your startup is one person short.',
       'Need a designer for a hostel laundry app',
       'Pin your ask on the campus board.',
       'Walk your campus.',
