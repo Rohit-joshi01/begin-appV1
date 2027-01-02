@@ -26,8 +26,6 @@ export interface Rigged {
   height: number;
   /** Inner markup for an <svg> with the viewBox above. */
   markup: string;
-  /** A square viewBox around the face, for avatars and the picker. */
-  faceBox: string;
   /** The point midway between the eyes, in viewBox units. */
   eyes: { x: number; y: number };
   /** The middle of the body, across, and its bottom edge. */
@@ -182,26 +180,21 @@ export function rigFolk(svg: string): Rigged {
     `<g data-part="leg-l"${hip(hipL)}>${legPath(left)}${stripIds(shoeL.markup)}</g>` +
     `<g data-part="leg-r"${hip(hipR)}>${legPath(right)}${stripIds(shoeR.markup)}</g>` +
     `<g data-part="upper">${upper}</g>`;
-  // Face crop: a square centred a little below the eyes.
   const eyes = boxOf(need('Vector_3').markup + need('Vector_5').markup);
-  const side = Math.max(64, eyes.width * 2.4);
-  const cx = eyes.x + eyes.width / 2;
-  const cy = eyes.y + eyes.height / 2 + side * 0.12;
-  const r = (n: number) => Math.round(n * 10) / 10;
-  const faceBox = [cx - side / 2, cy - side / 2, side, side].map(r).join(' ');
   const body = boxOf(need('Vector_2').markup);
   return {
     ...dims,
     markup,
-    faceBox,
-    eyes: { x: cx, y: eyes.y + eyes.height / 2 },
+    eyes: { x: eyes.x + eyes.width / 2, y: eyes.y + eyes.height / 2 },
     // Every body is drawn 60 units wide; boxOf counts Bezier handles, so only its left edge is exact.
     body: { x: body.x + 30, bottom: body.y + body.height },
   };
 }
 
-/** The coral in our drawings. On the new landing page it takes the page colour (home.module.css). */
-const CORAL = /#f25c3b/gi;
+/** Gives a drawing the page's colour (`--c1` in home.module.css) in place of its coral. */
+export function inPageColour(svg: string): string {
+  return svg.replace(/#f25c3b/gi, 'var(--c1)');
+}
 
 export type TeamDrawing = Pick<Rigged, 'viewBox' | 'width' | 'height' | 'markup'>;
 
@@ -233,10 +226,7 @@ export function rigTeam(svg: string): TeamDrawing {
     .join('');
   return {
     ...size(svg),
-    markup: `${leg('leg-l')}${leg('leg-r')}<g data-part="upper">${upper}</g>`.replace(
-      CORAL,
-      'var(--c1)',
-    ),
+    markup: inPageColour(`${leg('leg-l')}${leg('leg-r')}<g data-part="upper">${upper}</g>`),
   };
 }
 
@@ -297,20 +287,4 @@ export function boxOf(markup: string): Box {
   const x = Math.min(...xs);
   const y = Math.min(...ys);
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
-}
-
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-
-/**
- * Prepares a scene drawing (e.g. places/round-table.svg) for animation: each named layer in the
- * scene group becomes `data-layer="<slug>"` (so "Empty chair" → `empty-chair`, "Folk Meera" →
- * `folk-meera`), and all other ids are removed.
- */
-export function layerScene(svg: string, groupId: string): { viewBox: string; layers: Element[] } {
-  const { viewBox } = size(svg);
-  const layers = children(innerOf(svg, groupId)).map((c) => ({
-    id: c.id ? slug(c.id) : null,
-    markup: stripIds(c.id ? c.markup.replace(/^<g\b/, `<g data-layer="${slug(c.id)}"`) : c.markup),
-  }));
-  return { viewBox, layers };
 }

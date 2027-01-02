@@ -1,0 +1,173 @@
+/* The end of the page: the closing line, and a pale band where people gather around the last card. */
+
+.ending {
+  position: relative;
+  padding-top: clamp(72px, 6.9vw, 132px);
+  overflow: clip;
+}
+
+.motto {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1vw;
+  padding: 0 var(--side);
+  font-family: var(--font-display);
+  font-size: clamp(38px, 5.7vw, 124px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 66svh;
+  margin-top: clamp(40px, 4vw, 80px);
+  padding-bottom: 40px;
+  background: linear-gradient(var(--c4), var(--c4)) bottom / 100% 62% no-repeat;
+}
+
+.crowd {
+  position: absolute;
+  bottom: 40px;
+  display: flex;
+  align-items: flex-end;
+  height: min(25vw, 46svh);
+}
+
+.left {
+  left: 1vw;
+}
+
+.right {
+  right: 1vw;
+  flex-direction: row-reverse;
+}
+
+.crowd > span {
+  height: 66%;
+}
+
+.crowd > span + span {
+  height: 100%;
+  margin: 0 -2.2vw;
+}
+
+.crowd svg {
+  display: block;
+  width: auto;
+  max-width: none;
+  height: 100%;
+}
+
+.card {
+  position: relative;
+  z-index: 2;
+  width: min(46vw, 920px);
+  padding: 14px;
+  border-radius: var(--round);
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+.inner {
+  display: grid;
+  justify-items: center;
+  container-type: inline-size;
+  padding: 6px 0 36px;
+}
+
+/* The letters take their size from the card. */
+.letters {
+  margin-bottom: 16px;
+  font-size: 31cqw;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.tiles a {
+  display: flex;
+  align-items: flex-end;
+  min-height: 78px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--paper);
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background 0.3s;
+}
+
+.tiles a:hover {
+  background: var(--c3);
+}
+
+.small {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+  padding: 18px var(--side);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 767px) {
+  .motto {
+    justify-content: flex-start;
+    gap: 0 0.25em;
+    font-size: 15.5vw;
+  }
+
+  .stage {
+    min-height: 0;
+    padding: 190px var(--side) 20px;
+    background-size: 100% 82%;
+  }
+
+  .crowd {
+    top: 30px;
+    bottom: auto;
+    height: 160px;
+  }
+
+  .crowd > span + span {
+    margin: 0 -8px;
+  }
+
+  .card {
+    width: 100%;
+    padding: 10px;
+  }
+
+  .inner {
+    padding: 6px 0 32px;
+  }
+
+  .tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 768px) and (max-aspect-ratio: 1/1) {
+  .stage {
+    min-height: 44svh;
+  }
+
+  .tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .tiles a {
+    min-height: 60px;
+  }
+}

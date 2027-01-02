@@ -1,42 +1,18 @@
 import { useEffect, useRef } from 'react';
-import { Link } from 'react-router';
-import { cx } from '~/lib/cx';
-import type { Who } from './cast';
-import { useCompanion } from './companion';
-import { Folk, rigFor } from './folk';
+import you from '@assets/folk/you.svg?raw';
 import { EASE_POP, legPose, motion, reducedMotion, stride } from './motion';
-import { RisingTitle } from './RisingTitle';
-import l from './Landing.module.css';
-import s from './footer.module.css';
+import { inPageColour, rigFolk } from './rig';
+import s from './wordmark.module.css';
 
-const COLUMNS: { title: string; links: [string, string][] }[] = [
-  {
-    title: 'Explore',
-    links: [
-      ['How it works', '#steps'],
-      ['The app', '#how-it-works'],
-      ['One place to ask', '#places'],
-      ['Questions', '#questions'],
-    ],
-  },
-  {
-    title: 'Account',
-    links: [
-      ['Join Begin', '/signup'],
-      ['Log in', '/login'],
-      ['Pick your character', '#top'],
-    ],
-  },
-  { title: 'Legal', links: [['Privacy', '#questions']] },
-];
+const YOU = rigFolk(inPageColour(you));
 
 /**
- * Where your companion goes for each letter, in em: `x` is across from the letter's left edge,
+ * Where the character goes for each letter, in em: `x` is across from the letter's left edge,
  * heights are up from the baseline. Measured from the Bricolage Grotesque Bold glyphs.
  *
- * b, e and g have a hole, used as a window: your companion leans out of it. The body stays behind
+ * b, e and g have a hole, used as a window: the character leans out of it. The body stays behind
  * the letter up to `cut` (where the hole is widest) and is drawn in front of the letter above it.
- * n is a seat: your companion sits on its arch with both legs over the front.
+ * n is a seat: the character sits on its arch with both legs over the front.
  */
 interface Spot {
   ch: string;
@@ -72,13 +48,13 @@ const LETTERS: Spot[] = [
 /** The baseline, in em below the top of a letter's box (line-height 0.78). */
 const BASELINE = 0.72;
 
-/** Everything needed to put the companion at one letter, in px inside the wordmark. */
-function poseFor(mark: HTMLElement, peek: HTMLElement, who: Who, index: number) {
+/** Everything needed to put the character at one letter, in px inside the wordmark. */
+function poseFor(mark: HTMLElement, peek: HTMLElement, index: number) {
   const letter = mark.querySelectorAll<HTMLElement>('[data-letter]')[index];
   const spot = LETTERS[index];
   if (!letter || !spot) return null;
   const em = parseFloat(getComputedStyle(mark).fontSize);
-  const { eyes, body, height } = rigFor(who);
+  const { eyes, body, height } = YOU;
   const unit = peek.offsetHeight / height;
   const baseline = letter.offsetTop + BASELINE * em;
   const centre = letter.offsetLeft + spot.x * em;
@@ -143,11 +119,28 @@ function poseFor(mark: HTMLElement, peek: HTMLElement, who: Who, index: number) 
 const legsOf = (copy: Element | null) =>
   Array.from(copy?.querySelectorAll('[data-part^="leg"]') ?? [], legPose);
 
-/** The big "begin": your companion runs behind it and peeks out of the letter you point at. */
-function Wordmark() {
-  const { who } = useCompanion();
+function Climber() {
+  return (
+    <svg
+      viewBox={YOU.viewBox}
+      className={s.climber}
+      style={{ aspectRatio: `${String(YOU.width)} / ${String(YOU.height)}` }}
+      fill="none"
+      data-folk="you"
+      aria-hidden="true"
+      // The markup is the project's own artwork (assest/folk), rigged when this module loads.
+      dangerouslySetInnerHTML={{ __html: YOU.markup }}
+    />
+  );
+}
+
+/**
+ * The big "begin": the character runs behind it, peeks out of the letter you point at (or tap) and
+ * climbs onto the n. All sizes are in em, so it only needs a font size from its parent.
+ */
+export function Wordmark() {
   const mark = useRef<HTMLDivElement>(null);
-  // Two copies of the companion, always moved together: one behind the letters, one in front.
+  // Two copies of the character, always moved together: one behind the letters, one in front.
   const back = useRef<HTMLSpanElement>(null);
   const front = useRef<HTMLSpanElement>(null);
   const at = useRef(LETTERS.length - 1);
@@ -165,14 +158,14 @@ function Wordmark() {
     });
   };
 
-  // Settle at the current letter; again when the character, the font or the size changes.
+  // Settle at the current letter; again when the font or the size changes.
   useEffect(() => {
     const m = mark.current;
     if (!m || !back.current || !front.current) return;
     const both = [back.current, front.current];
     const [el] = both;
     const place = () => {
-      const pose = el && poseFor(m, el, who, at.current);
+      const pose = el && poseFor(m, el, at.current);
       if (!pose) return;
       dash.current?.kill();
       const { gsap } = motion();
@@ -194,15 +187,15 @@ function Wordmark() {
       ro.disconnect();
       dash.current?.kill();
     };
-  }, [who]);
+  }, []);
 
   const goTo = (index: number) => {
     const m = mark.current;
     const el = back.current;
     if (!m || !el || !front.current || index === at.current) return;
     const both = [el, front.current];
-    const from = poseFor(m, el, who, at.current);
-    const to = poseFor(m, el, who, index);
+    const from = poseFor(m, el, at.current);
+    const to = poseFor(m, el, index);
     if (!from || !to) return;
     const steps = Math.abs(index - at.current);
     at.current = index;
@@ -277,7 +270,7 @@ function Wordmark() {
     <div ref={mark} className={s.wordmark} aria-hidden="true">
       <span className={s.behind}>
         <span ref={back} className={s.peek} data-peek="">
-          <Folk who={who} className={s.peekFolk} />
+          <Climber />
         </span>
       </span>
       {LETTERS.map(({ ch }, i) => (
@@ -294,60 +287,9 @@ function Wordmark() {
       ))}
       <span className={s.inFront}>
         <span ref={front} className={s.peek}>
-          <Folk who={who} className={s.peekFolk} />
+          <Climber />
         </span>
       </span>
     </div>
-  );
-}
-
-/** Footer: closing line, links, and the big wordmark your companion peeks over (§5.10). */
-export function SiteFooter() {
-  return (
-    <footer className={s.footer}>
-      <div className={cx(l.wrap, s.top)}>
-        <div className={s.intro}>
-          <RisingTitle
-            size="own"
-            className={s.closing}
-            lines={['Your campus has the team.', 'Go say hello.']}
-          />
-          <p>
-            Begin helps students find teammates on their own campus first, then nearby campuses,
-            then their city. Post what you need, say what you can give, and start.
-          </p>
-          <div className={s.ctas}>
-            <Link to="/signup" className={l.pillButton}>
-              Start on Begin
-            </Link>
-            <a href="#questions" className={s.textLink}>
-              Read the questions
-            </a>
-          </div>
-        </div>
-        {COLUMNS.map((c) => (
-          <div key={c.title}>
-            <p className={s.colTitle}>{c.title}</p>
-            <ul className={s.col}>
-              {c.links.map(([label, href]) => (
-                <li key={label}>
-                  {href.startsWith('#') ? (
-                    <a href={href}>{label}</a>
-                  ) : (
-                    <Link to={href}>{label}</Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-      <div className={cx(l.wrap, s.legal)}>
-        <span>© 2026 Begin</span>
-        <span>Example people, places and ventures on this page</span>
-        <a href="#top">Back to top</a>
-      </div>
-      <Wordmark />
-    </footer>
   );
 }

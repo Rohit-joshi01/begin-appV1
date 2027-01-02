@@ -7,10 +7,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 export const EASE_OUT = 'power3.out';
-export const EASE_IN_OUT = 'power2.inOut';
 export const EASE_POP = 'back.out(1.8)';
-/** Smoothing on every scroll-scrubbed timeline. */
-export const SCRUB = 0.6;
 
 let ready = false;
 

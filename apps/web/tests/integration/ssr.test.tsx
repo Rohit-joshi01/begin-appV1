@@ -116,7 +116,7 @@ describe('SSR', () => {
         />
       </StoresProvider>,
     );
-    expect(html).toContain('Example people, places and ventures on this page');
+    expect(html).toContain('The people, startups and work on this page are examples.');
     expect(html).toContain('href="/signup');
     // Nothing important waits for an animation: every beat and its words are in the first HTML.
     for (const id of [
@@ -127,7 +127,6 @@ describe('SSR', () => {
       'people',
       'steps',
       'questions',
-      'join',
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
@@ -145,8 +144,7 @@ describe('SSR', () => {
       'I ran the opening weekend for a neighbourhood book shop.',
       'Agree on a first task and begin together.',
       'I do not code. Will anyone want me?',
-      'Your email address',
-      'Your seat',
+      'Show your work',
     ]) {
       expect(html).toContain(text);
     }

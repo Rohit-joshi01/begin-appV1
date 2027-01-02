@@ -3,18 +3,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { postAt } from '~/features/landing/AppPreview';
 import { standAt } from '~/features/landing/FourSteps';
-import { CAST, EVERYONE, SEATED, seatLabel } from '~/features/landing/cast';
+import { EVERYONE } from '~/features/landing/cast';
 import { BOB, gait, LEG_DEG, PUPIL_REACH, pupilToward, STRIDE_PX } from '~/features/landing/motion';
-import { tableMarkup } from '~/features/landing/PullUpChair';
-import {
-  boxOf,
-  children,
-  innerOf,
-  layerScene,
-  rigFolk,
-  rigTeam,
-  stripIds,
-} from '~/features/landing/rig';
+import { boxOf, children, innerOf, rigFolk, rigTeam, stripIds } from '~/features/landing/rig';
 
 const assets = fileURLToPath(new URL('../../../../assest/', import.meta.url));
 const read = (path: string) => readFileSync(assets + path, 'utf8');
@@ -42,14 +33,6 @@ describe('character rig', () => {
     expect(rig.markup).toMatch(
       /data-part="leg-l" style="transform-box:view-box;transform-origin:[\d.]+px [\d.]+px"/,
     );
-
-    // The face crop is a square that sits inside the drawing.
-    const [x, y, w, h] = rig.faceBox.split(' ').map(Number) as [number, number, number, number];
-    expect(w).toBe(h);
-    expect(w).toBeGreaterThanOrEqual(64);
-    expect(x + w / 2).toBeGreaterThan(0);
-    expect(x + w / 2).toBeLessThan(rig.width);
-    expect(y + h / 2).toBeLessThan(rig.height);
   });
 
   it('refuses drawings without the expected layers', () => {
@@ -128,54 +111,6 @@ describe('scene boxes', () => {
   it('rejects relative paths and empty markup', () => {
     expect(() => boxOf('<path d="m0 0 l1 1"/>')).toThrow('Relative path command m');
     expect(() => boxOf('<g></g>')).toThrow('Nothing to measure');
-  });
-
-  it('turns the round table layers into data-layer slugs', () => {
-    const scene = layerScene(read('places/round-table.svg'), 'Round table');
-    expect(scene.viewBox).toBe('0 0 431 300');
-    expect(scene.layers.map((l) => l.id)).toEqual([
-      'folk-meera',
-      'folk-dev',
-      'folk-sana',
-      'folk-kabir',
-      'folk-nisha',
-      'table',
-      'empty-chair',
-      'seat-tag',
-      'folk-you',
-    ]);
-    for (const layer of scene.layers) expect(layer.markup).not.toMatch(/\sid="/);
-    const chair = boxOf(scene.layers.find((l) => l.id === 'empty-chair')?.markup ?? '');
-    expect(chair.x).toBeCloseTo(342, 0);
-    expect(chair.width).toBeCloseTo(76, 0);
-  });
-
-  it('keeps the empty chair apart and seats Isha in place of a picked seated character', () => {
-    const plain = tableMarkup('you');
-    expect(plain.chair).toContain('data-layer="empty-chair"');
-    expect(plain.back).not.toContain('data-layer="empty-chair"');
-    expect(plain.back).not.toContain('data-layer="folk-you"');
-    expect(plain.back).not.toContain('data-layer="seat-tag"');
-    expect(plain.back).toContain('data-layer="folk-kabir"');
-
-    const kabir = tableMarkup('kabir');
-    expect(kabir.back).not.toContain('data-layer="folk-kabir"');
-    expect(kabir.back).toMatch(/<svg x="[\d.]+" y="[\d.]+" width="[\d.]+" height="[\d.]+"/);
-    expect(kabir.back).toContain('data-part="leg-l"');
-
-    // Someone who is not at the table changes nothing.
-    expect(tableMarkup('farhan').back).toBe(plain.back);
-  });
-});
-
-describe('cast', () => {
-  it('names seats', () => {
-    expect(seatLabel('you')).toBe('Your seat');
-    expect(seatLabel('dev')).toBe("Dev's seat");
-  });
-
-  it('seats only real cast members at the table', () => {
-    for (const who of SEATED) expect(CAST[who]).toBeDefined();
   });
 });
 

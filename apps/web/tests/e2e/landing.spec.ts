@@ -3,10 +3,12 @@ import { expect, test } from '@playwright/test';
 test.describe('landing page', () => {
   test('server-renders the story and says the examples are examples', async ({ page, request }) => {
     const html = await (await request.get('/')).text();
-    expect(html).toContain('Example people, places and ventures on this page');
+    expect(html).toContain('The people, startups and work on this page are examples.');
     await page.goto('/');
     await expect(page.getByRole('link', { name: /Begin/ }).first()).toBeVisible();
-    await expect(page.getByText('Example people, places and ventures on this page')).toBeVisible();
+    await expect(
+      page.getByText('The people, startups and work on this page are examples.'),
+    ).toBeVisible();
   });
 
   test('the curtain lifts once, and the empty place is filled as you scroll on', async ({
@@ -172,12 +174,32 @@ test.describe('landing page', () => {
       .toBeCloseTo(72, -1);
   });
 
-  test('the join form carries the email to sign up', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('textbox', { name: 'Your email address' }).fill('new@campus.test');
-    await page.getByRole('button', { name: 'Join begin' }).click();
-    await expect(page).toHaveURL(/\/signup\?.*email=new%40campus.test/);
-    await expect(page.getByLabel('College email')).toHaveValue('new@campus.test');
+  test('the character leans out of the letter you point at, then climbs onto the n', async ({
+    page,
+  }) => {
+    await page.goto('/#questions');
+    const end = page.getByRole('contentinfo');
+    const climber = end.locator('[data-peek]');
+    const middle = async () => {
+      const box = await climber.boundingBox();
+      return box ? box.x + box.width / 2 : NaN;
+    };
+    const point = async (letter: string) => {
+      const at = end.locator('[data-letter]', { hasText: letter });
+      await at.hover();
+      const box = await at.boundingBox();
+      if (!box) throw new Error('not laid out');
+      return box;
+    };
+    await page.evaluate(() => {
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+    });
+    await expect(end.getByRole('link', { name: 'Find your people' })).toBeVisible();
+    for (const letter of ['b', 'n']) {
+      const { x, width } = await point(letter);
+      await expect.poll(middle).toBeGreaterThan(x);
+      await expect.poll(middle).toBeLessThan(x + width);
+    }
   });
 
   test('one answer is open at a time', async ({ page }) => {

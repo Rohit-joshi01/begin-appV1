@@ -1,12 +1,10 @@
 import '@fontsource-variable/caveat';
 import { useEffect, useState } from 'react';
-import { cx } from '~/lib/cx';
 import { AppPreview } from './AppPreview';
 import { Asking } from './Asking';
 import { Bar } from './Bar';
-import { CompanionProvider, useCompanion } from './companion';
 import { Curtain } from './Curtain';
-import { FolkFace } from './folk';
+import { Ending } from './Ending';
 import { FourSteps } from './FourSteps';
 import { glide } from './glide';
 import { Highlights } from './Highlights';
@@ -14,21 +12,11 @@ import s from './Landing.module.css';
 import { MeetPeople } from './MeetPeople';
 import { followEyes, motion, reducedMotion } from './motion';
 import { Opening } from './Opening';
-import { PullUpChair } from './PullUpChair';
 import { Questions } from './Questions';
-import { SiteFooter } from './SiteFooter';
 import { SixPlaces } from './SixPlaces';
 
-/** The public landing page: a scroll story in beats (DESIGN.md §5). */
+/** The public landing page: a scroll story, one section after another. */
 export function Landing({ signedIn }: { signedIn: boolean }) {
-  return (
-    <CompanionProvider>
-      <Page signedIn={signedIn} />
-    </CompanionProvider>
-  );
-}
-
-function Page({ signedIn }: { signedIn: boolean }) {
   // Settled: the fonts are in and every scene has its final height.
   const [settled, setSettled] = useState(false);
   useEffect(() => {
@@ -78,87 +66,8 @@ function Page({ signedIn }: { signedIn: boolean }) {
         <MeetPeople />
         <FourSteps />
         <Questions />
-        <PullUpChair />
       </main>
-      <SiteFooter />
-      <CompanionBadge />
-    </div>
-  );
-}
-
-const SAY_MS = 3200;
-
-/**
- * After the new sections, your character sits in the corner and says one line as each section
- * arrives (DESIGN.md §5.11). Clicking it goes back to the top.
- */
-function CompanionBadge() {
-  const { who } = useCompanion();
-  const [shown, setShown] = useState(false);
-  const [line, setLine] = useState<string | null>(null);
-
-  useEffect(() => {
-    const last = document.getElementById('questions');
-    if (!last) return;
-    // The area reaches far below the screen, so the section leaves it only by going off the top,
-    // even when a link glides past the whole section between two frames.
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        setShown(Boolean(entry && !entry.isIntersecting));
-      },
-      { rootMargin: '0px 0px 1000000px 0px' },
-    );
-    io.observe(last);
-    return () => {
-      io.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    let timer = 0;
-    let last: Element | null = null;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting || entry.target === last) continue;
-          last = entry.target;
-          setLine(entry.target.getAttribute('data-say'));
-          window.clearTimeout(timer);
-          timer = window.setTimeout(() => {
-            setLine(null);
-          }, SAY_MS);
-        }
-      },
-      // A section arrives when its top passes 55% of the viewport height.
-      { rootMargin: '0px 0px -45% 0px' },
-    );
-    document.querySelectorAll('[data-say]').forEach((el) => {
-      io.observe(el);
-    });
-    return () => {
-      io.disconnect();
-      window.clearTimeout(timer);
-    };
-  }, []);
-
-  return (
-    <div className={cx(s.badge, shown && s.badgeOn)}>
-      <button
-        type="button"
-        className={s.badgeFace}
-        aria-label="Back to the top"
-        tabIndex={shown ? 0 : -1}
-        onClick={() => {
-          document
-            .getElementById('top')
-            ?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });
-        }}
-      >
-        <FolkFace who={who} />
-      </button>
-      <span className={cx(s.bubble, shown && line && s.bubbleOn)} role="status">
-        {shown ? line : null}
-      </span>
+      <Ending />
     </div>
   );
 }

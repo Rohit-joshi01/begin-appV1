@@ -98,7 +98,6 @@ describe('landing page', () => {
       'people',
       'steps',
       'questions',
-      'join',
     ]) {
       expect(document.getElementById(id), id).not.toBeNull();
     }
@@ -116,9 +115,13 @@ describe('landing page', () => {
     );
     // The page has one fixed colour: no colour button.
     expect(within(nav).queryByRole('button')).toBeNull();
-    // The opening and the band after the six places both lead to sign-up.
+    // The opening, the band after the six places and the last card all lead to sign-up.
     const ways = screen.getAllByRole('link', { name: 'Find your people' });
-    expect(ways.map((link) => link.getAttribute('href'))).toEqual(['/signup', '/signup']);
+    expect(ways.map((link) => link.getAttribute('href'))).toEqual([
+      '/signup',
+      '/signup',
+      '/signup',
+    ]);
     expect(screen.getByText('These are examples')).toBeInTheDocument();
   });
 
@@ -282,18 +285,24 @@ describe('landing page', () => {
     expect(open()).toEqual([]);
   });
 
-  it('carries the email to sign-up', async () => {
-    const user = userEvent.setup();
-    const router = renderLanding();
-    const join = document.getElementById('join') as HTMLElement;
-    await user.click(within(join).getByRole('radio', { name: 'Founder' }));
-    expect(within(join).getByRole('radio', { name: 'Founder' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    await user.type(within(join).getByRole('textbox', { name: 'Your email address' }), 'a@b.edu');
-    await user.click(within(join).getByRole('button', { name: 'Join begin' }));
-    expect(await screen.findByText('Sign-up page ?email=a%40b.edu')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/signup');
+  it('ends with the closing line, the begin letters and the last links', () => {
+    renderLanding();
+    const end = screen.getByRole('contentinfo');
+    expect(
+      within(end).getByRole('heading', { name: 'Find your people. Build your thing.' }),
+    ).toBeInTheDocument();
+    const letters = [...end.querySelectorAll('[data-letter]')].map((el) => el.textContent);
+    expect(letters.join('')).toBe('begin');
+    expect(within(end).queryByText('Start with one person.')).toBeNull();
+    const links = within(screen.getByRole('navigation', { name: 'Footer' })).getAllByRole('link');
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['How it works', '#steps'],
+      ['Show your work', '/signup'],
+      ['Questions', '#questions'],
+      ['Log in', '/login'],
+    ]);
+    expect(
+      within(end).getByText('The people, startups and work on this page are examples.'),
+    ).toBeInTheDocument();
   });
 });
