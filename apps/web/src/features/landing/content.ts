@@ -2,76 +2,6 @@
  * Copy and example data for the landing page (DESIGN.md §5). Every person, place and venture here
  * is an example, and the page says so.
  */
-import type { Who } from './cast';
-
-// ---- Beat 7: ventures (all examples).
-
-export interface Venture {
-  name: string;
-  kind: string;
-  place: string;
-  pitch: string;
-  /** Index into STAGES of where the team is now. */
-  stage: 0 | 1 | 2;
-  team: Who[];
-  lookingFor: string;
-  hours: string;
-}
-
-export const STAGES = ['Idea', 'Building', 'Testing'] as const;
-
-export const VENTURES: Venture[] = [
-  {
-    name: 'Washr',
-    kind: 'App',
-    place: 'Hostel block C',
-    pitch: 'Book a washing machine slot from your room, and get a ping when it is free.',
-    stage: 1,
-    team: ['dev', 'sana'],
-    lookingFor: 'A designer',
-    hours: '3 hrs a week',
-  },
-  {
-    name: 'Tiffin Run',
-    kind: 'Service',
-    place: 'Canteen',
-    pitch: 'Order lunch before class ends and pick it up without the queue.',
-    stage: 2,
-    team: ['farhan', 'nisha', 'riya'],
-    lookingFor: 'A coder',
-    hours: '4 hrs a week',
-  },
-  {
-    name: 'Bench',
-    kind: 'Club',
-    place: 'Library',
-    pitch: 'Find a study partner for the same subject, at the same table, tonight.',
-    stage: 0,
-    team: ['isha'],
-    lookingFor: 'A researcher',
-    hours: '2 hrs a week',
-  },
-  {
-    name: 'Seniors Say',
-    kind: 'Media',
-    place: 'Hostel block A',
-    pitch: 'Short videos where seniors answer the questions first-years are shy to ask.',
-    stage: 1,
-    team: ['riya', 'ishaan'],
-    lookingFor: 'A writer',
-    hours: '3 hrs a week',
-  },
-  {
-    name: 'Fest Desk',
-    kind: 'Tool',
-    place: 'Lab',
-    pitch: 'One sheet for every fest volunteer: who is where, and what still needs doing.',
-    stage: 0,
-    team: ['kabir', 'meera'],
-    lookingFor: 'A growth person',
-    hours: '4 hrs a week',
-  },
-];
 
 // ---- FAQ.
 
@@ -135,7 +65,6 @@ export type Role = (typeof ROLES)[number];
 // ---- What the companion says when each section arrives (DESIGN.md §5.11).
 
 export const SAY = {
-  showcase: 'These all started with one ask.',
   faq: 'Ask away. Nothing is a silly question.',
   join: 'Saving you a seat, {skill} person.',
 } as const;

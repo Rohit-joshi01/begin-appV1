@@ -16,10 +16,6 @@ export type Who = keyof typeof CAST;
 
 export const EVERYONE = Object.keys(CAST) as Who[];
 
-export function nameOf(who: Who): string {
-  return CAST[who].name;
-}
-
 /** "Meera's seat", or "Your seat" before a character is picked. */
 export function seatLabel(who: Who): string {
   return who === 'you' ? 'Your seat' : `${CAST[who].name}'s seat`;

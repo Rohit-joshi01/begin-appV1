@@ -3,7 +3,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { cx } from '~/lib/cx';
 import { FAQ, FAQ_TABS, SAY } from './content';
 import { Folk } from './folk';
-import { RevealTitle } from './RevealTitle';
+import { RisingTitle } from './RisingTitle';
 import l from './Landing.module.css';
 import s from './faq.module.css';
 
@@ -32,7 +32,7 @@ export function Faq() {
     <section id="questions" className={s.section} data-say={SAY.faq} aria-labelledby="faq-title">
       <div className={cx(l.wrap, s.grid)}>
         <div className={s.intro}>
-          <RevealTitle id="faq-title" className={l.title} lines={['Questions people ask first.']} />
+          <RisingTitle id="faq-title" lines={['Questions people', 'ask first.']} />
           <p className={l.lede}>
             The short answers. If yours is not here, ask the first person who says hello. They asked
             it too.

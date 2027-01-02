@@ -30,9 +30,13 @@ export function reducedMotion(): boolean {
   );
 }
 
-/** The horizontal walk and the stacking showcase need at least 768 px (DESIGN.md §4.4). */
-export function isWide(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
+/**
+ * Whether the visitor has already been shown `el`: the page arrives drawn from the server, so after
+ * a reload further down a heading is on screen before its animation is ready. Hiding it then, only
+ * to bring it back, would look like a blink.
+ */
+export function alreadySeen(el: Element | null): boolean {
+  return el !== null && el.getBoundingClientRect().top < window.innerHeight;
 }
 
 // ---- Walking (DESIGN.md §3.3): legs follow distance travelled, never time.

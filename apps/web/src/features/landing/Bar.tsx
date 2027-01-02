@@ -6,8 +6,8 @@ import h from './home.module.css';
 import s from './bar.module.css';
 
 const LINKS = [
-  { href: '#how-it-works', label: 'How it works' },
-  { href: '#showcase', label: 'Ventures' },
+  { href: '#steps', label: 'How it works' },
+  { href: '#how-it-works', label: 'The app' },
   { href: '#questions', label: 'Questions' },
 ] as const;
 

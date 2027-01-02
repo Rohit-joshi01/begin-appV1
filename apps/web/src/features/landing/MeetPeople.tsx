@@ -6,7 +6,7 @@ import write from '@assets/art/write.svg?raw';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { cx } from '~/lib/cx';
 import { Handwriting } from './Handwriting';
-import { animate, motion } from './motion';
+import { alreadySeen, animate, motion } from './motion';
 import { RisingTitle } from './RisingTitle';
 import { Figure, inSky, type Member } from './team';
 import h from './home.module.css';
@@ -82,6 +82,7 @@ export function MeetPeople() {
   useLayoutEffect(
     () =>
       animate(fan.current, () => {
+        if (alreadySeen(fan.current)) return;
         motion().gsap.from('[data-deal]', {
           x: (i: number, card: HTMLElement) => (MIDDLE - i) * card.offsetWidth,
           y: 90,

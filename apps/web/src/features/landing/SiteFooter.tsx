@@ -5,6 +5,7 @@ import type { Who } from './cast';
 import { useCompanion } from './companion';
 import { Folk, rigFor } from './folk';
 import { EASE_POP, legPose, motion, reducedMotion, stride } from './motion';
+import { RisingTitle } from './RisingTitle';
 import l from './Landing.module.css';
 import s from './footer.module.css';
 
@@ -12,9 +13,9 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
   {
     title: 'Explore',
     links: [
-      ['How it works', '#how-it-works'],
+      ['How it works', '#steps'],
+      ['The app', '#how-it-works'],
       ['One place to ask', '#places'],
-      ['Ventures', '#showcase'],
       ['Questions', '#questions'],
     ],
   },
@@ -306,11 +307,11 @@ export function SiteFooter() {
     <footer className={s.footer}>
       <div className={cx(l.wrap, s.top)}>
         <div className={s.intro}>
-          <h2 className={s.closing}>
-            Your campus has the team.
-            <br />
-            Go say hello.
-          </h2>
+          <RisingTitle
+            size="own"
+            className={s.closing}
+            lines={['Your campus has the team.', 'Go say hello.']}
+          />
           <p>
             Begin helps students find teammates on their own campus first, then nearby campuses,
             then their city. Post what you need, say what you can give, and start.

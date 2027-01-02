@@ -1,5 +1,5 @@
 import '@fontsource-variable/caveat';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { cx } from '~/lib/cx';
 import { AppPreview } from './AppPreview';
 import { Asking } from './Asking';
@@ -8,14 +8,14 @@ import { CompanionProvider, useCompanion } from './companion';
 import { Curtain } from './Curtain';
 import { Faq } from './Faq';
 import { FolkFace } from './folk';
+import { FourSteps } from './FourSteps';
 import { glide } from './glide';
 import { Highlights } from './Highlights';
 import s from './Landing.module.css';
 import { MeetPeople } from './MeetPeople';
-import { animate, followEyes, motion, reducedMotion } from './motion';
+import { followEyes, motion, reducedMotion } from './motion';
 import { Opening } from './Opening';
 import { PullUpChair } from './PullUpChair';
-import { Showcase } from './Showcase';
 import { SiteFooter } from './SiteFooter';
 import { SixPlaces } from './SixPlaces';
 
@@ -29,30 +29,6 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
 }
 
 function Page({ signedIn }: { signedIn: boolean }) {
-  const page = useRef<HTMLDivElement>(null);
-
-  // Section titles fill from grey to ink, word by word, as they rise (§4.2 rule 5).
-  useEffect(
-    () =>
-      animate(page.current, () => {
-        const { gsap } = motion();
-        gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((title) => {
-          gsap.fromTo(
-            title.querySelectorAll('[data-word]'),
-            { color: '#d6d6d2', y: 10 },
-            {
-              color: '#141414',
-              y: 0,
-              ease: 'none',
-              stagger: 0.12,
-              scrollTrigger: { trigger: title, start: 'top 88%', end: 'top 52%', scrub: 0.5 },
-            },
-          );
-        });
-      }),
-    [],
-  );
-
   // Settled: the fonts are in and every scene has its final height.
   const [settled, setSettled] = useState(false);
   useEffect(() => {
@@ -84,7 +60,7 @@ function Page({ signedIn }: { signedIn: boolean }) {
   useEffect(() => followEyes(), []);
 
   return (
-    <div ref={page} className={s.page} id="top">
+    <div className={s.page} id="top">
       {/* The page does its own gliding (glide.ts), so here the browser's is off. */}
       <style>{'html { scroll-behavior: auto; }'}</style>
       <a className="skip-link" href="#main">
@@ -100,7 +76,7 @@ function Page({ signedIn }: { signedIn: boolean }) {
         <SixPlaces />
         <Highlights />
         <MeetPeople />
-        <Showcase />
+        <FourSteps />
         <Faq />
         <PullUpChair />
       </main>
@@ -122,7 +98,7 @@ function CompanionBadge() {
   const [line, setLine] = useState<string | null>(null);
 
   useEffect(() => {
-    const last = document.getElementById('people');
+    const last = document.getElementById('steps');
     if (!last) return;
     // The area reaches far below the screen, so the section leaves it only by going off the top,
     // even when a link glides past the whole section between two frames.

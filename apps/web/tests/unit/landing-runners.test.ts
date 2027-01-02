@@ -6,7 +6,6 @@ import {
   animate,
   BOB,
   followEyes,
-  isWide,
   LEG_DEG,
   legPose,
   motion,
@@ -82,7 +81,6 @@ describe('motion setup', () => {
     expect(first.ScrollTrigger).toBeDefined();
     expect(motion().gsap).toBe(first.gsap);
     expect(reducedMotion()).toBe(false);
-    expect(isWide()).toBe(false);
     setReducedMotion(true);
     expect(reducedMotion()).toBe(true);
   });

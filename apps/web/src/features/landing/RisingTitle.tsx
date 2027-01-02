@@ -1,9 +1,12 @@
 import { Fragment, useLayoutEffect, useRef } from 'react';
 import { cx } from '~/lib/cx';
-import { animate, motion } from './motion';
+import { alreadySeen, animate, motion } from './motion';
 import h from './home.module.css';
 
-/** A heading whose words rise out of their line, once, as it scrolls into view. */
+/**
+ * A heading whose words rise out of their line, once, as it scrolls into view. `size` is its type;
+ * with `own` that comes from `className`.
+ */
 export function RisingTitle({
   id,
   lines,
@@ -14,7 +17,7 @@ export function RisingTitle({
   id?: string;
   lines: readonly string[];
   as?: 'h2' | 'h3';
-  size?: 'title' | 'statement';
+  size?: 'title' | 'statement' | 'own';
   className?: string | undefined;
 }) {
   const root = useRef<HTMLHeadingElement>(null);
@@ -22,6 +25,7 @@ export function RisingTitle({
   useLayoutEffect(
     () =>
       animate(root.current, () => {
+        if (alreadySeen(root.current)) return;
         motion().gsap.from('[data-rise]', {
           yPercent: 115,
           duration: 1,
@@ -34,7 +38,12 @@ export function RisingTitle({
   );
 
   return (
-    <Tag ref={root} id={id} className={cx(h[size], className)} aria-label={lines.join(' ')}>
+    <Tag
+      ref={root}
+      id={id}
+      className={cx(size !== 'own' && h[size], className)}
+      aria-label={lines.join(' ')}
+    >
       {lines.map((line) => (
         <span key={line} className={h.line} aria-hidden="true">
           {line.split(' ').map((word, i) => (

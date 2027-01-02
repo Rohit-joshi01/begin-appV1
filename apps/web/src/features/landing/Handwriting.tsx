@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { animate, motion } from './motion';
+import { alreadySeen, animate, motion } from './motion';
 import h from './home.module.css';
 
 /** The handwritten label above a heading, written from left to right as it scrolls into view. */
@@ -9,6 +9,7 @@ export function Handwriting({ children }: { children: string }) {
   useLayoutEffect(
     () =>
       animate(root.current, () => {
+        if (alreadySeen(root.current)) return;
         motion().gsap.fromTo(
           root.current,
           { clipPath: 'inset(-20% 100% -20% 0%)' },

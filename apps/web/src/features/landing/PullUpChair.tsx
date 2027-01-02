@@ -9,6 +9,7 @@ import { ROLES, SAY, type Role } from './content';
 import { Folk, rigFor } from './folk';
 import { animate, EASE_POP, motion, SCRUB, stride } from './motion';
 import { boxOf, layerScene } from './rig';
+import { RisingTitle } from './RisingTitle';
 import l from './Landing.module.css';
 import s from './chair.module.css';
 
@@ -120,10 +121,12 @@ export function PullUpChair() {
     >
       <div className={cx(l.wrap, s.grid)}>
         <div className={s.copy}>
-          <h2 id="join-title" className={s.title}>
-            Pull up
-            <br />a chair.
-          </h2>
+          <RisingTitle
+            id="join-title"
+            size="own"
+            className={s.title}
+            lines={['Pull up', 'a chair.']}
+          />
           <p className={l.lede}>
             Find your people and build your thing, starting inside your own campus gate.
           </p>

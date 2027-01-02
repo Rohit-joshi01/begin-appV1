@@ -107,6 +107,52 @@ test.describe('landing page', () => {
     await expect.poll(matrix).toMatch(/^matrix3d\(-1, /);
   });
 
+  test('the character climbs the steps as you scroll', async ({ page }) => {
+    await page.goto('/#steps');
+    const steps = page.getByRole('region', { name: 'Four steps to a first day together.' });
+    const walker = steps.locator('svg[data-folk]');
+    const last = steps.getByRole('listitem').last();
+    const onLast = async () => {
+      const [a, b] = [await walker.boundingBox(), await last.boundingBox()];
+      return Boolean(a && b && a.x + a.width > b.x);
+    };
+    // Puts the top of the stairs this far down the screen.
+    const scrollTo = (share: number) =>
+      steps.locator('ol').evaluate((el, at) => {
+        window.scrollTo({
+          top: el.getBoundingClientRect().top + window.scrollY - at * window.innerHeight,
+          behavior: 'instant',
+        });
+      }, share);
+    await scrollTo(0.5);
+    await expect.poll(onLast).toBe(false);
+    await scrollTo(-0.15);
+    await expect.poll(onLast).toBe(true);
+  });
+
+  test('a heading already on screen after a reload does not vanish and come back', async ({
+    page,
+  }) => {
+    await page.goto('/#people');
+    await expect(page.getByRole('heading', { name: 'People you could meet.' })).toBeInViewport();
+    await page.addInitScript(() => {
+      const seen: number[] = [];
+      Object.assign(window, { seen });
+      const look = () => {
+        const word = document.querySelector('#people-title [data-rise]');
+        if (word) seen.push(new DOMMatrix(getComputedStyle(word).transform).f);
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'People you could meet.' })).toBeInViewport();
+    await page.waitForTimeout(1000);
+    const moved = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+    expect(moved.length).toBeGreaterThan(10);
+    expect(Math.max(...moved)).toBe(0);
+  });
+
   test('the wheel glides, and a link glides to its section', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('[data-curtain]')).toBeHidden();

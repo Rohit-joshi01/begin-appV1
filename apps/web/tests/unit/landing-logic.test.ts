@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { postAt } from '~/features/landing/AppPreview';
-import { CAST, EVERYONE, nameOf, SEATED, seatLabel } from '~/features/landing/cast';
+import { standAt } from '~/features/landing/FourSteps';
+import { CAST, EVERYONE, SEATED, seatLabel } from '~/features/landing/cast';
 import { BOB, gait, LEG_DEG, PUPIL_REACH, pupilToward, STRIDE_PX } from '~/features/landing/motion';
 import { tableMarkup } from '~/features/landing/PullUpChair';
 import {
@@ -168,8 +169,7 @@ describe('scene boxes', () => {
 });
 
 describe('cast', () => {
-  it('names people and seats', () => {
-    expect(nameOf('meera')).toBe('Meera');
+  it('names seats', () => {
     expect(seatLabel('you')).toBe('Your seat');
     expect(seatLabel('dev')).toBe("Dev's seat");
   });
@@ -202,6 +202,16 @@ describe('walking and eyes', () => {
 });
 
 describe('layout helpers', () => {
+  it('stands the character on each step, and lifts it on the way to the next', () => {
+    expect([0, 1, 2, 3].map(standAt)).toEqual([
+      { left: 12.5, bottom: 40 },
+      { left: 37.5, bottom: 52 },
+      { left: 62.5, bottom: 64 },
+      { left: 87.5, bottom: 76 },
+    ]);
+    expect(standAt(0.5)).toEqual({ left: 25, bottom: 53 });
+  });
+
   it('brings the same posts round again, before and after the first', () => {
     expect(postAt(4)).toBe(postAt(0));
     expect(postAt(-1)).toBe(postAt(3));

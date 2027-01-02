@@ -125,7 +125,7 @@ describe('SSR', () => {
       'places',
       'highlights',
       'people',
-      'showcase',
+      'steps',
       'questions',
       'join',
     ]) {
@@ -143,7 +143,7 @@ describe('SSR', () => {
       'If you can build, sell, draw or write, startups can find you too.',
       'People you could meet.',
       'I ran the opening weekend for a neighbourhood book shop.',
-      'Ventures taking shape on Begin.',
+      'Agree on a first task and begin together.',
       'I do not code. Will anyone want me?',
       'Your email address',
       'Your seat',

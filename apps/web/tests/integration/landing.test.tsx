@@ -46,7 +46,7 @@ function scrollTo(id: string) {
 
 beforeEach(() => {
   watchers.length = 0;
-  // jsdom has none of these; the page uses them for the badge, the showcase and font loading.
+  // jsdom has none of these; the page uses them for the badge, the panels and font loading.
   Object.defineProperty(document, 'fonts', {
     configurable: true,
     value: { ready: Promise.resolve() },
@@ -96,7 +96,7 @@ describe('landing page', () => {
       'places',
       'highlights',
       'people',
-      'showcase',
+      'steps',
       'questions',
       'join',
     ]) {
@@ -104,8 +104,8 @@ describe('landing page', () => {
     }
     const nav = screen.getByRole('navigation', { name: 'Main' });
     for (const [name, href] of [
-      ['How it works', '#how-it-works'],
-      ['Ventures', '#showcase'],
+      ['How it works', '#steps'],
+      ['The app', '#how-it-works'],
       ['Questions', '#questions'],
     ] as const) {
       expect(within(nav).getByRole('link', { name })).toHaveAttribute('href', href);
@@ -119,7 +119,7 @@ describe('landing page', () => {
     // The opening and the band after the six places both lead to sign-up.
     const ways = screen.getAllByRole('link', { name: 'Find your people' });
     expect(ways.map((link) => link.getAttribute('href'))).toEqual(['/signup', '/signup']);
-    expect(screen.getAllByText('Example').length).toBeGreaterThan(0);
+    expect(screen.getByText('These are examples')).toBeInTheDocument();
   });
 
   it('offers Open Begin to someone signed in', () => {
@@ -188,7 +188,8 @@ describe('landing page', () => {
     const places = screen.getByRole('region', {
       name: 'Finding one person should not take six places.',
     });
-    expect(within(places).getAllByRole('listitem')).toHaveLength(6);
+    // The cards stay hidden until you scroll to them.
+    expect(within(places).getAllByRole('listitem', { hidden: true })).toHaveLength(6);
     expect(
       within(places).getByRole('heading', { level: 3, name: 'Your whole search, in one place.' }),
     ).toBeInTheDocument();
