@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { dropPosition } from '~/features/landing/CampusBoard';
+import { postAt } from '~/features/landing/AppPreview';
 import { CAST, EVERYONE, nameOf, SEATED, seatLabel, teammatesFor } from '~/features/landing/cast';
 import { GIVE_ASKS, GIVE_HOURS, GIVE_SKILLS } from '~/features/landing/content';
 import { closestAsks, giveSentence, giveShort, skillFor } from '~/features/landing/match';
@@ -246,11 +246,10 @@ describe('walking and eyes', () => {
 });
 
 describe('layout helpers', () => {
-  it('keeps a dropped note inside the board', () => {
-    const board = { left: 100, top: 100, width: 500, height: 400 };
-    expect(dropPosition(350, 300, board)).toEqual({ x: 36, y: 37 });
-    expect(dropPosition(0, 0, board)).toEqual({ x: 2, y: 4 });
-    expect(dropPosition(10_000, 10_000, board)).toEqual({ x: 70, y: 60 });
+  it('brings the same posts round again, before and after the first', () => {
+    expect(postAt(4)).toBe(postAt(0));
+    expect(postAt(-1)).toBe(postAt(3));
+    expect(new Set([0, 1, 2, 3].map(postAt)).size).toBe(4);
   });
 
   it('finds the stop nearest the walker', () => {

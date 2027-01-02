@@ -4,123 +4,6 @@
  */
 import type { Who } from './cast';
 
-// ---- Beat 3: the campus board.
-
-export interface BoardAsk {
-  id: string;
-  who: Who;
-  text: string;
-  hours: string;
-  /** Two people who can help, with where they are and what they say. */
-  helpers: [Helper, Helper];
-}
-
-export interface Helper {
-  who: Who;
-  place: string;
-  away: string;
-  reply: string;
-}
-
-export const TRAY: BoardAsk[] = [
-  {
-    id: 'laundry',
-    who: 'you',
-    text: 'Need a designer for a hostel laundry app',
-    hours: '4 hrs a week',
-    helpers: [
-      {
-        who: 'meera',
-        place: 'Library',
-        away: '3 min away',
-        reply: 'I can sketch two layouts by Thursday.',
-      },
-      {
-        who: 'sana',
-        place: 'Hostel block C',
-        away: '1 min away',
-        reply: 'I can write the words on every screen.',
-      },
-    ],
-  },
-  {
-    id: 'canteen',
-    who: 'you',
-    text: 'Looking for someone to test a canteen pre-order bot',
-    hours: '2 hrs a week',
-    helpers: [
-      {
-        who: 'isha',
-        place: 'Canteen',
-        away: '2 min away',
-        reply: 'I eat there daily. I will test it at lunch.',
-      },
-      { who: 'dev', place: 'Lab', away: '5 min away', reply: 'Happy to look at the bot code too.' },
-    ],
-  },
-  {
-    id: 'notes',
-    who: 'you',
-    text: 'Want a partner for a notes-sharing club',
-    hours: '3 hrs a week',
-    helpers: [
-      {
-        who: 'nisha',
-        place: 'Library',
-        away: '4 min away',
-        reply: 'I can bring the first twenty members.',
-      },
-      {
-        who: 'kabir',
-        place: 'Lab',
-        away: '6 min away',
-        reply: 'I will make the sign-up board for the lab.',
-      },
-    ],
-  },
-];
-
-export interface PinnedNote {
-  id: string;
-  text: string;
-  meta: string;
-  /** Position on the board, as a percentage of its width and height. */
-  x: number;
-  y: number;
-  /** Position on a phone, where the notes take up more of the board. Defaults to x and y. */
-  phone?: { x: number; y: number };
-  tilt: number;
-  mine?: boolean;
-}
-
-export const BOARD_START: PinnedNote[] = [
-  {
-    id: 'start-1',
-    text: 'Looking for someone who knows Arduino',
-    meta: 'Lab · 2 hrs/week',
-    x: 8,
-    y: 15,
-    phone: { x: 4, y: 10 },
-    tilt: -3,
-  },
-  {
-    id: 'start-2',
-    text: 'Need a co-founder for a campus food app',
-    meta: 'Canteen · 3 hrs/week',
-    x: 38,
-    y: 23,
-    phone: { x: 52, y: 12 },
-    tilt: 4,
-  },
-];
-
-/** Free spots for the notes you pin, in the order they are offered. */
-export const BOARD_SLOTS: Pick<PinnedNote, 'x' | 'y' | 'phone' | 'tilt'>[] = [
-  { x: 69, y: 48, phone: { x: 51, y: 40 }, tilt: 3 },
-  { x: 7, y: 57, phone: { x: 4, y: 40 }, tilt: -3 },
-  { x: 69, y: 5, phone: { x: 27, y: 69 }, tilt: -2 },
-];
-
 // ---- Beat 4: walk the campus.
 
 export type Ring = 'campus' | 'nearby' | 'city';
@@ -375,7 +258,6 @@ export type Role = (typeof ROLES)[number];
 // ---- What the companion says when each section arrives (DESIGN.md §5.11).
 
 export const SAY = {
-  board: 'Pin it! People nearby will see it.',
   walk: 'Everyone here is asking for something.',
   give: 'What are you good at?',
   team: 'Look who showed up.',

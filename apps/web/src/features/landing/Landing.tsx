@@ -1,9 +1,9 @@
 import '@fontsource-variable/caveat';
 import { useEffect, useRef, useState } from 'react';
 import { cx } from '~/lib/cx';
+import { AppPreview } from './AppPreview';
 import { Asking } from './Asking';
 import { Bar } from './Bar';
-import { CampusBoard } from './CampusBoard';
 import { CompanionProvider, useCompanion } from './companion';
 import { Curtain } from './Curtain';
 import { Faq } from './Faq';
@@ -92,7 +92,7 @@ function Page({ signedIn }: { signedIn: boolean }) {
       <main id="main">
         <Opening />
         <Asking />
-        <CampusBoard />
+        <AppPreview />
         <WalkCampus />
         <Matchmaker />
         <TeamAssembles />
@@ -118,7 +118,7 @@ function CompanionBadge() {
   const [line, setLine] = useState<string | null>(null);
 
   useEffect(() => {
-    const last = document.getElementById('lost');
+    const last = document.getElementById('how-it-works');
     if (!last) return;
     const io = new IntersectionObserver(([entry]) => {
       setShown(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0));

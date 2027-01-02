@@ -15,7 +15,7 @@ import { Link } from 'react-router';
 import { cx } from '~/lib/cx';
 import { CAST } from './cast';
 import { animate, motion, reducedMotion, stride } from './motion';
-import { BODY, Figure, Head, MIDDLE, type Member } from './team';
+import { BODY, Figure, Head, inSky, MIDDLE, type Member } from './team';
 import h from './home.module.css';
 import s from './opening.module.css';
 
@@ -90,8 +90,7 @@ const WORK = [
   { art: design, at: 270 },
 ].map(({ art, at }) => ({
   at,
-  // An <img> cannot read the page's CSS, so its coral is swapped for Sky (--c1) here.
-  src: `data:image/svg+xml,${encodeURIComponent(art.replace(/#f25c3b/gi, '#9fd0f7'))}`,
+  src: inSky(art),
 }));
 
 const SENTENCE =

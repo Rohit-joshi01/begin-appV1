@@ -47,6 +47,17 @@ test.describe('landing page', () => {
     await expect(section.getByText('Anyone know a designer?')).toBeInViewport();
   });
 
+  test('the squares clear and the app picture stays busy', async ({ page }) => {
+    await page.goto('/#how-it-works');
+    const app = page.getByRole('img', { name: /^An example of the Today page/ });
+    await app.evaluate((el) => {
+      el.scrollIntoView({ behavior: 'instant', block: 'center' });
+    });
+    await expect(page.locator('[data-square]').first()).toBeHidden();
+    await expect(app).toContainText('I redrew a clinic’s booking screen this week.');
+    await expect(app).toContainText('Sent');
+  });
+
   test('the join form carries the email to sign up', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('textbox', { name: 'Your email address' }).fill('new@campus.test');

@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,7 +26,26 @@ function renderLanding(signedIn = false) {
   return router;
 }
 
+/** Every IntersectionObserver the page makes, with the elements it watches, so tests can scroll. */
+const watchers: { cb: IntersectionObserverCallback; els: Element[] }[] = [];
+
+/** Pretend the section with this id came into view. */
+function scrollTo(id: string) {
+  const target = document.getElementById(id);
+  if (!target) throw new Error(id);
+  act(() => {
+    for (const { cb, els } of watchers) {
+      if (!els.includes(target)) continue;
+      cb(
+        [{ target, isIntersecting: true, boundingClientRect: new DOMRect() }] as never,
+        {} as IntersectionObserver,
+      );
+    }
+  });
+}
+
 beforeEach(() => {
+  watchers.length = 0;
   // jsdom has none of these; the page uses them for the badge, the showcase and font loading.
   Object.defineProperty(document, 'fonts', {
     configurable: true,
@@ -35,11 +54,15 @@ beforeEach(() => {
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      observe() {
-        return undefined;
+      els: Element[] = [];
+      constructor(cb: IntersectionObserverCallback) {
+        watchers.push({ cb, els: this.els });
+      }
+      observe(el: Element) {
+        this.els.push(el);
       }
       disconnect() {
-        return undefined;
+        this.els.length = 0;
       }
     },
   );
@@ -101,17 +124,17 @@ describe('landing page', () => {
   it('hides the top bar while you read on, and brings it back when you scroll up', () => {
     renderLanding();
     const bar = screen.getByRole('navigation', { name: 'Main' }).parentElement as HTMLElement;
-    const scrollTo = (y: number) => {
+    const scrollY = (y: number) => {
       Object.defineProperty(window, 'scrollY', { configurable: true, value: y });
       fireEvent.scroll(window);
     };
     expect(bar.className).not.toMatch(/small|away/);
-    scrollTo(900);
+    scrollY(900);
     expect(bar.className).toMatch(/small/);
     expect(bar.className).toMatch(/away/);
-    scrollTo(700);
+    scrollY(700);
     expect(bar.className).not.toMatch(/away/);
-    scrollTo(0);
+    scrollY(0);
     expect(bar.className).not.toMatch(/small|away/);
   });
 
@@ -123,6 +146,33 @@ describe('landing page', () => {
     expect(within(asking).getByText(/Startups keep/)).toBeInTheDocument();
     expect(within(asking).getByText(/person nearby/)).toBeInTheDocument();
     expect(asking.querySelectorAll('li')).toHaveLength(11);
+  });
+
+  it('keeps the app picture busy while it is on screen', () => {
+    vi.useFakeTimers();
+    try {
+      renderLanding();
+      const app = screen.getByRole('img', { name: /^An example of the Today page/ });
+      const titles = () => [...app.querySelectorAll('p')].map((p) => p.textContent);
+      const before = titles();
+      expect(before).toHaveLength(3);
+      expect(app).not.toHaveTextContent('Sent');
+
+      // Off screen it rests.
+      act(() => void vi.advanceTimersByTime(6000));
+      expect(titles()).toEqual(before);
+
+      // On screen a new post comes in on top, and someone is said hello to.
+      scrollTo('how-it-works');
+      act(() => void vi.advanceTimersByTime(2800));
+      expect(titles()).toEqual([
+        'I redrew a clinic’s booking screen this week.',
+        ...before.slice(0, 2),
+      ]);
+      expect(app).toHaveTextContent('Sent');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('introduces one person after another for the empty place', async () => {
@@ -139,53 +189,6 @@ describe('landing page', () => {
     await user.click(screen.getByRole('button', { name: /^Sana, Writer\./ }));
     await user.click(screen.getByRole('button', { name: /^Ishaan, Planner\./ }));
     expect(screen.getByRole('button', { name: /^Nisha, Marketer\./ })).toBeInTheDocument();
-  });
-
-  it('lets go of a dragged note once it is dropped on the board', () => {
-    renderLanding();
-    const board = screen.getByRole('group', { name: 'Campus noticeboard' });
-    vi.spyOn(board, 'getBoundingClientRect').mockReturnValue(new DOMRect(400, 0, 600, 400));
-    const card = screen.getByRole('button', { name: /^Pin to the board: Need a designer/ });
-    card.setPointerCapture = () => undefined;
-    const dragged = () => document.querySelector('[data-drag-note]');
-
-    fireEvent.pointerDown(card, { clientX: 50, clientY: 50 });
-    fireEvent.pointerMove(card, { clientX: 600, clientY: 200 });
-    expect(dragged()).toBeInTheDocument();
-    // No click follows: the drop has disabled the card.
-    fireEvent.pointerUp(card, { clientX: 600, clientY: 200 });
-    expect(within(board).getByText(/hostel laundry app/)).toBeInTheDocument();
-    expect(card).toBeDisabled();
-
-    fireEvent.pointerMove(card, { clientX: 60, clientY: 60 });
-    expect(dragged()).not.toBeInTheDocument();
-  });
-
-  it('pins an ask to the board, says who can help, and clears', async () => {
-    const user = userEvent.setup();
-    renderLanding();
-    const board = screen.getByRole('group', { name: 'Campus noticeboard' });
-    const before = within(board).queryAllByText(/hostel laundry app/).length;
-
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Pin to the board: Need a designer for a hostel laundry app',
-      }),
-    );
-    expect(within(board).getAllByText(/hostel laundry app/)).toHaveLength(before + 1);
-    expect(
-      screen.getByRole('button', { name: 'Pinned: Need a designer for a hostel laundry app' }),
-    ).toBeDisabled();
-    expect(screen.getByText('Pinned. Meera and Sana can help.')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Clear the board' }));
-    expect(within(board).queryAllByText(/hostel laundry app/)).toHaveLength(before);
-    expect(
-      screen.getByRole('button', {
-        name: 'Pin to the board: Need a designer for a hostel laundry app',
-      }),
-    ).toBeEnabled();
-    expect(screen.getByText('Pin an ask and see who walks over.')).toBeInTheDocument();
   });
 
   it('matches what you can give to asks that need it', async () => {
