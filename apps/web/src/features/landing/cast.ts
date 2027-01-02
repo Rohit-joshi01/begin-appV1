@@ -25,12 +25,5 @@ export function seatLabel(who: Who): string {
   return who === 'you' ? 'Your seat' : `${CAST[who].name}'s seat`;
 }
 
-/** Three teammates for the team beat, never the visitor's own character, in a stable order. */
-export function teammatesFor(who: Who): [Who, Who, Who] {
-  const order: Who[] = ['meera', 'kabir', 'sana', 'dev', 'isha'];
-  const picked = order.filter((w) => w !== who);
-  return [picked[0] ?? 'meera', picked[1] ?? 'kabir', picked[2] ?? 'sana'];
-}
-
 /** People seated at the round table in places/round-table.svg. */
 export const SEATED: readonly Who[] = ['meera', 'dev', 'sana', 'kabir', 'nisha'];

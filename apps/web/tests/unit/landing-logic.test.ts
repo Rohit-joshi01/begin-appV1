@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { postAt } from '~/features/landing/AppPreview';
-import { CAST, EVERYONE, nameOf, SEATED, seatLabel, teammatesFor } from '~/features/landing/cast';
+import { CAST, EVERYONE, nameOf, SEATED, seatLabel } from '~/features/landing/cast';
 import { BOB, gait, LEG_DEG, PUPIL_REACH, pupilToward, STRIDE_PX } from '~/features/landing/motion';
 import { tableMarkup } from '~/features/landing/PullUpChair';
 import {
@@ -14,7 +14,6 @@ import {
   rigTeam,
   stripIds,
 } from '~/features/landing/rig';
-import { arcPath, arrowHead, lineup } from '~/features/landing/TeamAssembles';
 
 const assets = fileURLToPath(new URL('../../../../assest/', import.meta.url));
 const read = (path: string) => readFileSync(assets + path, 'utf8');
@@ -178,19 +177,6 @@ describe('cast', () => {
   it('seats only real cast members at the table', () => {
     for (const who of SEATED) expect(CAST[who]).toBeDefined();
   });
-
-  it.each(EVERYONE)('gives %s three distinct teammates who are never themselves', (who) => {
-    const mates = teammatesFor(who);
-    expect(new Set(mates).size).toBe(3);
-    expect(mates).not.toContain(who);
-  });
-
-  it('puts you second in the team lineup, teammates around you', () => {
-    const line = lineup('kabir');
-    expect(line.map((p) => p.who)).toEqual(['meera', 'kabir', 'sana', 'dev']);
-    expect(line[1]?.you).toBe(true);
-    expect(line.map((p) => p.spot)).toEqual([...line.map((p) => p.spot)].sort());
-  });
 });
 
 describe('walking and eyes', () => {
@@ -220,30 +206,5 @@ describe('layout helpers', () => {
     expect(postAt(4)).toBe(postAt(0));
     expect(postAt(-1)).toBe(postAt(3));
     expect(new Set([0, 1, 2, 3].map(postAt)).size).toBe(4);
-  });
-
-  it('draws arcs between heads with arrowheads that point along the arc', () => {
-    expect(arcPath(0.1, 0.3)).toBe('M 100 150 Q 200 60 300 150');
-    expect(arcPath(0.1, 0.9)).toBe('M 100 150 Q 500 30 900 150');
-
-    const barbs = (path: string) => {
-      const n = (path.match(/-?[\d.]+/g) ?? []).map(Number);
-      const at = (i: number) => n[i] ?? Number.NaN;
-      return {
-        a: [at(0), at(1)] as const,
-        tip: [at(2), at(3)] as const,
-        b: [at(4), at(5)] as const,
-      };
-    };
-    // Arriving from the left: both barbs trail back to the left of the tip, and above it.
-    const right = barbs(arrowHead(0.1, 0.3));
-    expect([...right.tip]).toEqual([300, 150]);
-    expect(right.a[0]).toBeLessThan(300);
-    expect(right.b[0]).toBeLessThan(300);
-    expect(Math.min(right.a[1], right.b[1])).toBeLessThan(150);
-    // Arriving from the right: mirrored.
-    const left = barbs(arrowHead(0.3, 0.1));
-    expect(left.a[0]).toBeGreaterThan(100);
-    expect(left.b[0]).toBeGreaterThan(100);
   });
 });

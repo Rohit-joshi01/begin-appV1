@@ -173,11 +173,7 @@ export function AppPreview() {
           <i key={i} data-square="" />
         ))}
       </div>
-      <RisingTitle
-        id="preview-title"
-        lines={['That is why', 'Begin exists.']}
-        className={s.title}
-      />
+      <RisingTitle id="preview-title" lines={['That is why', 'Begin exists.']} />
       <div className={s.room} data-app="">
         <div
           className={s.app}

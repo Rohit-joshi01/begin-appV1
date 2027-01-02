@@ -95,6 +95,18 @@ test.describe('landing page', () => {
     await expect(row.getByText('One plain sentence is enough to start.')).toBeHidden();
   });
 
+  test('pointing at a card turns it to show who made the work', async ({ page }) => {
+    await page.goto('/#people');
+    const card = page.getByRole('button', { name: /Made by Riya, video maker/ });
+    const matrix = () =>
+      card.evaluate((el) => getComputedStyle(el.firstElementChild as Element).transform);
+    await page.mouse.move(2, 2);
+    await expect.poll(matrix).toBe('none');
+    await card.hover();
+    // Half a turn: the card's width now runs the other way.
+    await expect.poll(matrix).toMatch(/^matrix3d\(-1, /);
+  });
+
   test('the wheel glides, and a link glides to its section', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('[data-curtain]')).toBeHidden();

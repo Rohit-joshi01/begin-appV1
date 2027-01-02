@@ -135,7 +135,6 @@ export type Role = (typeof ROLES)[number];
 // ---- What the companion says when each section arrives (DESIGN.md §5.11).
 
 export const SAY = {
-  team: 'Look who showed up.',
   showcase: 'These all started with one ask.',
   faq: 'Ask away. Nothing is a silly question.',
   join: 'Saving you a seat, {skill} person.',

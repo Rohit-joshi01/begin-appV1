@@ -11,13 +11,13 @@ import { FolkFace } from './folk';
 import { glide } from './glide';
 import { Highlights } from './Highlights';
 import s from './Landing.module.css';
+import { MeetPeople } from './MeetPeople';
 import { animate, followEyes, motion, reducedMotion } from './motion';
 import { Opening } from './Opening';
 import { PullUpChair } from './PullUpChair';
 import { Showcase } from './Showcase';
 import { SiteFooter } from './SiteFooter';
 import { SixPlaces } from './SixPlaces';
-import { TeamAssembles } from './TeamAssembles';
 
 /** The public landing page: a scroll story in beats (DESIGN.md §5). */
 export function Landing({ signedIn }: { signedIn: boolean }) {
@@ -99,7 +99,7 @@ function Page({ signedIn }: { signedIn: boolean }) {
         <AppPreview />
         <SixPlaces />
         <Highlights />
-        <TeamAssembles />
+        <MeetPeople />
         <Showcase />
         <Faq />
         <PullUpChair />
@@ -122,7 +122,7 @@ function CompanionBadge() {
   const [line, setLine] = useState<string | null>(null);
 
   useEffect(() => {
-    const last = document.getElementById('highlights');
+    const last = document.getElementById('people');
     if (!last) return;
     // The area reaches far below the screen, so the section leaves it only by going off the top,
     // even when a link glides past the whole section between two frames.

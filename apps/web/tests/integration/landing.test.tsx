@@ -95,6 +95,7 @@ describe('landing page', () => {
       'how-it-works',
       'places',
       'highlights',
+      'people',
       'showcase',
       'questions',
       'join',
@@ -240,6 +241,24 @@ describe('landing page', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('turns one card at a time to show who made the work', async () => {
+    const user = userEvent.setup();
+    renderLanding();
+    const people = screen.getByRole('region', { name: 'People you could meet.' });
+    expect(within(people).getAllByRole('button')).toHaveLength(5);
+    const dev = within(people).getByRole('button', {
+      name: /water tank.* Made by Dev, developer, 10 hours a week, about 4 km away\.$/,
+    });
+    const riya = within(people).getByRole('button', { name: /Made by Riya, video maker/ });
+    await user.click(dev);
+    expect(dev).toHaveAttribute('aria-pressed', 'true');
+    await user.click(riya);
+    expect(dev).toHaveAttribute('aria-pressed', 'false');
+    expect(riya).toHaveAttribute('aria-pressed', 'true');
+    await user.click(riya);
+    expect(riya).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('filters questions by topic and keeps one answer open', async () => {
