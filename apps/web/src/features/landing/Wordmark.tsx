@@ -136,7 +136,7 @@ function Climber() {
 
 /**
  * The big "begin": the character runs behind it, peeks out of the letter you point at (or tap) and
- * climbs onto the n. All sizes are in em, so it only needs a font size from its parent.
+ * climbs onto the n.
  */
 export function Wordmark() {
   const mark = useRef<HTMLDivElement>(null);

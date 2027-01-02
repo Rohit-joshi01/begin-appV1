@@ -3,9 +3,9 @@
   display: flex;
   justify-content: center;
   padding-top: 0.26em; /* headroom for peeking over the i and sitting on the n */
-  padding-bottom: 0.15em; /* the tail of the g */
   overflow: hidden;
   font-family: var(--font-display);
+  font-size: clamp(120px, 26vw, 400px);
   font-weight: 700;
   line-height: 0.78;
   letter-spacing: -0.05em;
@@ -50,7 +50,7 @@
 }
 
 .wordmark[data-ready] .behind {
-  visibility: inherit;
+  visibility: visible;
 }
 
 .peek {
