@@ -14,6 +14,7 @@
   --paper: #f7f7f5;
   --rule: rgb(20 20 20 / 0.14);
   --side: clamp(20px, 2.1vw, 40px);
+  --gap: clamp(8px, 0.8vw, 15px);
   --round: 12px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -135,7 +136,7 @@
   height: 100%;
 }
 
-/* A character looking out of a round or square box. */
+/* A character looking out of a round or square box. `--zoom` makes it larger or smaller in there. */
 .peek {
   position: relative;
   overflow: hidden;
@@ -143,7 +144,7 @@
 }
 
 .head {
-  --hh: 148cqh;
+  --hh: calc(148cqh * var(--zoom, 1));
   position: absolute;
   top: 11cqh;
   left: 50%;

@@ -4,65 +4,6 @@
  */
 import type { Who } from './cast';
 
-// ---- Beat 5: what can you give?
-
-export const GIVE_SKILLS = ['Design', 'Code', 'Write', 'Film', 'Hardware', 'Research'] as const;
-export type GiveSkill = (typeof GIVE_SKILLS)[number];
-export const GIVE_HOURS = [2, 4, 8] as const;
-export type GiveHours = (typeof GIVE_HOURS)[number];
-
-/** How the skill reads inside a sentence: "I can design for 4 hours a week." */
-export const SKILL_VERB: Record<GiveSkill, string> = {
-  Design: 'design',
-  Code: 'code',
-  Write: 'write',
-  Film: 'film',
-  Hardware: 'build hardware',
-  Research: 'research',
-};
-
-export interface GiveAsk {
-  who: Who;
-  place: string;
-  ask: string;
-  hours: number;
-}
-
-export const GIVE_ASKS: Record<GiveSkill, GiveAsk[]> = {
-  Design: [
-    { who: 'dev', place: 'Hostel block C', ask: 'Screens for a laundry slot app', hours: 4 },
-    { who: 'ishaan', place: 'Library', ask: 'A logo and poster for a quiz club', hours: 2 },
-    { who: 'kabir', place: 'Lab', ask: 'The look of a soil sensor dashboard', hours: 6 },
-    { who: 'nisha', place: 'Canteen', ask: 'Stickers for the fest launch', hours: 3 },
-  ],
-  Code: [
-    { who: 'meera', place: 'Library', ask: 'Build the sign-up page for a notes club', hours: 4 },
-    { who: 'farhan', place: 'Hostel block A', ask: 'A split-the-bill bot for the mess', hours: 3 },
-    { who: 'isha', place: 'Library', ask: 'A form that books interview slots', hours: 2 },
-    { who: 'riya', place: 'Canteen', ask: 'Upload page for the film society', hours: 8 },
-  ],
-  Write: [
-    { who: 'dev', place: 'Lab', ask: 'Words for a hackathon landing page', hours: 2 },
-    { who: 'nisha', place: 'Canteen', ask: 'Posts for the first two weeks of a club', hours: 4 },
-    { who: 'kabir', place: 'Lab', ask: 'A clear guide for a soldering workshop', hours: 3 },
-  ],
-  Film: [
-    { who: 'ishaan', place: 'Library', ask: 'A 60-second demo for a study app', hours: 4 },
-    { who: 'sana', place: 'Hostel block C', ask: 'Short interviews with first-years', hours: 6 },
-    { who: 'meera', place: 'Canteen', ask: 'A teaser for the design club show', hours: 2 },
-  ],
-  Hardware: [
-    { who: 'dev', place: 'Lab', ask: 'Wire a door sensor for the laundry room', hours: 4 },
-    { who: 'farhan', place: 'Hostel block A', ask: 'A coin counter for the canteen box', hours: 8 },
-    { who: 'isha', place: 'Library', ask: 'A noise meter for the reading room', hours: 3 },
-  ],
-  Research: [
-    { who: 'meera', place: 'Library', ask: 'Talk to ten students about laundry slots', hours: 4 },
-    { who: 'riya', place: 'Canteen', ask: 'Find out what first-years want from clubs', hours: 2 },
-    { who: 'ishaan', place: 'Lab', ask: 'Compare three campus marketplace apps', hours: 6 },
-  ],
-};
-
 // ---- Beat 7: ventures (all examples).
 
 export interface Venture {
@@ -194,7 +135,6 @@ export type Role = (typeof ROLES)[number];
 // ---- What the companion says when each section arrives (DESIGN.md §5.11).
 
 export const SAY = {
-  give: 'What are you good at?',
   team: 'Look who showed up.',
   showcase: 'These all started with one ask.',
   faq: 'Ask away. Nothing is a silly question.',

@@ -3,8 +3,6 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { postAt } from '~/features/landing/AppPreview';
 import { CAST, EVERYONE, nameOf, SEATED, seatLabel, teammatesFor } from '~/features/landing/cast';
-import { GIVE_ASKS, GIVE_HOURS, GIVE_SKILLS } from '~/features/landing/content';
-import { closestAsks, giveSentence, giveShort, skillFor } from '~/features/landing/match';
 import { BOB, gait, LEG_DEG, PUPIL_REACH, pupilToward, STRIDE_PX } from '~/features/landing/motion';
 import { tableMarkup } from '~/features/landing/PullUpChair';
 import {
@@ -192,33 +190,6 @@ describe('cast', () => {
     expect(line.map((p) => p.who)).toEqual(['meera', 'kabir', 'sana', 'dev']);
     expect(line[1]?.you).toBe(true);
     expect(line.map((p) => p.spot)).toEqual([...line.map((p) => p.spot)].sort());
-  });
-});
-
-describe('matchmaker', () => {
-  it.each(GIVE_SKILLS)('returns up to three %s asks, closest hours first', (skill) => {
-    for (const hours of GIVE_HOURS) {
-      const asks = closestAsks(skill, hours);
-      expect(asks.length).toBeGreaterThan(0);
-      expect(asks.length).toBeLessThanOrEqual(3);
-      const gaps = asks.map((a) => Math.abs(a.hours - hours));
-      expect(gaps).toEqual([...gaps].sort((a, b) => a - b));
-      for (const ask of asks) expect(GIVE_ASKS[skill]).toContain(ask);
-    }
-  });
-
-  it('keeps the original order between asks the same distance away', () => {
-    const all = closestAsks('Code', 4, 99);
-    const ties = all.filter((a) => Math.abs(a.hours - 4) === Math.abs((all[0]?.hours ?? 0) - 4));
-    const original = GIVE_ASKS.Code.filter((a) => ties.includes(a));
-    expect(ties).toEqual(original);
-  });
-
-  it('writes the sentence and the short form', () => {
-    expect(giveSentence('Design', 4)).toBe('I can design for 4 hours a week.');
-    expect(giveShort('Film', 8)).toBe('Film, 8 hrs');
-    expect(skillFor('meera', null)).toBe('Design');
-    expect(skillFor('meera', 'Code')).toBe('Code');
   });
 });
 

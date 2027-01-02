@@ -7,13 +7,14 @@ import kabir from '@assets/team/kabir.svg?raw';
 import meera from '@assets/team/meera.svg?raw';
 import nisha from '@assets/team/nisha.svg?raw';
 import sana from '@assets/team/sana.svg?raw';
+import riya from '@assets/team/riya.svg?raw';
 import you from '@assets/team/you.svg?raw';
 import { rigTeam, type TeamDrawing } from './rig';
 import h from './home.module.css';
 
 /** The characters of the new landing page, redrawn with named layers (assest/team). */
 export type Member =
-  'you' | 'meera' | 'dev' | 'sana' | 'kabir' | 'isha' | 'nisha' | 'farhan' | 'ishaan';
+  'you' | 'meera' | 'dev' | 'sana' | 'kabir' | 'isha' | 'nisha' | 'farhan' | 'ishaan' | 'riya';
 
 const DRAWINGS: Record<Member, TeamDrawing> = {
   you: rigTeam(you),
@@ -25,6 +26,7 @@ const DRAWINGS: Record<Member, TeamDrawing> = {
   nisha: rigTeam(nisha),
   farhan: rigTeam(farhan),
   ishaan: rigTeam(ishaan),
+  riya: rigTeam(riya),
 };
 
 /**
@@ -41,6 +43,7 @@ export const BODY: Record<Member, number> = {
   nisha: 0.584,
   farhan: 0.597,
   ishaan: 0.674,
+  riya: 0.658,
 };
 
 /** The middle of each whole drawing, prop included, as a share of its height. */
@@ -54,6 +57,7 @@ export const MIDDLE: Record<Member, number> = {
   nisha: 0.421,
   farhan: 0.421,
   ishaan: 0.458,
+  riya: 0.458,
 };
 
 /** Where each face is in its drawing: the middle of the face across, and the eyes down. */
@@ -67,6 +71,7 @@ const FACE: Record<Member, readonly [x: number, y: number]> = {
   nisha: [111, 75],
   farhan: [115, 74],
   ishaan: [128, 83],
+  riya: [125, 77],
 };
 
 /**

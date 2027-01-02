@@ -90,7 +90,15 @@ describe('landing page', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Your startup is one person short.' }),
     ).toBeInTheDocument();
-    for (const id of ['lost', 'how-it-works', 'places', 'give', 'showcase', 'questions', 'join']) {
+    for (const id of [
+      'lost',
+      'how-it-works',
+      'places',
+      'highlights',
+      'showcase',
+      'questions',
+      'join',
+    ]) {
       expect(document.getElementById(id), id).not.toBeNull();
     }
     const nav = screen.getByRole('navigation', { name: 'Main' });
@@ -204,33 +212,34 @@ describe('landing page', () => {
     expect(screen.getByRole('button', { name: /^Nisha, Marketer\./ })).toBeInTheDocument();
   });
 
-  it('matches what you can give to asks that need it', async () => {
-    const user = userEvent.setup();
-    renderLanding();
-    expect(screen.getByText('Pick a skill to see who needs it')).toBeInTheDocument();
+  it('opens one panel after another until you pick one', () => {
+    vi.useFakeTimers();
+    try {
+      renderLanding();
+      const row = screen.getByRole('region', { name: 'Everything around the first hello.' });
+      const panels = within(row).getAllByRole('button');
+      const open = () =>
+        panels.filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => b.textContent);
+      const wait = (ms: number) => {
+        act(() => void vi.advanceTimersByTime(ms));
+      };
+      expect(panels).toHaveLength(6);
 
-    const skills = screen.getByRole('radiogroup', { name: 'What I can do' });
-    const hours = screen.getByRole('radiogroup', { name: 'Hours a week' });
-    await user.click(within(skills).getByRole('radio', { name: 'Code' }));
-    await user.click(within(hours).getByRole('radio', { name: '8 hours' }));
+      // It waits until the section is on screen.
+      wait(20_000);
+      expect(open()).toEqual(['Say who you need']);
+      scrollTo('highlights');
+      wait(6500);
+      expect(open()).toEqual(['See what they have made']);
 
-    expect(screen.getByText('I can code for 8 hours a week.')).toBeInTheDocument();
-    expect(
-      screen.getByText('Example asks that need code for about 8 hours a week'),
-    ).toBeInTheDocument();
-    const rows = within(
-      screen.getByText(/Example asks that need code/).parentElement as HTMLElement,
-    ).getAllByRole('listitem');
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.length).toBeLessThanOrEqual(3);
-    for (const row of rows) {
-      expect(within(row).getByRole('link', { name: 'Say hello' })).toHaveAttribute(
-        'href',
-        '/signup',
-      );
+      // Once you pick a panel it stays open.
+      fireEvent.click(within(row).getByRole('button', { name: 'Start with a hello' }));
+      expect(open()).toEqual(['Start with a hello']);
+      wait(20_000);
+      expect(open()).toEqual(['Start with a hello']);
+    } finally {
+      vi.useRealTimers();
     }
-    // Your team tag picks up the skill you gave.
-    expect(screen.getByText('You · Code')).toBeInTheDocument();
   });
 
   it('filters questions by topic and keeps one answer open', async () => {

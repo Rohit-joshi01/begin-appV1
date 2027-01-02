@@ -8,8 +8,9 @@ import { CompanionProvider, useCompanion } from './companion';
 import { Curtain } from './Curtain';
 import { Faq } from './Faq';
 import { FolkFace } from './folk';
+import { glide } from './glide';
+import { Highlights } from './Highlights';
 import s from './Landing.module.css';
-import { Matchmaker } from './Matchmaker';
 import { animate, followEyes, motion, reducedMotion } from './motion';
 import { Opening } from './Opening';
 import { PullUpChair } from './PullUpChair';
@@ -76,13 +77,16 @@ function Page({ signedIn }: { signedIn: boolean }) {
       ?.scrollIntoView({ behavior: 'instant', block: 'start' });
   }, [settled]);
 
+  // The wheel and the links to a section glide.
+  useEffect(() => glide(), []);
+
   // Every walking character's eyes follow the cursor.
   useEffect(() => followEyes(), []);
 
   return (
     <div ref={page} className={s.page} id="top">
-      {/* Until then the browser jumps instead of gliding: measuring would stop a glide halfway. */}
-      {!settled && <style>{'html { scroll-behavior: auto; }'}</style>}
+      {/* The page does its own gliding (glide.ts), so here the browser's is off. */}
+      <style>{'html { scroll-behavior: auto; }'}</style>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -94,7 +98,7 @@ function Page({ signedIn }: { signedIn: boolean }) {
         <Asking />
         <AppPreview />
         <SixPlaces />
-        <Matchmaker />
+        <Highlights />
         <TeamAssembles />
         <Showcase />
         <Faq />
@@ -118,11 +122,16 @@ function CompanionBadge() {
   const [line, setLine] = useState<string | null>(null);
 
   useEffect(() => {
-    const last = document.getElementById('places');
+    const last = document.getElementById('highlights');
     if (!last) return;
-    const io = new IntersectionObserver(([entry]) => {
-      setShown(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0));
-    });
+    // The area reaches far below the screen, so the section leaves it only by going off the top,
+    // even when a link glides past the whole section between two frames.
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        setShown(Boolean(entry && !entry.isIntersecting));
+      },
+      { rootMargin: '0px 0px 1000000px 0px' },
+    );
     io.observe(last);
     return () => {
       io.disconnect();

@@ -84,6 +84,36 @@ test.describe('landing page', () => {
     await expect(sheet).toBeInViewport({ ratio: 1 });
   });
 
+  test('resting the mouse on a closed panel opens it', async ({ page }) => {
+    await page.goto('/#highlights');
+    const row = page.getByRole('region', { name: 'Everything around the first hello.' });
+    const panel = row.getByRole('button', { name: 'Keep the people you like' });
+    await expect(panel).toHaveAttribute('aria-expanded', 'false');
+    await panel.hover();
+    await expect(panel).toHaveAttribute('aria-expanded', 'true');
+    await expect(row.getByText('Save someone now and decide later.')).toBeVisible();
+    await expect(row.getByText('One plain sentence is enough to start.')).toBeHidden();
+  });
+
+  test('the wheel glides, and a link glides to its section', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('[data-curtain]')).toBeHidden();
+    const y = () => page.evaluate(() => window.scrollY);
+    await page.mouse.move(5, 400);
+    await page.mouse.wheel(0, 600);
+    // Partway first, then all of it.
+    await expect.poll(y, { intervals: [20] }).toBeGreaterThan(0);
+    expect(await y()).toBeLessThan(600);
+    await expect.poll(y).toBe(600);
+
+    await page.mouse.wheel(0, -100);
+    await page.getByRole('navigation', { name: 'Main' }).getByText('Questions').click();
+    await expect(page).toHaveURL(/#questions$/);
+    await expect
+      .poll(() => page.locator('#questions').evaluate((el) => el.getBoundingClientRect().top))
+      .toBeCloseTo(72, -1);
+  });
+
   test('the join form carries the email to sign up', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('textbox', { name: 'Your email address' }).fill('new@campus.test');

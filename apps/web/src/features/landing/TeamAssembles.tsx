@@ -5,7 +5,6 @@ import { CAST, teammatesFor, type Who } from './cast';
 import { useCompanion } from './companion';
 import { SAY } from './content';
 import { Folk } from './folk';
-import { skillFor } from './match';
 import { animate, EASE_POP, motion, SCRUB, stride } from './motion';
 import l from './Landing.module.css';
 import s from './team.module.css';
@@ -57,7 +56,7 @@ export function arrowHead(from: number, to: number): string {
 
 /** Beat 6: one person is a plan; four people are a team (DESIGN.md §5.6). */
 export function TeamAssembles() {
-  const { who, give } = useCompanion();
+  const { who } = useCompanion();
   const root = useRef<HTMLElement>(null);
   const scene = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState(false);
@@ -69,7 +68,6 @@ export function TeamAssembles() {
     [SPOTS[1], SPOTS[2]],
     [SPOTS[2], SPOTS[3]],
   ] as const;
-  const yourSkill = skillFor(who, give?.skill ?? null);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: no-preference)');
@@ -208,7 +206,7 @@ export function TeamAssembles() {
                 style={{ '--x': `${String(p.spot * 100)}%` } as CSSProperties}
               >
                 <span data-tag={i} className={cx(s.tag, p.you && s.tagYou)}>
-                  {p.you ? `You · ${yourSkill}` : `${CAST[p.who].name} · ${CAST[p.who].role}`}
+                  {p.you ? `You · ${CAST[who].role}` : `${CAST[p.who].name} · ${CAST[p.who].role}`}
                 </span>
                 <div data-person={i}>
                   <Folk who={p.who} className={s.folk} />

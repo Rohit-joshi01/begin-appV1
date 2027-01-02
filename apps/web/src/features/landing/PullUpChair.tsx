@@ -43,7 +43,7 @@ export function tableMarkup(who: Who): { back: string; chair: string } {
 
 /** Beat 9: pull up a chair, and the join form (DESIGN.md §5.9). */
 export function PullUpChair() {
-  const { who, give } = useCompanion();
+  const { who } = useCompanion();
   const [role, setRole] = useState<Role>('Builder');
   const scene = useRef<HTMLDivElement>(null);
   const walker = useRef<HTMLDivElement>(null);
@@ -109,7 +109,7 @@ export function PullUpChair() {
     radios.current[next]?.focus();
   };
 
-  const skill = (give?.skill ?? CAST[who].role).toLowerCase();
+  const skill = CAST[who].role.toLowerCase();
 
   return (
     <section
