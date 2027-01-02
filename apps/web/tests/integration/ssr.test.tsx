@@ -124,6 +124,8 @@ describe('SSR', () => {
     }
     for (const text of [
       'Your startup is one person short.',
+      'Startups keep',
+      'Anyone know a designer?',
       'Need a designer for a hostel laundry app',
       'Pin your ask on the campus board.',
       'Walk your campus.',

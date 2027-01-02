@@ -26,6 +26,27 @@ test.describe('landing page', () => {
     await expect(curtain).toBeHidden();
   });
 
+  test('a link to a section opens at that section', async ({ page }) => {
+    await page.goto('/#questions');
+    await expect(page.locator('#questions')).toBeInViewport();
+  });
+
+  test('asking around: the messages fill the gap while the screen holds still', async ({
+    page,
+  }) => {
+    await page.goto('/#lost');
+    const section = page.getByRole('region', { name: /^Startups ask everywhere/ });
+    const ask = section.getByText('Let me ask around');
+    await expect(section).toBeInViewport();
+    await expect(ask).toBeHidden();
+    await section.evaluate((el) => {
+      const end = el.getBoundingClientRect().bottom + window.scrollY - window.innerHeight;
+      window.scrollTo({ top: end, behavior: 'instant' });
+    });
+    await expect(ask).toBeInViewport();
+    await expect(section.getByText('Anyone know a designer?')).toBeInViewport();
+  });
+
   test('the join form carries the email to sign up', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('textbox', { name: 'Your email address' }).fill('new@campus.test');

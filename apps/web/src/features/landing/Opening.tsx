@@ -213,7 +213,7 @@ export function Opening() {
   );
 
   return (
-    <div ref={root} className={cx(h.home, s.opening)} data-opening="">
+    <div ref={root} className={cx(h.home, s.opening)}>
       <div className={s.pin} data-pin="">
         <section className={s.hero} aria-labelledby="hero-title">
           <div className={s.copy} data-copy="">

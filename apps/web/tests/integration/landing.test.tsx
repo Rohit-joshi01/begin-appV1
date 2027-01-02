@@ -27,7 +27,11 @@ function renderLanding(signedIn = false) {
 }
 
 beforeEach(() => {
-  // jsdom has neither; the page uses them for the badge and the showcase.
+  // jsdom has none of these; the page uses them for the badge, the showcase and font loading.
+  Object.defineProperty(document, 'fonts', {
+    configurable: true,
+    value: { ready: Promise.resolve() },
+  });
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -109,6 +113,16 @@ describe('landing page', () => {
     expect(bar.className).not.toMatch(/away/);
     scrollTo(0);
     expect(bar.className).not.toMatch(/small|away/);
+  });
+
+  it('shows what founders hear when they ask around', () => {
+    renderLanding();
+    const asking = screen.getByRole('region', {
+      name: 'Startups ask everywhere for one good person nearby',
+    });
+    expect(within(asking).getByText(/Startups keep/)).toBeInTheDocument();
+    expect(within(asking).getByText(/person nearby/)).toBeInTheDocument();
+    expect(asking.querySelectorAll('li')).toHaveLength(11);
   });
 
   it('introduces one person after another for the empty place', async () => {

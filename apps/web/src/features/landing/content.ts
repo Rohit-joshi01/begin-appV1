@@ -4,48 +4,6 @@
  */
 import type { Who } from './cast';
 
-// ---- Beat 2: the class group chat (drawn as a WhatsApp group, DESIGN.md §2.1.2).
-
-export interface ChatMessage {
-  from: string;
-  /** Sender name colour, as WhatsApp colours each member. */
-  tone: 'pink' | 'blue' | 'green' | 'violet' | 'orange';
-  text: string;
-  time: string;
-  kind?: 'text' | 'pdf' | 'voice' | 'deleted';
-  reaction?: string;
-}
-
-export const ASK_TEXT = 'Need a designer for a hostel laundry app. 4 hours a week. Anyone?';
-
-export const BEFORE_ASK: ChatMessage[] = [
-  { from: 'Rohit', tone: 'blue', text: 'Lab record due Friday, not Thursday', time: '9:02' },
-  { from: 'Ananya', tone: 'pink', text: 'DBMS notes unit 3', time: '9:10', kind: 'pdf' },
-];
-
-/** The messages that arrive after your ask and bury it. */
-export const AFTER_ASK: ChatMessage[] = [
-  { from: 'Kiran', tone: 'green', text: 'anyone has the lab manual pdf?', time: '9:42' },
-  {
-    from: 'Priya',
-    tone: 'violet',
-    text: 'Canteen has paneer rolls today',
-    time: '9:43',
-    reaction: '🔥',
-  },
-  { from: 'Sam', tone: 'orange', text: '0:14', time: '9:43', kind: 'voice' },
-  { from: 'Rohit', tone: 'blue', text: 'who took my umbrella from block C', time: '9:44' },
-  { from: 'Ananya', tone: 'pink', text: '', time: '9:44', kind: 'deleted' },
-  { from: 'Kiran', tone: 'green', text: 'is the 2pm class on??', time: '9:45' },
-  { from: 'Priya', tone: 'violet', text: 'yes. room 204', time: '9:45', reaction: '👍' },
-  { from: 'Sam', tone: 'orange', text: 'fest volunteers meet at 5', time: '9:46' },
-  { from: 'Rohit', tone: 'blue', text: 'Previous year papers', time: '9:47', kind: 'pdf' },
-  { from: 'Kiran', tone: 'green', text: 'thank youuu', time: '9:47', reaction: '❤️' },
-  { from: 'Ananya', tone: 'pink', text: 'lost a blue bottle near the library', time: '9:48' },
-  { from: 'Priya', tone: 'violet', text: 'cricket at 6, need two more', time: '9:49' },
-  { from: 'Sam', tone: 'orange', text: 'ok who is ordering', time: '9:50', reaction: '😂' },
-];
-
 // ---- Beat 3: the campus board.
 
 export interface BoardAsk {
@@ -417,7 +375,6 @@ export type Role = (typeof ROLES)[number];
 // ---- What the companion says when each section arrives (DESIGN.md §5.11).
 
 export const SAY = {
-  lost: 'Oh no. Your ask is getting buried.',
   board: 'Pin it! People nearby will see it.',
   walk: 'Everyone here is asking for something.',
   give: 'What are you good at?',

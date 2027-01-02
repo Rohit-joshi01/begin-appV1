@@ -47,8 +47,11 @@ export const MIDDLE: Record<Member, number> = {
   ishaan: 0.458,
 };
 
-/** A character drawn inline, so its legs can walk and its eyes can follow the cursor. */
-export function Figure({ who }: { who: Member }) {
+/**
+ * A character drawn inline, so its legs can walk and its eyes can follow the cursor (unless it is
+ * `still`).
+ */
+export function Figure({ who, still }: { who: Member; still?: boolean }) {
   const { viewBox, width, height, markup } = DRAWINGS[who];
   return (
     <svg
@@ -56,6 +59,7 @@ export function Figure({ who }: { who: Member }) {
       style={{ aspectRatio: `${String(width)} / ${String(height)}` }}
       fill="none"
       data-folk={who}
+      data-still={still ? '' : undefined}
       aria-hidden="true"
       // The markup is the project's own artwork (assest/team), rigged when this module loads.
       dangerouslySetInnerHTML={{ __html: markup }}

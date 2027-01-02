@@ -280,8 +280,11 @@
 
 /* ---------- The two parts as one scene ---------- */
 
-.live {
-  height: 255svh;
+/* The height is there before the scene starts, so links to later sections land in the right place. */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .opening {
+    height: 255svh;
+  }
 }
 
 .live .pin {

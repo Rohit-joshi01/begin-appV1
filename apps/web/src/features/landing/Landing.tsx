@@ -1,6 +1,7 @@
 import '@fontsource-variable/caveat';
 import { useEffect, useRef, useState } from 'react';
 import { cx } from '~/lib/cx';
+import { Asking } from './Asking';
 import { Bar } from './Bar';
 import { CampusBoard } from './CampusBoard';
 import { CompanionProvider, useCompanion } from './companion';
@@ -8,7 +9,6 @@ import { Curtain } from './Curtain';
 import { Faq } from './Faq';
 import { FolkFace } from './folk';
 import s from './Landing.module.css';
-import { LostAsk } from './LostAsk';
 import { Matchmaker } from './Matchmaker';
 import { animate, followEyes, motion, reducedMotion } from './motion';
 import { Opening } from './Opening';
@@ -52,11 +52,37 @@ function Page({ signedIn }: { signedIn: boolean }) {
     [],
   );
 
+  // Settled: the fonts are in and every scene has its final height.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    let over = false;
+    void document.fonts.ready.then(() => {
+      if (!over) setSettled(true);
+    });
+    return () => {
+      over = true;
+    };
+  }, []);
+
+  // Then the scenes measure themselves again, and a page opened at a section (/#questions) goes back
+  // to it, because the scenes above it have grown. A reload keeps its own scroll position.
+  useEffect(() => {
+    if (!settled) return;
+    if (!reducedMotion()) motion().ScrollTrigger.refresh();
+    const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    if (visit?.type !== 'navigate' || !window.location.hash) return;
+    document
+      .getElementById(window.location.hash.slice(1))
+      ?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }, [settled]);
+
   // Every walking character's eyes follow the cursor.
   useEffect(() => followEyes(), []);
 
   return (
     <div ref={page} className={s.page} id="top">
+      {/* Until then the browser jumps instead of gliding: measuring would stop a glide halfway. */}
+      {!settled && <style>{'html { scroll-behavior: auto; }'}</style>}
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -65,7 +91,7 @@ function Page({ signedIn }: { signedIn: boolean }) {
 
       <main id="main">
         <Opening />
-        <LostAsk />
+        <Asking />
         <CampusBoard />
         <WalkCampus />
         <Matchmaker />
@@ -83,7 +109,7 @@ function Page({ signedIn }: { signedIn: boolean }) {
 const SAY_MS = 3200;
 
 /**
- * After the first section, your character sits in the corner and says one line as each section
+ * After the new sections, your character sits in the corner and says one line as each section
  * arrives (DESIGN.md §5.11). Clicking it goes back to the top.
  */
 function CompanionBadge() {
@@ -92,12 +118,12 @@ function CompanionBadge() {
   const [line, setLine] = useState<string | null>(null);
 
   useEffect(() => {
-    const opening = document.querySelector('[data-opening]');
-    if (!opening) return;
+    const last = document.getElementById('lost');
+    if (!last) return;
     const io = new IntersectionObserver(([entry]) => {
       setShown(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0));
     });
-    io.observe(opening);
+    io.observe(last);
     return () => {
       io.disconnect();
     };
