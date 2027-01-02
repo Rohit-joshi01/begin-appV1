@@ -3,14 +3,18 @@ import { cx } from '~/lib/cx';
 import { animate, motion } from './motion';
 import h from './home.module.css';
 
-/** A section heading whose words rise out of their line, once, as it scrolls into view. */
+/** A heading whose words rise out of their line, once, as it scrolls into view. */
 export function RisingTitle({
   id,
   lines,
+  as: Tag = 'h2',
+  size = 'title',
   className,
 }: {
-  id: string;
+  id?: string;
   lines: readonly string[];
+  as?: 'h2' | 'h3';
+  size?: 'title' | 'statement';
   className?: string | undefined;
 }) {
   const root = useRef<HTMLHeadingElement>(null);
@@ -30,7 +34,7 @@ export function RisingTitle({
   );
 
   return (
-    <h2 ref={root} id={id} className={cx(h.title, className)} aria-label={lines.join(' ')}>
+    <Tag ref={root} id={id} className={cx(h[size], className)} aria-label={lines.join(' ')}>
       {lines.map((line) => (
         <span key={line} className={h.line} aria-hidden="true">
           {line.split(' ').map((word, i) => (
@@ -43,6 +47,6 @@ export function RisingTitle({
           ))}
         </span>
       ))}
-    </h2>
+    </Tag>
   );
 }

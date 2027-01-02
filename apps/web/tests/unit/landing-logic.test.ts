@@ -17,7 +17,6 @@ import {
   stripIds,
 } from '~/features/landing/rig';
 import { arcPath, arrowHead, lineup } from '~/features/landing/TeamAssembles';
-import { nearestStop } from '~/features/landing/WalkCampus';
 
 const assets = fileURLToPath(new URL('../../../../assest/', import.meta.url));
 const read = (path: string) => readFileSync(assets + path, 'utf8');
@@ -250,12 +249,6 @@ describe('layout helpers', () => {
     expect(postAt(4)).toBe(postAt(0));
     expect(postAt(-1)).toBe(postAt(3));
     expect(new Set([0, 1, 2, 3].map(postAt)).size).toBe(4);
-  });
-
-  it('finds the stop nearest the walker', () => {
-    expect(nearestStop([0, 100, 200], 140)).toBe(1);
-    expect(nearestStop([0, 100, 200], 999)).toBe(2);
-    expect(nearestStop([], 5)).toBe(0);
   });
 
   it('draws arcs between heads with arrowheads that point along the arc', () => {

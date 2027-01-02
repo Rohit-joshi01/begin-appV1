@@ -15,8 +15,8 @@ import { Opening } from './Opening';
 import { PullUpChair } from './PullUpChair';
 import { Showcase } from './Showcase';
 import { SiteFooter } from './SiteFooter';
+import { SixPlaces } from './SixPlaces';
 import { TeamAssembles } from './TeamAssembles';
-import { WalkCampus } from './WalkCampus';
 
 /** The public landing page: a scroll story in beats (DESIGN.md §5). */
 export function Landing({ signedIn }: { signedIn: boolean }) {
@@ -93,7 +93,7 @@ function Page({ signedIn }: { signedIn: boolean }) {
         <Opening />
         <Asking />
         <AppPreview />
-        <WalkCampus />
+        <SixPlaces />
         <Matchmaker />
         <TeamAssembles />
         <Showcase />
@@ -118,7 +118,7 @@ function CompanionBadge() {
   const [line, setLine] = useState<string | null>(null);
 
   useEffect(() => {
-    const last = document.getElementById('how-it-works');
+    const last = document.getElementById('places');
     if (!last) return;
     const io = new IntersectionObserver(([entry]) => {
       setShown(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0));

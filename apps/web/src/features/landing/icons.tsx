@@ -57,6 +57,7 @@ const ICONS = {
       'M12 19.6s-7.6-4.3-7.6-9.9a4.2 4.2 0 0 1 7.6-2.5 4.2 4.2 0 0 1 7.6 2.5c0 5.6-7.6 9.9-7.6 9.9z',
     ],
   },
+  bookmark: { outline: ['M6.5 4.5h11v15.2L12 15.6l-5.5 4.1z'] },
 } satisfies Record<string, Glyph>;
 
 export type IconName = keyof typeof ICONS;

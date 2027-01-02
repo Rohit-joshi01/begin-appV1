@@ -58,6 +58,32 @@ test.describe('landing page', () => {
     await expect(app).toContainText('Sent');
   });
 
+  test('six loose pieces become one page while the screen holds still', async ({ page }) => {
+    await page.goto('/#places');
+    const sheet = page.getByRole('img', { name: /^One page holds the whole search/ });
+    const hello = sheet.getByText('Say hello');
+    // Whether the last piece is still outside the page it belongs to.
+    const away = async () => {
+      const [a, b] = [await hello.boundingBox(), await sheet.boundingBox()];
+      if (!a || !b) throw new Error('not laid out');
+      return a.x > b.x + b.width || a.x + a.width < b.x;
+    };
+    const scrollTo = (share: number) =>
+      sheet.evaluate((el, at) => {
+        const run = el.parentElement?.parentElement as HTMLElement;
+        const top = run.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({
+          top: top + at * (run.offsetHeight - window.innerHeight),
+          behavior: 'instant',
+        });
+      }, share);
+    await scrollTo(0);
+    await expect.poll(away).toBe(true);
+    await scrollTo(1);
+    await expect.poll(away).toBe(false);
+    await expect(sheet).toBeInViewport({ ratio: 1 });
+  });
+
   test('the join form carries the email to sign up', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('textbox', { name: 'Your email address' }).fill('new@campus.test');

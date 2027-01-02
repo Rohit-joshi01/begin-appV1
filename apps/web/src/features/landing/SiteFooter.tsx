@@ -13,7 +13,7 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
     title: 'Explore',
     links: [
       ['How it works', '#how-it-works'],
-      ['Walk the campus', '#trust'],
+      ['One place to ask', '#places'],
       ['Ventures', '#showcase'],
       ['Questions', '#questions'],
     ],

@@ -90,7 +90,7 @@ describe('landing page', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Your startup is one person short.' }),
     ).toBeInTheDocument();
-    for (const id of ['lost', 'how-it-works', 'trust', 'give', 'showcase', 'questions', 'join']) {
+    for (const id of ['lost', 'how-it-works', 'places', 'give', 'showcase', 'questions', 'join']) {
       expect(document.getElementById(id), id).not.toBeNull();
     }
     const nav = screen.getByRole('navigation', { name: 'Main' });
@@ -107,10 +107,9 @@ describe('landing page', () => {
     );
     // The page has one fixed colour: no colour button.
     expect(within(nav).queryByRole('button')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Find your people' })).toHaveAttribute(
-      'href',
-      '/signup',
-    );
+    // The opening and the band after the six places both lead to sign-up.
+    const ways = screen.getAllByRole('link', { name: 'Find your people' });
+    expect(ways.map((link) => link.getAttribute('href'))).toEqual(['/signup', '/signup']);
     expect(screen.getAllByText('Example').length).toBeGreaterThan(0);
   });
 
@@ -173,6 +172,20 @@ describe('landing page', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('lists the six places people ask, then one page that replaces them', () => {
+    renderLanding();
+    const places = screen.getByRole('region', {
+      name: 'Finding one person should not take six places.',
+    });
+    expect(within(places).getAllByRole('listitem')).toHaveLength(6);
+    expect(
+      within(places).getByRole('heading', { level: 3, name: 'Your whole search, in one place.' }),
+    ).toBeInTheDocument();
+    expect(
+      within(places).getByRole('img', { name: /^One page holds the whole search/ }),
+    ).toHaveTextContent('4 hours a week');
   });
 
   it('introduces one person after another for the empty place', async () => {

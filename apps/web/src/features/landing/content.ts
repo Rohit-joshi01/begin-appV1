@@ -4,70 +4,6 @@
  */
 import type { Who } from './cast';
 
-// ---- Beat 4: walk the campus.
-
-export type Ring = 'campus' | 'nearby' | 'city';
-
-export const RINGS: { id: Ring; label: string }[] = [
-  { id: 'campus', label: 'Your campus' },
-  { id: 'nearby', label: 'Nearby campuses' },
-  { id: 'city', label: 'Your city' },
-];
-
-export interface Stop {
-  place: string;
-  /** Drawing in assest/places (or a sign drawn in code for the city). */
-  drawing: 'hostel' | 'library' | 'canteen' | 'lab' | 'gate' | 'city';
-  who: Who;
-  ask: string;
-  ring: Ring;
-}
-
-export const STOPS: Stop[] = [
-  {
-    place: 'Hostel',
-    drawing: 'hostel',
-    who: 'meera',
-    ask: 'Need a designer for the laundry app',
-    ring: 'campus',
-  },
-  {
-    place: 'Library',
-    drawing: 'library',
-    who: 'isha',
-    ask: 'Looking for two people to interview first-years',
-    ring: 'campus',
-  },
-  {
-    place: 'Canteen',
-    drawing: 'canteen',
-    who: 'sana',
-    ask: 'Need someone to write the menu bot replies',
-    ring: 'campus',
-  },
-  {
-    place: 'Lab',
-    drawing: 'lab',
-    who: 'kabir',
-    ask: 'Building a soil sensor. Need a coder',
-    ring: 'campus',
-  },
-  {
-    place: 'Nearby campus',
-    drawing: 'gate',
-    who: 'nisha',
-    ask: 'Two colleges, one fest. Need a growth person',
-    ring: 'nearby',
-  },
-  {
-    place: 'Your city',
-    drawing: 'city',
-    who: 'farhan',
-    ask: 'Pitching to a city incubator. Need a deck',
-    ring: 'city',
-  },
-];
-
 // ---- Beat 5: what can you give?
 
 export const GIVE_SKILLS = ['Design', 'Code', 'Write', 'Film', 'Hardware', 'Research'] as const;
@@ -258,7 +194,6 @@ export type Role = (typeof ROLES)[number];
 // ---- What the companion says when each section arrives (DESIGN.md §5.11).
 
 export const SAY = {
-  walk: 'Everyone here is asking for something.',
   give: 'What are you good at?',
   team: 'Look who showed up.',
   showcase: 'These all started with one ask.',
